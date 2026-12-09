@@ -1,0 +1,328 @@
+---
+// The Plaza (PRD "广场与种子用户邀请"): works early users share, the invite-code waiting list, and the way to submit
+// a work. A full decentralized app store comes with the next major version.
+import { href, tr, type Lang } from '../i18n'
+import { works, kindLabel, type Work } from '../data/works'
+import { site } from '../data/site'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import PageTop from '../components/PageTop.astro'
+import RequestForm from '../components/RequestForm.astro'
+import WorkCard from '../components/WorkCard.astro'
+import InviteSale from '../components/InviteSale.astro'
+import { invite, usdPrice } from '../data/invite'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  title: { en: 'Plaza', zh: '广场' },
+  lead: {
+    en: 'What early users make with BuckyOS: AI Workspace templates and extensions you can use too. New here? Get an invite code.',
+    zh: '早期用户用 BuckyOS 做出来的东西：你也能拿来用的 AI Workspace 模板和扩展包。第一次来？可以在这里获取邀请码。',
+  },
+  toInvite: { en: 'Get an invite code', zh: '获取邀请码' },
+  toShare: { en: 'Share your work', zh: '分享我的作品' },
+  worksTitle: { en: 'Works', zh: '作品' },
+  all: { en: 'All', zh: '全部' },
+  inviteTitle: { en: 'Get an invite code', zh: '获取邀请码' },
+  inviteBody: {
+    en: `BuckyOS is in early testing. Each test account comes with ${usdPrice(invite.creditsUsd)} of AI credits, and that is what a code costs us, so codes are limited. Most come from friends who use BuckyOS and from community contributors. You can also buy one from this month’s batch, or write to us and wait for one.`,
+    zh: `BuckyOS 正在早期测试。每个测试账号附带 ${usdPrice(invite.creditsUsd)} 的 AI 额度，这就是一个邀请码的成本，所以数量有限。大多数邀请码来自正在使用 BuckyOS 的朋友和社区贡献者；你也可以买本月放出的一个，或者写信给我们排队等候。`,
+  },
+  waitTitle: { en: 'Join the waiting list', zh: '加入等候名单' },
+  waitBody: { en: 'Free. Tell us what you would do with BuckyOS, and we email you a code when one is free.', zh: '免费。告诉我们你想用 BuckyOS 做什么，有名额时把邀请码发到你的邮箱。' },
+  haveCode: {
+    en: 'Already have a code? You need neither of these. Enter it when you set up BuckyOS.',
+    zh: '已经有邀请码？下面都不用填，安装设置时填入即可。',
+  },
+  fEmail: { en: 'Email', zh: '邮箱' },
+  fEmailHint: { en: 'Your code arrives here.', zh: '邀请码会发到这个邮箱。' },
+  fMessage: { en: 'What do you want to do with BuckyOS?', zh: '你想用 BuckyOS 做什么？' },
+  fMessageHint: {
+    en: 'A few sentences: what you do, and what you would use it for. For example: I run a small design studio and want our files and chat on our own computer.',
+    zh: '写几句就够了：你做什么工作，想用它做什么。例如：我开了一家小设计工作室，想把团队的文件和聊天放在自己的电脑上。',
+  },
+  fComputer: { en: 'What would you install it on?', zh: '打算装在什么设备上？' },
+  submit: { en: 'Join the waiting list', zh: '加入等候名单' },
+  doneTitle: { en: 'You are on the waiting list', zh: '你已进入等候名单' },
+  doneBody: {
+    en: 'Nothing else to do for now. We will email your code to',
+    zh: '现在不需要再做什么。邀请码会发到',
+  },
+  shareTitle: { en: 'Made something others could use?', zh: '做了别人也能用的东西？' },
+  shareBody: {
+    en: 'Send us your AI Workspace template or PIKG extension. The team picks works to show here and on the home page, with your name on them.',
+    zh: '把你的 AI Workspace 模板或 PIKG 扩展包发给我们。团队会挑选作品展示在广场和首页，署上你的名字。',
+  },
+  store: {
+    en: 'A full app store, where anyone can publish without us picking, comes with the next major version of BuckyOS.',
+    zh: '完整的去中心化应用商店会在 BuckyOS 的下一个大版本推出，届时任何人都能直接发布。',
+  },
+  discord: { en: 'Talk with other users on Discord', zh: '到 Discord 和其他用户交流' },
+}
+const computers = [
+  { v: 'windows', l: { en: 'A Windows PC', zh: 'Windows 电脑' } },
+  { v: 'mac', l: { en: 'A Mac', zh: 'Mac' } },
+  { v: 'none', l: { en: 'I do not have one yet', zh: '暂时还没有' } },
+]
+const kinds = Object.keys(kindLabel) as Work['kind'][]
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.lead)}>
+  <PageTop title={t(C.title)} lead={t(C.lead)}>
+    <div class="actions">
+      <a class="btn btn--primary" href="#invite">{t(C.toInvite)}</a>
+      <a class="btn btn--secondary" href={href('/plaza/submit/', lang)}>{t(C.toShare)}</a>
+    </div>
+  </PageTop>
+
+  <section class="band" id="works">
+    <div class="wrap">
+      <div class="works-head">
+        <h2 class="h2">{t(C.worksTitle)}</h2>
+        <div class="chips" role="group" aria-label={t(C.worksTitle)} data-filter>
+          <button type="button" class="chip" aria-pressed="true" data-kind="">{t(C.all)}</button>
+          {
+            kinds.map((k) => (
+              <button type="button" class="chip" aria-pressed="false" data-kind={k}>
+                {t(kindLabel[k])}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <div class="works">
+        {
+          works.map((w) => (
+            <div class="work" data-work-kind={w.kind}>
+              <WorkCard work={w} lang={lang} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--raised" id="invite">
+    <div class="wrap">
+      <div class="invite-txt">
+        <h2 class="h2">{t(C.inviteTitle)}</h2>
+        <p class="body">{t(C.inviteBody)}</p>
+        <p class="form-note">
+          <Icon name="ticket" size={18} />
+          <span>{t(C.haveCode)}</span>
+        </p>
+      </div>
+      <div class="invite">
+        <div class="panel invite-form" id="buy">
+          <InviteSale lang={lang} />
+        </div>
+        <div class="panel invite-form">
+          <div class="wait-head">
+            <h3 class="h3">{t(C.waitTitle)}</h3>
+            <p class="body">{t(C.waitBody)}</p>
+          </div>
+          <RequestForm lang={lang} type="waitlist" id="waitlist-form" submit={C.submit} doneTitle={C.doneTitle} doneBody={C.doneBody} recordLink={false} echoEmail>
+            <div class="field">
+              <label for="wl-email">{t(C.fEmail)}</label>
+              <input class="input" id="wl-email" name="email" type="email" autocomplete="email" required aria-describedby="wl-email-hint" />
+              <span class="hint" id="wl-email-hint">{t(C.fEmailHint)}</span>
+            </div>
+            <div class="field">
+              <label for="wl-message">{t(C.fMessage)}</label>
+              <textarea class="textarea" id="wl-message" name="message" required rows="4" placeholder={t(C.fMessageHint)}></textarea>
+            </div>
+            <div class="field">
+              <label for="wl-computer">{t(C.fComputer)}</label>
+              <select class="select" id="wl-computer" name="computer">
+                {computers.map((o) => <option value={o.v}>{t(o.l)}</option>)}
+              </select>
+            </div>
+          </RequestForm>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="share">
+    <div class="wrap">
+      <div class="share panel">
+        <div class="share-txt">
+          <h2 class="h3">{t(C.shareTitle)}</h2>
+          <p class="body">{t(C.shareBody)}</p>
+        </div>
+        <a class="btn btn--primary" href={href('/plaza/submit/', lang)}>
+          <Icon name="upload" size={18} />
+          {t(C.toShare)}
+        </a>
+      </div>
+      <div class="foot">
+        <p class="muted small">{t(C.store)}</p>
+        {
+          site.discord && (
+            <a class="link" href={site.discord}>
+              {t(C.discord)}
+              <Icon name="arrow-up-right" size={16} />
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const group = document.querySelector<HTMLElement>('[data-filter]')
+  group?.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-kind]')
+    if (!btn) return
+    const kind = btn.dataset.kind
+    for (const b of group.querySelectorAll<HTMLButtonElement>('button[data-kind]')) b.setAttribute('aria-pressed', String(b === btn))
+    for (const w of document.querySelectorAll<HTMLElement>('[data-work-kind]')) w.hidden = !!kind && w.dataset.workKind !== kind
+  })
+</script>
+
+<style>
+  .works-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-bottom: 32px;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip {
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-2);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+
+  .chip:hover {
+    color: var(--text);
+  }
+
+  .chip[aria-pressed='true'] {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+
+  .works {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 24px;
+  }
+
+  .work {
+    display: grid;
+  }
+
+  .work[hidden] {
+    display: none;
+  }
+
+  .invite {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+    margin-top: 40px;
+  }
+
+  .invite-txt {
+    display: grid;
+    gap: 16px;
+    max-width: 44rem;
+  }
+
+  .wait-head {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .wait-head p {
+    margin: 0;
+  }
+
+  .invite-txt p {
+    margin: 0;
+  }
+
+  .invite-txt .form-note {
+    margin-top: 8px;
+    justify-self: start;
+  }
+
+  #buy {
+    scroll-margin-top: calc(var(--header-h) + 24px);
+  }
+
+  .invite-form {
+    padding: 32px;
+  }
+
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 32px;
+  }
+
+  .share-txt {
+    display: grid;
+    gap: 8px;
+    max-width: 40rem;
+  }
+
+  .share-txt p {
+    margin: 0;
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 32px;
+    margin-top: 32px;
+  }
+
+  .foot p {
+    margin: 0;
+    max-width: 44rem;
+  }
+
+  @media (max-width: 900px) {
+    .invite {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .invite-form,
+    .share {
+      padding: 24px 20px;
+    }
+  }
+</style>

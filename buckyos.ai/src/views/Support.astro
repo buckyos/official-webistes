@@ -1,0 +1,434 @@
+---
+// Support (PRD "支持页与卸载反馈"): common questions from real use first, then a one-to-one message. Every message
+// that is sent gets a record page with the original text and the team's replies; this browser keeps the list.
+import { href, tr, type Lang } from '../i18n'
+import { downloads } from '../data/downloads'
+import { site } from '../data/site'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import PageTop from '../components/PageTop.astro'
+import RequestForm from '../components/RequestForm.astro'
+import { typeLabels } from '../data/requests'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  title: { en: 'Support', zh: '支持' },
+  lead: {
+    en: 'Answers to what people actually ask, then a way to write to us. Every message gets its own page, where our reply shows up.',
+    zh: '先看大家实际遇到的问题和解法，也可以直接给我们留言。每条留言都有自己的页面，我们的回复会显示在那里。',
+  },
+  toFaq: { en: 'Common questions', zh: '常见问题' },
+  toContact: { en: 'Write to us', zh: '给我们留言' },
+  faqTitle: { en: 'Common questions', zh: '常见问题' },
+  faqNote: { en: 'Not here? Write to us below.', zh: '没有找到？可以在下面留言。' },
+  contactTitle: { en: 'Write to us', zh: '给我们留言' },
+  contactLead: {
+    en: 'Tell us what you were doing and what happened. This is a one-to-one conversation with the team, not a public forum, and a person reads every message.',
+    zh: '说说你在做什么、遇到了什么。这是你和团队之间的一对一沟通，不是公开论坛，每条留言都有人看。',
+  },
+  contactAfter: {
+    en: 'After you send it, you get a link to a page with your message. Our reply appears there, and by email if you leave one.',
+    zh: '发送后会得到一个链接，打开就是这条留言的页面。我们的回复会显示在那里；留了邮箱的话，也会发邮件给你。',
+  },
+  fEmail: { en: 'Email', zh: '邮箱' },
+  fEmailHint: { en: 'Optional. We write to you when we reply.', zh: '选填。我们回复时会发邮件通知你。' },
+  fTopic: { en: 'What is it about?', zh: '问题类型' },
+  fOs: { en: 'Your computer', zh: '你的电脑' },
+  fMessage: { en: 'What happened?', zh: '遇到了什么情况？' },
+  fMessageHint: {
+    en: 'For example: the setup page did not open after the installer finished.',
+    zh: '例如：安装程序结束后，设置页面没有打开。',
+  },
+  submit: { en: 'Send', zh: '发送' },
+  doneTitle: { en: 'We have your message', zh: '我们收到了你的留言' },
+  doneBody: {
+    en: 'Keep the link below: our reply will show up on that page.',
+    zh: '请保留下面的链接，我们的回复会显示在那个页面上。',
+  },
+  mineTitle: { en: 'Messages from this browser', zh: '这个浏览器发出的留言' },
+  mineLead: {
+    en: 'Kept on this device only. On another device, open the link from your confirmation.',
+    zh: '只保存在这台设备上。换了设备的话，请打开确认页上的链接。',
+  },
+  open: { en: 'Open', zh: '打开' },
+}
+const topics = [
+  { v: 'install', l: { en: 'Installing', zh: '安装' } },
+  { v: 'files', l: { en: 'Opening my files', zh: '打开文件' } },
+  { v: 'remote', l: { en: 'Reaching it from outside', zh: '从外网访问' } },
+  { v: 'agent', l: { en: 'AI and the Agent', zh: 'AI 与 Agent' } },
+  { v: 'account', l: { en: 'Account, invite code, SN', zh: '账号、邀请码、SN' } },
+  { v: 'other', l: { en: 'Something else', zh: '其他' } },
+]
+const systems = [
+  { v: 'windows', l: { en: 'Windows', zh: 'Windows' } },
+  { v: 'mac', l: { en: 'Mac', zh: 'Mac' } },
+  { v: 'other', l: { en: 'Other or not sure', zh: '其他或不确定' } },
+]
+// First batch of questions. Replace with the questions support actually receives (PRD "发布前待确认": 首批真实常见问题).
+const faq: { id: string; q: { en: string; zh: string }; a: { en: string; zh: string }; link?: { label: { en: string; zh: string }; url: string } }[] = [
+  {
+    id: 'computers',
+    q: { en: 'Which computers can I install it on?', zh: '哪些电脑可以安装？' },
+    a: {
+      en: `${downloads.windows.requirements.en}, and ${downloads.mac.requirements.en.replace(/^macOS/, 'Macs with macOS')}. Devices that come with BuckyOS preinstalled are listed on the Hardware page.`,
+      zh: `${downloads.windows.requirements.zh}；${downloads.mac.requirements.zh}。出厂预装 BuckyOS 的设备列在「认证硬件」页。`,
+    },
+    link: { label: { en: 'Install guides', zh: '安装图解' }, url: href('/install/windows/', lang) },
+  },
+  {
+    id: 'stay-on',
+    q: { en: 'Does my computer need to stay on?', zh: '电脑需要一直开着吗？' },
+    a: {
+      en: 'Yes. Your files, your Agent and anything you share are served by that computer, so they can be reached while it is on and online. Set it not to go to sleep. A laptop works too, as long as it is plugged in and awake when you need it.',
+      zh: '需要。你的文件、Agent 和你分享出去的内容都由这台电脑提供，它开着并联网时才能访问。请把它设置为不自动睡眠。笔记本也可以，需要用的时候插着电、没有睡眠就行。',
+    },
+  },
+  {
+    id: 'away',
+    q: { en: 'Can I open my files when I am away from home?', zh: '出门在外能打开家里的文件吗？' },
+    a: {
+      en: 'Yes, from any browser at your address. If your home network accepts connections from outside, BuckyOS uses that directly. Many home networks do not; then the SN relay carries the traffic. The test account includes some relay traffic.',
+      zh: '可以，在任何浏览器里打开你的地址即可。如果家里的网络允许外部连接，BuckyOS 会直接使用；很多家庭网络不允许，这时由 SN 中转。测试账号附带一部分中转流量。',
+    },
+  },
+  {
+    id: 'ai-key',
+    q: { en: 'Do I need my own AI account or API key?', zh: '需要自己准备 AI 账号或 API Key 吗？' },
+    a: {
+      en: 'No. A test account comes with $20 of AI credits through SN, so the Agent works right after setup. If you already pay a model provider, you can add it in AI Center and use it instead.',
+      zh: '不需要。测试账号通过 SN 附带 20 美元的 AI 额度，装好后 Agent 就能用。如果你已经在用某家模型服务，也可以在 AI Center 里添加并改用它。',
+    },
+  },
+  {
+    id: 'data',
+    q: { en: 'Do my files leave my computer?', zh: '我的文件会离开我的电脑吗？' },
+    a: {
+      en: 'Your files are stored on your computer. When a task uses an outside service, such as an AI model, the relay or an online account you signed in to, the part that task needs goes to that service. Each scenario page says which services it uses.',
+      zh: '文件保存在你自己的电脑上。某项任务用到外部服务时，比如 AI 模型、中转或你登录过的在线账号，这项任务需要的那部分内容会发给对应的服务。每个场景页都写明了用到哪些服务。',
+    },
+  },
+  {
+    id: 'sn',
+    q: { en: 'What is the SN account for?', zh: 'SN 账号是做什么用的？' },
+    a: {
+      en: 'SN offers three optional services: relay traffic when your network needs it to be reached from outside, AI credits if you would rather not buy and set up model API keys, and registering a name or digital identity for you. BuckyOS is open source and runs without SN. Account management and top-ups stay at sn.buckyos.ai.',
+      zh: 'SN 提供三项可选服务：网络需要时的公网访问中转和流量；不想自己购买、配置模型 API Key 时的 AI 额度；以及代你注册名称和数字身份。BuckyOS 是开源的，不用 SN 也能独立运行。账号管理和充值仍在 sn.buckyos.ai。',
+    },
+    link: { label: { en: 'Log in to SN', zh: '登录 SN' }, url: site.snLogin },
+  },
+  {
+    id: 'invite',
+    q: { en: 'How do I get an invite code?', zh: '怎样获得邀请码？' },
+    a: {
+      en: 'From a friend who uses BuckyOS, or from a community contributor. If you do not know anyone yet, go to the Plaza: tell us what you want to do with it and join the waiting list for free, or buy a code for $9.90 while this month’s limited batch lasts.',
+      zh: '可以找正在使用 BuckyOS 的朋友，或者社区贡献者。暂时不认识这样的人，就去广场：写下你想用它做什么，免费加入等候名单；或者趁本月限量的一批还没卖完，花 9.90 美元买一个。',
+    },
+    link: { label: { en: 'Get an invite code', zh: '获取邀请码' }, url: href('/plaza/#invite', lang) },
+  },
+  {
+    id: 'free',
+    q: { en: 'Is BuckyOS free?', zh: 'BuckyOS 免费吗？' },
+    a: {
+      en: 'BuckyOS itself is free software under AGPL-3.0. Some SN services cost money because they cost money to run: relay traffic and AI credits beyond what an account includes.',
+      zh: 'BuckyOS 本身是以 AGPL-3.0 发布的自由软件。部分 SN 服务有运行成本，所以会收费，比如超出账号附带部分的中转流量和 AI 额度。',
+    },
+  },
+  {
+    id: 'uninstall',
+    q: { en: 'How do I uninstall it?', zh: '怎样卸载？' },
+    a: {
+      en: 'Before you go, we would rather hear where you got stuck than lose you quietly. Use the uninstaller for your system: before it removes BuckyOS, it offers a box to tell us. Writing something is optional and the uninstall finishes either way. If you do, a page with your note opens, and our reply shows up there later.',
+      zh: '与其默默离开，我们更希望知道你卡在了哪里。使用对应系统的卸载程序，卸载前会出现一个留言框，可以写下你卡在哪一步。留言是选填的，不填也能顺利卸载。填写的话，会打开一个显示这条留言的页面，之后我们的回复也会出现在那里。',
+    },
+  },
+]
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.lead)}>
+  <PageTop title={t(C.title)} lead={t(C.lead)}>
+    <div class="actions">
+      <a class="btn btn--primary" href="#faq">{t(C.toFaq)}</a>
+      <a class="btn btn--secondary" href="#contact">{t(C.toContact)}</a>
+    </div>
+  </PageTop>
+
+  <section class="band" id="faq">
+    <div class="wrap faq-wrap">
+      <div class="faq-head">
+        <h2 class="h2">{t(C.faqTitle)}</h2>
+        <p class="muted">{t(C.faqNote)}</p>
+      </div>
+      <div class="faq">
+        {
+          faq.map((f) => (
+            <details id={`q-${f.id}`}>
+              <summary>
+                <span>{t(f.q)}</span>
+                <Icon name="plus" size={18} class="faq-ic" />
+              </summary>
+              <div class="faq-a">
+                <p class="body">{t(f.a)}</p>
+                {f.link && (
+                  <a class="link" href={f.link.url}>
+                    {t(f.link.label)}
+                    <Icon name="arrow-right" size={16} />
+                  </a>
+                )}
+              </div>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--raised" id="contact">
+    <div class="wrap contact">
+      <div class="contact-head">
+        <h2 class="h2">{t(C.contactTitle)}</h2>
+        <p class="body">{t(C.contactLead)}</p>
+        <p class="muted small">{t(C.contactAfter)}</p>
+      </div>
+      <div class="panel contact-form">
+        <RequestForm lang={lang} type="support" id="support-form" submit={C.submit} doneTitle={C.doneTitle} doneBody={C.doneBody} prefill>
+          <div class="row2">
+            <div class="field">
+              <label for="sup-topic">{t(C.fTopic)}</label>
+              <select class="select" id="sup-topic" name="topic">
+                {topics.map((o) => <option value={o.v}>{t(o.l)}</option>)}
+              </select>
+            </div>
+            <div class="field">
+              <label for="sup-os">{t(C.fOs)}</label>
+              <select class="select" id="sup-os" name="os">
+                {systems.map((o) => <option value={o.v}>{t(o.l)}</option>)}
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="sup-message">{t(C.fMessage)}</label>
+            <textarea class="textarea" id="sup-message" name="message" required rows="6" placeholder={t(C.fMessageHint)}></textarea>
+          </div>
+          <div class="field">
+            <label for="sup-email">{t(C.fEmail)}</label>
+            <input class="input" id="sup-email" name="email" type="email" autocomplete="email" aria-describedby="sup-email-hint" />
+            <span class="hint" id="sup-email-hint">{t(C.fEmailHint)}</span>
+          </div>
+        </RequestForm>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mine" data-mine hidden>
+    <div class="wrap wrap--narrow">
+      <h2 class="h3">{t(C.mineTitle)}</h2>
+      <p class="muted small">{t(C.mineLead)}</p>
+      <ul class="mine-list" data-mine-list data-open={t(C.open)} data-labels={JSON.stringify(Object.fromEntries(Object.entries(typeLabels).map(([k, v]) => [k, t(v)])))}></ul>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { recall, recordUrl } from '../scripts/requests'
+
+  // Opening a question from a link (#q-uninstall) expands it.
+  const openFromHash = () => {
+    const el = location.hash.startsWith('#q-') ? document.getElementById(location.hash.slice(1)) : null
+    if (el instanceof HTMLDetailsElement) el.open = true
+  }
+  openFromHash()
+  addEventListener('hashchange', openFromHash)
+
+  const list = document.querySelector<HTMLUListElement>('[data-mine-list]')
+  const mine = recall()
+  if (list && mine.length) {
+    const lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'
+    const labels = JSON.parse(list.dataset.labels || '{}') as Record<string, string>
+    const fmt = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-US', { dateStyle: 'medium' })
+    for (const r of mine) {
+      const li = document.createElement('li')
+      const a = document.createElement('a')
+      a.href = recordUrl(lang, r.id, r.key)
+      const id = document.createElement('span')
+      id.className = 'mono'
+      id.textContent = r.id
+      const what = document.createElement('span')
+      what.textContent = labels[r.type] ?? r.type
+      const when = document.createElement('span')
+      when.className = 'muted'
+      const d = new Date(r.created_at)
+      when.textContent = Number.isNaN(d.getTime()) ? '' : fmt.format(d)
+      const open = document.createElement('span')
+      open.className = 'link'
+      open.textContent = list.dataset.open || 'Open'
+      a.append(id, what, when, open)
+      li.append(a)
+      list.append(li)
+    }
+    document.querySelector<HTMLElement>('[data-mine]')!.hidden = false
+  }
+</script>
+
+<style>
+  .faq-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  .faq-head {
+    display: grid;
+    gap: 12px;
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+  }
+
+  .faq-head p {
+    margin: 0;
+  }
+
+  .faq {
+    border-top: 1px solid var(--border);
+  }
+
+  .faq details {
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: calc(var(--header-h) + 24px);
+  }
+
+  .faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px 4px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: 500;
+  }
+
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq summary:hover span {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
+  .faq :global(.faq-ic) {
+    flex: none;
+    color: var(--muted);
+    transition: transform 200ms var(--ease);
+  }
+
+  .faq details[open] :global(.faq-ic) {
+    transform: rotate(45deg);
+  }
+
+  .faq-a {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    padding: 0 4px 24px;
+    max-width: 44rem;
+  }
+
+  .faq-a p {
+    margin: 0;
+  }
+
+  .contact {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  .contact-head {
+    display: grid;
+    gap: 12px;
+  }
+
+  .contact-head p {
+    margin: 0;
+  }
+
+  .contact-form {
+    padding: 32px;
+  }
+
+  .row2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .mine .wrap {
+    display: grid;
+    gap: 8px;
+  }
+
+  .mine p {
+    margin: 0;
+  }
+
+  .mine-list {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .mine-list :global(a) {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr) auto auto;
+    gap: 20px;
+    align-items: center;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 15px;
+  }
+
+  @media (max-width: 900px) {
+    .faq-wrap,
+    .contact {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .faq-head {
+      position: static;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .contact-form {
+      padding: 24px 20px;
+    }
+
+    .row2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .faq summary {
+      font-size: 17px;
+    }
+
+    .mine-list :global(a) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 16px;
+    }
+  }
+</style>

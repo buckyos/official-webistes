@@ -1,0 +1,70 @@
+---
+import { href, tr, type Lang } from '../i18n'
+import Base from '../layouts/Base.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  title: { en: 'This page does not exist', zh: '这个页面不存在' },
+  body: {
+    en: 'The link may be old or mistyped. These are the places most people are looking for.',
+    zh: '链接可能已经失效或输错了。大多数人要找的是下面这几个地方。',
+  },
+}
+const links = [
+  { label: { en: 'Home', zh: '首页' }, url: '/' },
+  { label: { en: 'Get started', zh: '开始使用' }, url: '/start/' },
+  { label: { en: 'Download', zh: '下载' }, url: '/download/' },
+  { label: { en: 'Support', zh: '支持' }, url: '/support/' },
+]
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.body)} noindex>
+  <section class="band nf">
+    <div class="wrap wrap--narrow">
+      <p class="mono muted">404</p>
+      <h1 class="h1">{t(C.title)}</h1>
+      <p class="lead">{t(C.body)}</p>
+      <ul>
+        {
+          links.map((l) => (
+            <li>
+              <a class="link" href={href(l.url, lang)}>
+                {t(l.label)}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      {lang === 'en' && <p class="muted small" lang="zh-CN">这个页面不存在。<a class="link" href="/zh/">前往中文首页</a></p>}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    padding-block: 96px 128px;
+    min-height: 60vh;
+  }
+
+  .nf .wrap {
+    display: grid;
+    gap: 16px;
+  }
+
+  .nf p {
+    margin: 0;
+  }
+
+  ul {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+  }
+</style>

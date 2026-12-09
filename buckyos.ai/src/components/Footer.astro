@@ -1,0 +1,179 @@
+---
+import { href, langMeta, langs, switchLang, tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { site } from '../data/site'
+import { scenarios } from '../data/scenarios'
+import Logo from './Logo.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const f = ui.footer
+const path = Astro.url.pathname
+
+const columns = [
+  {
+    title: f.product,
+    links: [
+      { label: ui.nav.download, url: href('/download/', lang) },
+      { label: f.installWindows, url: href('/install/windows/', lang) },
+      { label: f.installMac, url: href('/install/mac/', lang) },
+      { label: ui.nav.hardware, url: href('/hardware/', lang) },
+      { label: ui.nav.business, url: href('/business/', lang) },
+      { label: ui.nav.plaza, url: href('/plaza/', lang) },
+    ],
+  },
+  {
+    title: f.scenarios,
+    links: scenarios.map((s) => ({ label: s.short, url: href(`/scenarios/${s.slug}/`, lang) })),
+  },
+  {
+    title: f.help,
+    links: [
+      { label: f.guide, url: href('/guide/', lang) },
+      { label: f.faq, url: href('/support/#faq', lang) },
+      { label: f.contact, url: href('/support/#contact', lang) },
+      { label: f.sn, url: site.snLogin },
+    ],
+  },
+  {
+    title: f.more,
+    links: [
+      { label: f.developers, url: site.developers },
+      { label: f.project, url: site.projectSite },
+      { label: f.github, url: site.github },
+      ...(site.discord ? [{ label: f.discord, url: site.discord }] : []),
+    ],
+  },
+]
+---
+
+<footer class="site-footer theme-dark">
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <Logo href={href('/', lang)} label={tr(ui.brand, lang)} />
+        <p>{tr(f.tagline, lang)}</p>
+      </div>
+      {
+        columns.map((col) => (
+          <nav class="col" aria-label={tr(col.title, lang)}>
+            <h2>{tr(col.title, lang)}</h2>
+            <ul>
+              {col.links.map((l) => (
+                <li>
+                  <a href={l.url}>{tr(l.label, lang)}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
+    <div class="bottom">
+      <span>© 2026 BuckyOS · {tr(f.license, lang)} {tr(f.operator, lang)}</span>
+      <span class="langs">
+        {
+          langs.map((l) =>
+            l === lang ? (
+              <span aria-current="true">{langMeta[l].label}</span>
+            ) : (
+              <a href={switchLang(path, l)} hreflang={langMeta[l].html} lang={langMeta[l].html}>
+                {langMeta[l].label}
+              </a>
+            ),
+          )
+        }
+      </span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--bg-strong);
+    color: var(--text);
+    padding: 72px 0 32px;
+  }
+
+  .top {
+    display: grid;
+    grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .brand p {
+    margin: 16px 0 0;
+    max-width: 18rem;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--muted);
+  }
+
+  h2 {
+    margin: 4px 0 12px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  a {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 150ms var(--ease);
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .langs {
+    display: flex;
+    gap: 16px;
+  }
+
+  .langs span[aria-current] {
+    color: var(--text);
+  }
+
+  @media (max-width: 960px) {
+    .top {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+  }
+</style>

@@ -1,0 +1,186 @@
+---
+// One scenario on the home page: a picture of the result with a play button, a title anyone can read, and a separate
+// link into the step-by-step page. The play button and the link are different targets, both big enough for a thumb.
+import { href, tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { walkthroughSeconds, type Scenario } from '../data/scenarios'
+import Icon from './Icon.astro'
+import Screen from './previews/Screen.astro'
+
+interface Props {
+  scenario: Scenario
+  lang: Lang
+  wide?: boolean
+}
+const { scenario: s, lang, wide = false } = Astro.props
+const secs = walkthroughSeconds(s)
+const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+const detail = href(`/scenarios/${s.slug}/`, lang)
+---
+
+<article class:list={['sc', { 'sc--wide': wide }]}>
+  <div class="vis">
+    <div class="poster" inert>
+      <Screen lang={lang} screen={s.poster} fit="bleed" />
+    </div>
+    <button type="button" class="play" data-play={s.slug}>
+      <span class="play-icon"><Icon name="play" size={16} /></span>
+      <span>{tr(ui.common.watch, lang)}</span>
+      <span class="len">{length}</span>
+      <span class="sr-only">: {tr(s.title, lang)}</span>
+    </button>
+  </div>
+  <div class="txt">
+    <h3 class="h3"><a href={detail}>{tr(s.title, lang)}</a></h3>
+    <p class="body">{tr(s.summary, lang)}</p>
+    <div class="meta">
+      <span class="status"><span class="dot dot--on"></span>{tr(s.needs, lang)}</span>
+      <a class="link" href={detail} aria-hidden="true" tabindex="-1">
+        {tr(ui.common.details, lang)}
+        <Icon name="arrow-right" size={16} />
+      </a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .sc {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .sc--wide {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  .vis {
+    position: relative;
+    aspect-ratio: 16 / 11;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .sc--wide .vis {
+    aspect-ratio: auto;
+    min-height: 360px;
+    border-bottom: 0;
+    border-right: 1px solid var(--border);
+  }
+
+  .poster {
+    position: absolute;
+    inset: 0;
+  }
+
+  .play {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 16px 0 6px;
+    border: 0;
+    border-radius: 22px;
+    background: #141415;
+    color: #ededed;
+    font-size: 15px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(20, 20, 21, 0.24);
+    transition: background-color 150ms var(--ease), transform 120ms var(--ease);
+  }
+
+  .play:hover {
+    background: #2a2a2d;
+  }
+
+  .play:active {
+    transform: scale(0.97);
+  }
+
+  .play-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #ededed;
+    color: #141415;
+  }
+
+  .play-icon :global(svg) {
+    margin-left: 2px;
+    fill: currentColor;
+  }
+
+  .len {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #a1a1a6;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .txt {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px 24px 22px;
+  }
+
+  .sc--wide .txt {
+    justify-content: center;
+    padding: 40px;
+    gap: 14px;
+  }
+
+  .sc--wide .h3 {
+    font-size: clamp(24px, 2.4vw, 30px);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+
+  .h3 a {
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .h3 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  @media (max-width: 860px) {
+    .sc--wide {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sc--wide .vis {
+      aspect-ratio: 16 / 11;
+      min-height: 0;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sc--wide .txt {
+      padding: 24px 24px 22px;
+    }
+  }
+</style>

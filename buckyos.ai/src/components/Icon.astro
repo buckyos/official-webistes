@@ -1,0 +1,49 @@
+---
+// Line icons from lucide (one set, 1.5 stroke), inlined at build time so pages carry no icon script.
+// `windows` and `apple` are filled platform marks used only on download buttons.
+import nodes from 'lucide-static/icon-nodes.json'
+
+interface Props {
+  name: string
+  size?: number
+  class?: string
+  label?: string
+}
+
+const { name, size = 18, class: className = 'icon', label } = Astro.props
+
+const brands: Record<string, string> = {
+  windows: '<path fill="currentColor" stroke="none" d="M3 4.6 10.4 3.6V11.2H3ZM11.4 3.5 21 2.2V11.2H11.4ZM3 12.2H10.4V19.9L3 18.9ZM11.4 12.2H21V21.3L11.4 20Z"/>',
+  apple:
+    '<path fill="currentColor" stroke="none" d="M16.37 12.7c-.02-2.13 1.74-3.16 1.82-3.21-.99-1.45-2.53-1.65-3.08-1.67-1.31-.13-2.56.77-3.22.77-.67 0-1.69-.75-2.78-.73-1.43.02-2.75.83-3.48 2.11-1.49 2.58-.38 6.39 1.06 8.48.71 1.02 1.55 2.17 2.66 2.13 1.07-.04 1.47-.69 2.76-.69 1.29 0 1.65.69 2.78.67 1.15-.02 1.88-1.04 2.58-2.07.81-1.19 1.15-2.34 1.16-2.4-.03-.01-2.23-.85-2.26-3.39ZM14.25 6.46c.59-.71.98-1.7.88-2.69-.85.03-1.87.56-2.48 1.27-.55.63-1.03 1.63-.9 2.6.95.07 1.91-.48 2.5-1.18Z"/>',
+}
+
+brands.mac = brands.apple
+
+const toSvg = (n: string): string => {
+  if (brands[n]) return brands[n]
+  const node = (nodes as unknown as Record<string, [string, Record<string, string>][]>)[n]
+  if (!node) throw new Error(`Unknown icon: ${n}`)
+  return node
+    .map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`)
+    .join('')
+}
+
+const inner = toSvg(name)
+---
+
+<svg
+  class={className}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  set:html={inner}
+/>

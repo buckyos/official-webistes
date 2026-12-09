@@ -1,0 +1,1058 @@
+---
+// The angel-user guide: a deck you page through, contents on the left. Content is in src/data/guide; the reader
+// behaviour (one slide at a time, keys, swipe, callout placement) is src/scripts/guide.ts. Without the script the
+// slides read top to bottom as one article.
+import { href, tr, type Lang, type Text } from '../i18n'
+import { ui } from '../i18n/ui'
+import { site } from '../data/site'
+import { chapters, guide, type Slide } from '../data/guide'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import Visual from '../components/guide/Visual.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: Text) => tr(c, lang)
+
+const C = {
+  contents: { en: 'Contents', zh: '目录' },
+  pages: { en: 'Turn pages', zh: '翻页' },
+  close: ui.nav.close,
+  cover: { en: 'Start here', zh: '开始' },
+  end: { en: 'What next', zh: '下一步' },
+  prev: { en: 'Previous', zh: '上一页' },
+  next: { en: 'Next', zh: '下一页' },
+  nextUp: { en: 'Next:', zh: '下一页：' },
+  hint: {
+    en: 'Turn pages with the arrow keys, the buttons below, or a swipe on a phone.',
+    zh: '用键盘的 ← → 、下方的按钮翻页，手机上左右滑动即可。',
+  },
+  minutes: { en: 'About 15 minutes · 5 chapters', zh: '约 15 分钟 · 共 5 章' },
+  coverLead: {
+    en: 'No theory here, only things you can try today. Start with the computer you already have; each chapter adds one thing it can do for you.',
+    zh: '这里不讲主义，只讲现在就能摸得到的产品。从你手上的电脑开始，每一章多解锁一件它能替你做的事。',
+  },
+  say: { en: 'Try saying', zh: '试着说' },
+  preview: { en: 'Still being finished', zh: '仍在完善' },
+  chapter: { en: 'Chapter', zh: '第' },
+  endTitle: { en: 'Ready to try it yourself?', zh: '准备好自己试试了吗？' },
+  endLead: {
+    en: 'Everything in this guide runs on one computer you own. Here is where to go from here.',
+    zh: '这份教程里的一切，都运行在你自己的一台电脑上。接下来可以从这里出发。',
+  },
+  endInstall: { en: 'Install BuckyOS', zh: '安装 BuckyOS' },
+  endInstallBody: { en: 'Pick Windows or Mac and follow the pictures.', zh: '选 Windows 或 Mac，跟着图走。' },
+  endInvite: { en: 'Get an invite code', zh: '申请邀请码' },
+  endInviteBody: {
+    en: 'An account comes with AI credits, so your Agent works from the first minute.',
+    zh: '账号附带 AI 额度，装好后 Agent 马上就能干活。',
+  },
+  endHelp: { en: 'Stuck somewhere?', zh: '卡住了？' },
+  endHelpBody: { en: 'Common questions, or write to us and get a reply.', zh: '先看常见问题，也可以直接留言，我们会回复。' },
+  endShare: { en: 'Show what you made', zh: '晒晒你做的东西' },
+  endShareBody: { en: 'Templates and extensions from other angel users are in Plaza.', zh: '其他天使用户做的模板和扩展都在广场。' },
+  feedback: {
+    en: 'This is the first version of this guide, and it changes with the product. If a step no longer matches what you see, tell us.',
+    zh: '这是这份教程的第一版，会跟着产品一起更新。哪一步和你看到的不一样，请告诉我们。',
+  },
+}
+
+const chNo = (i: number) => (lang === 'zh' ? `第 ${i + 1} 章` : `Chapter ${i + 1}`)
+const flat: { slide: Slide; ch: number }[] = chapters.flatMap((c, ch) => c.slides.map((slide) => ({ slide, ch })))
+const firstOf = new Set(chapters.map((c) => c.slides[0].id))
+const endLinks = [
+  { icon: 'download', title: C.endInstall, body: C.endInstallBody, url: href('/start/', lang), wizard: true },
+  { icon: 'ticket', title: C.endInvite, body: C.endInviteBody, url: href('/plaza/#invite', lang) },
+  { icon: 'life-buoy', title: C.endHelp, body: C.endHelpBody, url: href('/support/', lang) },
+  { icon: 'shapes', title: C.endShare, body: C.endShareBody, url: href('/plaza/', lang) },
+]
+---
+
+<Base lang={lang} title={t(guide.title)} description={t(guide.description)}>
+  <div class="guide">
+    <aside class="toc" id="guide-toc" data-toc aria-label={t(C.contents)}>
+      <div class="toc-head">
+        <p class="toc-eyebrow">{t(guide.eyebrow)}</p>
+        <p class="toc-title">{t(guide.title)}</p>
+        <button type="button" class="toc-x" data-toc-close>
+          <span class="sr-only">{t(C.close)}</span>
+          <Icon name="x" size={20} />
+        </button>
+      </div>
+      <nav class="toc-scroll" data-toc-scroll>
+        <ol class="toc-list">
+          <li class="toc-ch" data-toc-ch="start">
+            <a class="toc-ch-link" href="#start" data-toc-link="start">
+              <span class="toc-n"><Icon name="flag" size={13} /></span>
+              {t(C.cover)}
+            </a>
+          </li>
+          {
+            chapters.map((c, i) => (
+              <li class="toc-ch" data-toc-ch={c.id}>
+                <a class="toc-ch-link" href={`#${c.slides[0].id}`}>
+                  <span class="toc-n">{i + 1}</span>
+                  {t(c.short)}
+                </a>
+                <ol class="toc-slides">
+                  {c.slides.map((s) => (
+                    <li>
+                      <a href={`#${s.id}`} data-toc-link={s.id}>
+                        {t(s.title)}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            ))
+          }
+          <li class="toc-ch" data-toc-ch="next">
+            <a class="toc-ch-link" href="#next" data-toc-link="next">
+              <span class="toc-n"><Icon name="arrow-right" size={13} /></span>
+              {t(C.end)}
+            </a>
+          </li>
+        </ol>
+      </nav>
+    </aside>
+    <div class="toc-scrim" data-toc-scrim hidden></div>
+
+    <div class="deck" data-deck>
+      <div class="deck-bar">
+        <button type="button" class="btn btn--secondary btn--sm toc-open" data-toc-open aria-controls="guide-toc" aria-expanded="false">
+          <Icon name="list" size={16} />
+          {t(C.contents)}
+        </button>
+        <span class="counter" data-counter aria-live="polite"></span>
+        <span class="progress" data-progress aria-hidden="true"><i></i></span>
+      </div>
+
+      <div class="slides" data-slides>
+        <section class="slide slide--cover" id="start" data-slide data-chapter="start" data-title={t(C.cover)} aria-labelledby="start-title">
+          <div class="cover">
+            <div class="cover-txt">
+              <p class="eyebrow">{t(guide.eyebrow)} · {t(C.minutes)}</p>
+              <h1 class="h1" id="start-title" data-slide-title tabindex="-1">{t(guide.title)}</h1>
+              <p class="lead">{t(C.coverLead)}</p>
+              <ol class="cover-map">
+                {
+                  chapters.map((c, i) => (
+                    <li>
+                      <a href={`#${c.slides[0].id}`}>
+                        <span class="cm-n">{i + 1}</span>
+                        <span class="cm-txt">
+                          <strong>{t(c.title)}</strong>
+                          <span>{t(c.lead)}</span>
+                        </span>
+                        <Icon name="chevron-right" size={16} />
+                      </a>
+                    </li>
+                  ))
+                }
+              </ol>
+              <p class="hint"><Icon name="keyboard" size={16} />{t(C.hint)}</p>
+            </div>
+          </div>
+        </section>
+
+        {
+          flat.map(({ slide: s, ch }) => {
+            const c = chapters[ch]
+            return (
+              <section class="slide" id={s.id} data-slide data-chapter={c.id} data-title={t(s.title)} aria-labelledby={`${s.id}-title`}>
+                <header class="slide-head">
+                  <p class="slide-eyebrow">
+                    <span>{chNo(ch)}</span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>{t(c.short)}</span>
+                    {s.preview && <span class="tag tag--preview">{t(C.preview)}</span>}
+                  </p>
+                  <h2 class="slide-title" id={`${s.id}-title`} data-slide-title tabindex="-1">
+                    {t(s.title)}
+                  </h2>
+                </header>
+                <div class="slide-main">
+                  <div class="slide-vis">
+                    <Visual lang={lang} visual={s.visual} marks={s.marks} label={t(s.title)} />
+                  </div>
+                  <div class="slide-side">
+                    {firstOf.has(s.id) && <p class="ch-lead">{t(c.lead)}</p>}
+                    {s.body.map((p) => (
+                      <p class="slide-body">{t(p)}</p>
+                    ))}
+                    {s.say && (
+                      <div class="say">
+                        <p class="say-h">
+                          <Icon name="message-square" size={14} />
+                          {t(C.say)}
+                        </p>
+                        {s.say.map((q) => (
+                          <p class="say-q">{t(q)}</p>
+                        ))}
+                      </div>
+                    )}
+                    {s.marks && s.marks.length > 0 && (
+                      <ol class="legend">
+                        {s.marks.map((m, i) => (
+                          <li data-legend={i}>
+                            <span class="lg-n">{i + 1}</span>
+                            <span class="lg-txt">
+                              {m.text ? (
+                                <>
+                                  <strong>{t(m.label)}</strong>
+                                  <span>{t(m.text)}</span>
+                                </>
+                              ) : (
+                                <span>{t(m.label)}</span>
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                    {s.note && (
+                      <p class="note">
+                        <Icon name="info" size={15} />
+                        <span>{t(s.note)}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )
+          })
+        }
+
+        <section class="slide slide--end" id="next" data-slide data-chapter="next" data-title={t(C.end)} aria-labelledby="next-title">
+          <header class="slide-head">
+            <p class="slide-eyebrow"><span>{t(C.end)}</span></p>
+            <h2 class="slide-title" id="next-title" data-slide-title tabindex="-1">{t(C.endTitle)}</h2>
+          </header>
+          <p class="lead end-lead">{t(C.endLead)}</p>
+          <ul class="end-grid">
+            {
+              endLinks.map((l) => (
+                <li>
+                  <a class="end-card" href={l.url} data-start-wizard={l.wizard ? '' : undefined}>
+                    <span class="end-icon">
+                      <Icon name={l.icon} size={20} />
+                    </span>
+                    <strong>{t(l.title)}</strong>
+                    <span>{t(l.body)}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="note end-note">
+            <Icon name="pencil-line" size={15} />
+            <span>
+              {t(C.feedback)}{' '}
+              <a class="link" href={href('/support/#contact', lang)}>{tr(ui.footer.contact, lang)}</a>
+              {site.discord && (
+                <>
+                  {' · '}
+                  <a class="link" href={site.discord}>Discord</a>
+                </>
+              )}
+            </span>
+          </p>
+        </section>
+      </div>
+
+      <nav class="deck-nav" aria-label={t(C.pages)}>
+        <button type="button" class="btn btn--secondary nav-prev" data-prev>
+          <Icon name="arrow-left" size={18} />
+          <span class="nav-label">{t(C.prev)}</span>
+        </button>
+        <button type="button" class="btn btn--primary nav-next" data-next>
+          <span class="nav-next-txt">
+            <span class="nav-label">{t(C.next)}</span>
+            <span class="nav-up" data-next-title></span>
+          </span>
+          <Icon name="arrow-right" size={18} />
+        </button>
+      </nav>
+    </div>
+  </div>
+  <!-- Without the script the pictures are not scaled to their panels: show them at half size instead of hidden. -->
+  <noscript>
+    <style is:inline>
+      .gv-canvas {
+        opacity: 1 !important;
+        transform: scale(0.5);
+      }
+    </style>
+  </noscript>
+</Base>
+
+<script>
+  import '../scripts/guide'
+</script>
+
+
+<style>
+  .guide {
+    --toc-w: 272px;
+    display: grid;
+    grid-template-columns: var(--toc-w) minmax(0, 1fr);
+    min-height: calc(100dvh - var(--header-h));
+    background: var(--bg);
+  }
+
+  /* ---------- Contents ---------- */
+
+  .toc {
+    position: sticky;
+    top: var(--header-h);
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--header-h));
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .toc-head {
+    position: relative;
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .toc-eyebrow {
+    margin: 0 0 4px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .toc-title {
+    margin: 0;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .toc-x {
+    display: none;
+    position: absolute;
+    right: 12px;
+    top: 16px;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+  }
+
+  .toc-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 12px 32px;
+  }
+
+  .toc-list,
+  .toc-slides {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .toc-ch + .toc-ch {
+    margin-top: 2px;
+  }
+
+  .toc-ch-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .toc-ch-link:hover {
+    background: var(--surface-2);
+  }
+
+  .toc-ch-link[aria-current] {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  .toc-n {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--surface-3);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  .toc-ch[data-open] > .toc-ch-link .toc-n {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .toc-slides {
+    display: grid;
+    gap: 1px;
+    margin: 2px 0 8px 19px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border);
+  }
+
+  /* With the reader running, only the open chapter lists its slides. */
+  :global(.deck-on) .toc-ch:not([data-open]) .toc-slides {
+    display: none;
+  }
+
+  .toc-slides a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-2);
+    text-decoration: none;
+  }
+
+  .toc-slides a:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .toc-slides a[aria-current] {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-weight: 500;
+  }
+
+  .toc-scrim {
+    display: none;
+  }
+
+  /* ---------- Deck ---------- */
+
+  .deck {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: calc(100dvh - var(--header-h));
+    padding: 16px 40px 24px;
+  }
+
+  .deck-bar {
+    display: none;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  :global(.deck-on) .deck-bar {
+    display: flex;
+  }
+
+  .toc-open {
+    display: none;
+  }
+
+  .counter {
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .progress {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .progress i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: var(--accent);
+    transform-origin: 0 0;
+    transform: scaleX(var(--p, 0));
+    transition: transform 240ms var(--ease);
+  }
+
+  .slides {
+    flex: 1;
+    display: grid;
+    align-content: start;
+  }
+
+  .slide {
+    min-width: 0;
+    padding-block: 8px 24px;
+    /* The reader writes the slide's id into the address, and Chrome then scrolls to it: land on the page top. */
+    scroll-margin-top: 100vh;
+  }
+
+  /* Without the reader the slides read as one article. */
+  .slide + .slide {
+    border-top: 1px solid var(--border);
+    padding-top: 40px;
+  }
+
+  :global(.deck-on) .slide + .slide {
+    border-top: 0;
+    padding-top: 8px;
+  }
+
+  :global(.deck-on) .slide:not([hidden]) {
+    animation: turn 260ms var(--ease) both;
+  }
+
+  :global(.deck-on) .slide[data-dir='-1']:not([hidden]) {
+    animation-name: turn-back;
+  }
+
+  @keyframes turn {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+  }
+
+  @keyframes turn-back {
+    from {
+      opacity: 0;
+      transform: translateX(-16px);
+    }
+  }
+
+  .slide-head {
+    margin-bottom: 16px;
+  }
+
+  .slide-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--muted);
+  }
+
+  .sep {
+    opacity: 0.6;
+  }
+
+  .tag--preview {
+    height: 22px;
+    background: color-mix(in srgb, var(--warning) 16%, var(--surface));
+    border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+    color: var(--text);
+  }
+
+  .slide-title {
+    margin: 0;
+    font-size: clamp(24px, 2.6vw, 34px);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .slide-title:focus {
+    outline: none;
+  }
+
+  .slide-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .slide-vis :global(.gv) {
+    max-height: calc(100dvh - var(--header-h) - 220px);
+    min-height: 280px;
+  }
+
+  .slide-side {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .ch-lead {
+    margin: 0;
+    padding: 10px 14px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    background: var(--accent-soft);
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 500;
+    color: var(--text);
+    text-wrap: pretty;
+  }
+
+  .slide-body {
+    margin: 0;
+    font-size: 16px;
+    line-height: 26px;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .say {
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .say-h {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .say-q {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--text);
+  }
+
+  .say-q::before {
+    content: '“';
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .say-q::after {
+    content: '”';
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  :global(html[lang='zh-CN']) .say-q::before {
+    content: '「';
+  }
+
+  :global(html[lang='zh-CN']) .say-q::after {
+    content: '」';
+  }
+
+  .legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .legend li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--text-2);
+  }
+
+  .lg-n {
+    transition: box-shadow 150ms var(--ease);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -1px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .legend li.is-hot .lg-n {
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .lg-txt strong {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .note {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--muted);
+  }
+
+  .note :global(svg) {
+    flex: none;
+    margin-top: 2px;
+  }
+
+  /* ---------- Cover and end ---------- */
+
+  .cover {
+    display: grid;
+    max-width: 880px;
+    padding-top: 24px;
+  }
+
+  .cover-txt {
+    display: grid;
+    gap: 20px;
+  }
+
+  .cover .eyebrow {
+    margin: 0;
+  }
+
+  .cover-map {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .cover-map a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    padding: 16px;
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    transition: border-color 150ms var(--ease), transform 150ms var(--ease);
+  }
+
+  .cover-map a:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+
+  .cover-map a > :global(svg) {
+    flex: none;
+    color: var(--muted);
+  }
+
+  .cm-n {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  .cm-txt {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .cm-txt strong {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .cm-txt span {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--muted);
+  }
+
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .end-lead {
+    margin-bottom: 28px;
+  }
+
+  .end-grid {
+    list-style: none;
+    margin: 0 0 28px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 1100px;
+  }
+
+  .end-card {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    height: 100%;
+    padding: 20px;
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    transition: border-color 150ms var(--ease);
+  }
+
+  .end-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  .end-card strong {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .end-card > span:last-child {
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--text-2);
+  }
+
+  .end-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+
+  .end-note {
+    max-width: 44rem;
+  }
+
+  /* ---------- Page turning ---------- */
+
+  .deck-nav {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  :global(.deck-on) .deck-nav {
+    display: flex;
+  }
+
+  .nav-next {
+    height: auto;
+    min-height: 48px;
+    padding: 6px 16px 6px 20px;
+    max-width: min(420px, 70%);
+  }
+
+  .nav-next-txt {
+    display: grid;
+    text-align: left;
+    min-width: 0;
+  }
+
+  .nav-up {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    opacity: 0.72;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nav-up:empty {
+    display: none;
+  }
+
+  .deck-nav .btn[disabled] {
+    visibility: hidden;
+  }
+
+  /* ---------- Narrower screens ---------- */
+
+  @media (max-width: 1280px) {
+    .slide-main {
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 24px;
+    }
+  }
+
+  @media (max-width: 1100px) {
+    .guide {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .toc {
+      position: fixed;
+      z-index: 60;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(340px, 88vw);
+      height: 100dvh;
+      border-right: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      transform: translateX(-104%);
+      visibility: hidden;
+      transition:
+        transform 260ms var(--ease),
+        visibility 0s linear 260ms;
+    }
+
+    .toc[data-drawer-open] {
+      transform: none;
+      visibility: visible;
+      transition: transform 260ms var(--ease);
+    }
+
+    .toc-x {
+      display: grid;
+    }
+
+    .toc-head {
+      padding-right: 60px;
+    }
+
+    .toc-scrim:not([hidden]) {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 59;
+      background: rgba(20, 20, 21, 0.4);
+    }
+
+    :global(.deck-on) .toc-open {
+      display: inline-flex;
+    }
+
+    /* Without the reader there is no drawer button: show the contents above the slides instead. */
+    :global(html:not(.deck-on)) .toc {
+      position: static;
+      width: auto;
+      height: auto;
+      transform: none;
+      visibility: visible;
+      box-shadow: none;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .deck {
+      padding: 12px var(--page-pad) 20px;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .slide-main {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .slide-vis :global(.gv) {
+      max-height: none;
+      min-height: 0;
+    }
+
+    .end-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 720px) {
+    .deck-bar {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 5;
+      margin: 0 calc(var(--page-pad) * -1) 8px;
+      padding: 8px var(--page-pad);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(8px);
+    }
+
+    .slide-head {
+      margin-bottom: 12px;
+    }
+
+    .cover-map,
+    .end-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .deck-nav {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      margin: 0 calc(var(--page-pad) * -1);
+      padding: 10px var(--page-pad) max(10px, env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
+      backdrop-filter: blur(8px);
+    }
+
+    .nav-prev .nav-label {
+      display: none;
+    }
+
+    .nav-prev {
+      width: 48px;
+      height: 48px;
+      padding: 0;
+    }
+
+    .nav-next {
+      flex: 1;
+      max-width: none;
+      justify-content: space-between;
+    }
+
+    .hint {
+      display: none;
+    }
+  }
+</style>

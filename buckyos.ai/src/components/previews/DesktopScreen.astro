@@ -1,0 +1,180 @@
+---
+// The BuckyOS desktop in a browser: the system status card and the app grid, with the icon colors the Desktop uses.
+import { tr, type Copy, type Lang } from '../../i18n'
+import Icon from '../Icon.astro'
+import Frame from './Frame.astro'
+
+type AppId = 'messagehub' | 'files' | 'aiworkspace' | 'agentbrowser' | 'settings' | 'aicenter'
+
+interface Props {
+  lang: Lang
+  host: string
+  device: Copy
+  apps: AppId[]
+}
+const { lang, host, device, apps } = Astro.props
+
+const catalog: Record<AppId, { icon: string; tone: string; label: Copy }> = {
+  messagehub: { icon: 'message-square', tone: 'blue', label: 'Message Hub' },
+  files: { icon: 'folder-open', tone: 'green', label: { en: 'Files', zh: '文件' } },
+  aiworkspace: { icon: 'pen-line', tone: 'violet', label: 'AI Workspace' },
+  agentbrowser: { icon: 'globe', tone: 'blue', label: { en: 'Agent Browser', zh: 'Agent 浏览器' } },
+  aicenter: { icon: 'cpu', tone: 'blue', label: 'AI Center' },
+  settings: { icon: 'settings', tone: 'slate', label: { en: 'Settings', zh: '设置' } },
+}
+const L = {
+  info: { en: 'System', zh: '系统' },
+  zone: { en: 'Address', zh: '地址' },
+  device: { en: 'Device', zh: '设备' },
+  edition: { en: 'Edition', zh: '版本' },
+  standard: { en: 'Standard', zh: '标准版' },
+  users: { en: 'Users', zh: '用户' },
+  online: { en: 'Online', zh: '在线' },
+}
+---
+
+<Frame lang={lang} chrome="browser" url={host} device={device}>
+  <div class="desk">
+    <div class="info">
+      <strong>{tr(L.info, lang)}</strong>
+      <dl>
+        <dt>{tr(L.device, lang)}</dt>
+        <dd><span class="dot"></span>{tr(device, lang)} · {tr(L.online, lang)}</dd>
+        <dt>{tr(L.edition, lang)}</dt>
+        <dd>BuckyOS 0.7 · {tr(L.standard, lang)}</dd>
+        <dt>{tr(L.users, lang)}</dt>
+        <dd>6</dd>
+        <dt>{tr(L.zone, lang)}</dt>
+        <dd class="host">{host}</dd>
+      </dl>
+    </div>
+    <div class="apps">
+      {
+        apps.map((id) => (
+          <div class="app">
+            <span class={`tile tile--${catalog[id].tone}`}>
+              <Icon name={catalog[id].icon} size={22} />
+            </span>
+            <span class="label">{tr(catalog[id].label, lang)}</span>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</Frame>
+
+<style>
+  .desk {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
+    height: 100%;
+    padding: 20px;
+    background: #f3f3f2;
+  }
+
+  .info {
+    align-self: start;
+    padding: 16px;
+    border-radius: 16px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .info strong {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  dt {
+    color: #6b6b69;
+  }
+
+  dd {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  dd.host {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: oklch(0.66 0.14 158);
+    flex: none;
+  }
+
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 20px 8px;
+    align-content: start;
+  }
+
+  .app {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+
+  .tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    color: #fff;
+  }
+
+  .tile--blue {
+    background: oklch(0.58 0.155 265);
+  }
+
+  .tile--green {
+    background: oklch(0.6 0.115 162);
+  }
+
+  .tile--violet {
+    background: oklch(0.58 0.13 292);
+  }
+
+  .tile--slate {
+    background: oklch(0.56 0.03 260);
+  }
+
+  .label {
+    font-size: 12px;
+    text-align: center;
+  }
+
+  @container (max-width: 560px) {
+    .desk {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 14px;
+    }
+
+    .apps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,218 @@
+---
+// "Share your work" (PRD "浏览和投稿"): a user sends a template or PIKG extension; the team picks what goes on the
+// Plaza and the home page. The submission gets a record page, where the team's answer shows up.
+import { href, tr, type Lang } from '../i18n'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import RequestForm from '../components/RequestForm.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  plaza: { en: 'Plaza', zh: '广场' },
+  title: { en: 'Share your work', zh: '分享我的作品' },
+  lead: {
+    en: 'Send us an AI Workspace template or a PIKG extension you made. The team looks at every submission and picks works for the Plaza and the home page.',
+    zh: '把你做的 AI Workspace 模板或 PIKG 扩展包发给我们。团队会看每一份投稿，挑选作品放到广场和首页。',
+  },
+  what: { en: 'What we look for', zh: '我们看重什么' },
+  looks: [
+    { en: 'Someone else could pick it up and use it today', zh: '别人拿到就能用' },
+    { en: 'It says what it is for, in a sentence', zh: '一句话能说清楚用途' },
+    { en: 'It contains nothing private: sample data, not your real records', zh: '不含隐私：用示例数据，不放真实记录' },
+    { en: 'You made it, or have the right to share everything in it', zh: '是你自己做的，或者你有权分享其中的全部内容' },
+  ],
+  fName: { en: 'Name of the work', zh: '作品名称' },
+  fKind: { en: 'What is it?', zh: '作品类型' },
+  fLink: { en: 'Where can we get it?', zh: '在哪里获取？' },
+  fLinkHint: {
+    en: 'A link to the package, or to a shared copy of the workspace.',
+    zh: '扩展包的下载链接，或者工作区分享副本的链接。',
+  },
+  fMessage: { en: 'What does it do, and who is it for?', zh: '它能做什么，适合谁用？' },
+  fCredit: { en: 'Name to credit', zh: '署名' },
+  fCreditHint: { en: 'Shown on the work if we pick it.', zh: '作品入选后显示在作品上。' },
+  fEmail: { en: 'Email', zh: '邮箱' },
+  fEmailHint: { en: 'We write to you when we have looked at it.', zh: '看完之后我们会发邮件给你。' },
+  fConsent: {
+    en: 'BuckyOS may show this work on the Plaza and the home page, credited to the name above.',
+    zh: '同意 BuckyOS 在广场和首页展示这件作品，并署上面的名字。',
+  },
+  submit: { en: 'Send the work', zh: '提交作品' },
+  doneTitle: { en: 'We have your work', zh: '我们收到了你的作品' },
+  doneBody: {
+    en: 'We will look at it and write back. Our answer also shows on the page below.',
+    zh: '我们看过之后会回复你，回复也会显示在下面这个页面上。',
+  },
+}
+const kinds = [
+  { v: 'template', l: { en: 'AI Workspace template', zh: 'AI Workspace 模板' } },
+  { v: 'extension', l: { en: 'Extension (PIKG)', zh: '扩展包（PIKG）' } },
+  { v: 'other', l: { en: 'Something else', zh: '其他' } },
+]
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.lead)}>
+  <section class="band sub">
+    <div class="wrap sub-grid">
+      <div class="sub-txt">
+        <a class="link back" href={href('/plaza/', lang)}>
+          <Icon name="arrow-left" size={16} />
+          {t(C.plaza)}
+        </a>
+        <h1 class="h1">{t(C.title)}</h1>
+        <p class="lead">{t(C.lead)}</p>
+        <h2 class="h3 looks-title">{t(C.what)}</h2>
+        <ul class="looks">
+          {
+            C.looks.map((l) => (
+              <li>
+                <Icon name="check" size={18} />
+                {t(l)}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="panel sub-form">
+        <RequestForm lang={lang} type="work" id="work-form" submit={C.submit} doneTitle={C.doneTitle} doneBody={C.doneBody}>
+          <div class="field">
+            <label for="wk-name">{t(C.fName)}</label>
+            <input class="input" id="wk-name" name="work_name" required />
+          </div>
+          <div class="field">
+            <label for="wk-kind">{t(C.fKind)}</label>
+            <select class="select" id="wk-kind" name="kind">
+              {kinds.map((k) => <option value={k.v}>{t(k.l)}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="wk-link">{t(C.fLink)}</label>
+            <input class="input" id="wk-link" name="link" type="url" inputmode="url" placeholder="https://" required aria-describedby="wk-link-hint" />
+            <span class="hint" id="wk-link-hint">{t(C.fLinkHint)}</span>
+          </div>
+          <div class="field">
+            <label for="wk-message">{t(C.fMessage)}</label>
+            <textarea class="textarea" id="wk-message" name="message" required rows="4"></textarea>
+          </div>
+          <div class="field">
+            <label for="wk-credit">{t(C.fCredit)}</label>
+            <input class="input" id="wk-credit" name="credit" autocomplete="nickname" required aria-describedby="wk-credit-hint" />
+            <span class="hint" id="wk-credit-hint">{t(C.fCreditHint)}</span>
+          </div>
+          <div class="field">
+            <label for="wk-email">{t(C.fEmail)}</label>
+            <input class="input" id="wk-email" name="email" type="email" autocomplete="email" required aria-describedby="wk-email-hint" />
+            <span class="hint" id="wk-email-hint">{t(C.fEmailHint)}</span>
+          </div>
+          <label class="consent">
+            <input type="checkbox" name="consent" value="yes" required />
+            <span>{t(C.fConsent)}</span>
+          </label>
+        </RequestForm>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sub {
+    padding-top: 40px;
+  }
+
+  .sub-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  .sub-txt {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    position: sticky;
+    top: calc(var(--header-h) + 32px);
+  }
+
+  .sub-txt p {
+    margin: 0;
+  }
+
+  .back {
+    margin-bottom: 16px;
+  }
+
+  .looks-title {
+    margin-top: 24px;
+  }
+
+  .looks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .looks li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .looks :global(svg) {
+    margin-top: 3px;
+    flex: none;
+    color: var(--success);
+  }
+
+  .sub-form {
+    padding: 32px;
+  }
+
+  .consent {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+
+  .consent input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    flex: none;
+    accent-color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .sub-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+
+    .sub-txt {
+      position: static;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .sub {
+      padding-top: 24px;
+    }
+
+    .sub-form {
+      padding: 24px 20px;
+    }
+  }
+</style>

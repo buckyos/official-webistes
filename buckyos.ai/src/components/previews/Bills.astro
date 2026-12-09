@@ -1,0 +1,201 @@
+---
+// The small-business story's moment: one team's two monthly bills, printed like receipts.
+import { computeBills, defaultInput } from '../../data/costs'
+import type { Lang } from '../../i18n'
+import { billsHtml } from '../../scripts/bills-render'
+
+interface Props {
+  lang: Lang
+  /** Fill the frame of a product view (cards and steps) rather than sit in page flow. */
+  framed?: boolean
+  id?: string
+}
+const { lang, framed = false, id } = Astro.props
+const html = billsHtml(computeBills(defaultInput), lang)
+---
+
+<div class:list={['bills-stage', { framed }]}>
+  <div class="bills" id={id} set:html={html} />
+</div>
+
+<style is:global>
+  .bills-stage {
+    container-type: inline-size;
+    width: 100%;
+  }
+
+  .bills-stage.framed {
+    height: 100%;
+    display: flex;
+    align-items: flex-start;
+    padding: 24px 24px 76px;
+    background: #ecebe7;
+    overflow: hidden;
+  }
+
+  /* In a card or a step picture the receipts drop the per-line details so both totals stay in view. */
+  .framed .bl-detail {
+    display: none;
+  }
+
+  .framed .bl {
+    padding: 5px 0;
+  }
+
+  .framed .bill {
+    padding: 16px 16px 20px;
+  }
+
+  .bills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+    align-items: start;
+    color: #1b1b1a;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .bill {
+    position: relative;
+    display: grid;
+    padding: 20px 20px 24px;
+    background: #fffefb;
+    border-radius: 6px 6px 0 0;
+    box-shadow: 0 1px 2px rgba(51, 51, 51, 0.08), 0 10px 28px rgba(51, 51, 51, 0.1);
+    /* Torn bottom edge, like a till receipt. */
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 8px repeat-x;
+    mask: linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat,
+      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 8px repeat-x;
+  }
+
+  .bill--bucky {
+    transform: rotate(0.6deg);
+  }
+
+  .bill--today {
+    transform: rotate(-0.6deg);
+  }
+
+  .bill-head {
+    display: grid;
+    gap: 2px;
+    padding-bottom: 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px dashed rgba(27, 27, 26, 0.24);
+  }
+
+  .bill-title {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+
+  .bill-sub {
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .bill-lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .bl {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .bl--empty {
+    color: #6b6b69;
+  }
+
+  .bl-text {
+    display: grid;
+    min-width: 0;
+  }
+
+  .bl-label {
+    font-weight: 500;
+  }
+
+  .bl-detail {
+    font-size: 11px;
+    line-height: 15px;
+    color: #6b6b69;
+  }
+
+  .bl-amt,
+  .bill-total strong,
+  .bill-year span:last-child {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .bill-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(27, 27, 26, 0.24);
+  }
+
+  .bill-total strong {
+    font-size: 22px;
+    line-height: 26px;
+    font-weight: 600;
+  }
+
+  .bill--bucky .bill-total strong {
+    color: oklch(0.5 0.17 265);
+  }
+
+  .bill-year {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  @container (max-width: 520px) {
+    .bills {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .bill--today,
+    .bill--bucky {
+      transform: none;
+    }
+
+    .bills-stage.framed .bills {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bills-stage.framed .bill-lines {
+      display: none;
+    }
+
+    .bills-stage.framed .bill {
+      padding: 14px 12px 18px;
+    }
+
+    .bills-stage.framed .bill-total {
+      display: grid;
+      gap: 2px;
+    }
+
+    .bills-stage.framed .bill-total strong {
+      font-size: 20px;
+    }
+  }
+</style>

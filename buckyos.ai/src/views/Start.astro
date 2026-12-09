@@ -1,0 +1,53 @@
+---
+import { tr, type Lang } from '../i18n'
+import Base from '../layouts/Base.astro'
+import StartWizard from '../components/StartWizard.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const C = {
+  title: { en: 'Get started', zh: '开始使用' },
+  desc: {
+    en: 'Install BuckyOS on the Windows PC or Mac you have, or find a device that comes with it.',
+    zh: '在你的 Windows 电脑或 Mac 上安装 BuckyOS，或者找一台预装它的设备。',
+  },
+}
+---
+
+<Base lang={lang} title={tr(C.title, lang)} description={tr(C.desc, lang)} wizardDialog={false}>
+  <section class="band start">
+    <div class="wrap wrap--narrow">
+      <div class="panel start-panel">
+        <StartWizard lang={lang} mode="inline" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .start {
+    padding-block: 64px 96px;
+    min-height: 70vh;
+  }
+
+  .start .wrap--narrow {
+    max-width: calc(880px + var(--page-pad) * 2);
+  }
+
+  .start-panel {
+    padding: 16px 40px 40px;
+  }
+
+  @media (max-width: 720px) {
+    .start {
+      padding-block: 24px 64px;
+    }
+
+    .start-panel {
+      padding: 8px 20px 28px;
+      border-radius: var(--radius-card);
+    }
+  }
+</style>

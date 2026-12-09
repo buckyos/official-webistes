@@ -1,0 +1,41 @@
+---
+// The dark title band every inner page opens with.
+interface Props {
+  title: string
+  lead?: string
+  narrow?: boolean
+}
+const { title, lead, narrow = false } = Astro.props
+---
+
+<section class="ptop theme-dark">
+  <div class:list={['wrap', { 'wrap--narrow': narrow }]}>
+    <slot name="before" />
+    <h1 class="h1 rise">{title}</h1>
+    {lead && <p class="lead rise-2">{lead}</p>}
+    <slot />
+  </div>
+</section>
+
+<style>
+  .ptop {
+    background: var(--bg);
+    padding: 72px 0 80px;
+  }
+
+  .ptop .wrap {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+  }
+
+  .h1 {
+    max-width: 22ch;
+  }
+
+  @media (max-width: 720px) {
+    .ptop {
+      padding: 48px 0 56px;
+    }
+  }
+</style>

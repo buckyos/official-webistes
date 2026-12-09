@@ -1,0 +1,188 @@
+---
+// The computer's own file manager, drawn generically (not a copy of Explorer or Finder): the starting point of the
+// personal-server story, a folder the user already knows.
+import { tr, type Copy, type Lang } from '../../i18n'
+import type { FileItem } from '../../data/screens'
+import Icon from '../Icon.astro'
+import FileIcon from './FileIcon.astro'
+import Frame from './Frame.astro'
+import Photo from './Photo.astro'
+
+interface Props {
+  lang: Lang
+  os: 'windows' | 'mac'
+  folder: Copy
+  items: FileItem[]
+  selected?: number
+}
+const { lang, os, folder, items, selected } = Astro.props
+
+const L = {
+  pc: { en: 'This PC', zh: '此电脑' },
+  mac: { en: 'Macintosh HD', zh: 'Macintosh HD' },
+  desktop: { en: 'Desktop', zh: '桌面' },
+  downloads: { en: 'Downloads', zh: '下载' },
+  documents: { en: 'Documents', zh: '文档' },
+  pictures: { en: 'Pictures', zh: '图片' },
+  music: { en: 'Music', zh: '音乐' },
+}
+const places = [
+  { icon: 'monitor', label: L.desktop },
+  { icon: 'download', label: L.downloads },
+  { icon: 'file-text', label: L.documents },
+  { icon: 'image', label: L.pictures, on: true },
+  { icon: 'file-music', label: L.music },
+]
+---
+
+<Frame lang={lang} chrome="window" title={folder}>
+  <div class="osf">
+    <aside class="nav">
+      {
+        places.map((p) => (
+          <div class:list={['nrow', { on: p.on }]}>
+            <Icon name={p.icon} size={15} />
+            {tr(p.label, lang)}
+          </div>
+        ))
+      }
+      <div class="nrow nrow--pc">
+        <Icon name={os === 'mac' ? 'hard-drive' : 'monitor'} size={15} />
+        {tr(os === 'mac' ? L.mac : L.pc, lang)}
+      </div>
+    </aside>
+    <section class="pane">
+      <div class="path">
+        {tr(os === 'mac' ? L.mac : L.pc, lang)}
+        <Icon name="chevron-right" size={13} />
+        <span>{tr(folder, lang)}</span>
+      </div>
+      <div class="tiles">
+        {
+          items.map((item, i) => (
+            <div class:list={['tile', { on: i === selected }]}>
+              <div class="tthumb">
+                {item.kind === 'image' && item.photo ? <Photo photo={item.photo} /> : <FileIcon kind={item.kind} size={28} />}
+              </div>
+              <span class="tname">{tr(item.name, lang)}</span>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Frame>
+
+<style>
+  .osf {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    height: 100%;
+    background: #fbfbfa;
+  }
+
+  .nav {
+    padding: 12px 8px;
+    border-right: 1px solid rgba(27, 27, 26, 0.08);
+    background: #f3f3f2;
+  }
+
+  .nrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 6px;
+    color: #4f4f4d;
+    white-space: nowrap;
+  }
+
+  .nrow :global(svg) {
+    color: #6b6b69;
+  }
+
+  .nrow.on {
+    background: #e3e3e0;
+    color: #1b1b1a;
+  }
+
+  .nrow--pc {
+    margin-top: 12px;
+  }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .path {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    color: #6b6b69;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    white-space: nowrap;
+  }
+
+  .path span {
+    color: #1b1b1a;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+    padding: 16px;
+    align-content: start;
+  }
+
+  .tile {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+  }
+
+  .tile.on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 10%, #fbfbfa);
+    border-color: color-mix(in srgb, oklch(0.553 0.171 265) 35%, transparent);
+  }
+
+  .tthumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #ecece9;
+  }
+
+  .tname {
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @container (max-width: 520px) {
+    .osf {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nav {
+      display: none;
+    }
+
+    .tiles {
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    }
+  }
+</style>

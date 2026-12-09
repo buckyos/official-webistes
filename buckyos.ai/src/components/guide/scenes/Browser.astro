@@ -1,0 +1,2150 @@
+---
+// Chapter 4 pictures: Agent Browser and the sources (Spider) behind HomeStation. The toolbar is the current one
+// (buckyos notepads/agent-browser-product-upgrade-todo.md): address bar with ＋ at its end, home, the Agent's avatar
+// whose ring shows who is driving (blue: the Agent, amber: your turn, red: stuck), and ⋮. Sites are made up.
+import { tr, type Copy, type Lang } from '../../../i18n'
+import Icon from '../../Icon.astro'
+import Frame from '../../previews/Frame.astro'
+import PhoneFrame from '../../previews/PhoneFrame.astro'
+import Photo from '../../previews/Photo.astro'
+import Avatar from '../../previews/Avatar.astro'
+import Place from '../kit/Place.astro'
+
+interface Props {
+  lang: Lang
+  name: string
+}
+const { lang, name } = Astro.props
+const known = ['own', 'task', 'sources', 'paper', 'thread', 'garden']
+if (!known.includes(name)) throw new Error(`Unknown browser scene: ${name}`)
+const t = (c: Copy) => tr(c, lang)
+const zone = 'alice.web3.buckyos.ai'
+
+const L = {
+  ask: { en: 'Ask Jarvis to do something on this website', zh: '让 Jarvis 在这个网站上办一件事' },
+  addSource: { en: 'Add this website to your sources', zh: '把本站加入源站' },
+  signIn: { en: 'Sign in', zh: '登录' },
+  email: { en: 'Email', zh: '邮箱' },
+  password: { en: 'Password', zh: '密码' },
+  youSignIn: { en: 'Jarvis asked you to sign in here. You type, Jarvis never sees the password.', zh: 'Jarvis 请你登录这个网站。由你来输入，Jarvis 看不到密码。' },
+  signedIn: { en: 'Websites signed in to', zh: '登录过的网站' },
+  signOut: { en: 'Sign out', zh: '退出' },
+  checking: { en: 'Checking', zh: '核对中' },
+  ok: { en: 'Signed in', zh: '已登录' },
+  ringTitle: { en: 'The ring around Jarvis', zh: 'Jarvis 头像的边框' },
+  ringBlue: { en: 'Jarvis is working', zh: 'Jarvis 在操作' },
+  ringAmber: { en: 'Your turn', zh: '轮到你了' },
+  ringRed: { en: 'Stuck', zh: '卡住了' },
+  taskMe: {
+    en: 'Book the day pass for Dec 20, afternoon, two adults. Use my name.',
+    zh: '帮我约 12 月 20 日下午的日归温泉，两个大人，名字用我的。',
+  },
+  taskAsk: {
+    en: 'Halfway there. The form needs a phone number they can call. Shall I use +1 408 555 0137?',
+    zh: '填到一半了。表单要一个能接通的电话号码，用 +1 408 555 0137 可以吗？',
+  },
+  taskStart: { en: 'On it. Filling in the form now.', zh: '好的，正在填表。' },
+  yourTurn: { en: 'Your turn: type the code', zh: '轮到你：输入验证码' },
+  resume: { en: 'Let Jarvis continue', zh: '让 Jarvis 继续' },
+  queue: { en: 'Next in line: compare two hotels', zh: '排队中：比较两家酒店' },
+  msg: { en: 'Message', zh: '发消息' },
+  now: { en: 'now', zh: '现在' },
+  feed: { en: 'Reading feed', zh: '待读动态流' },
+  all: { en: 'All', zh: '全部' },
+  translated: { en: 'translated', zh: '已翻译' },
+  sameTopic: { en: 'Same story on 3 sites', zh: '同一件事，3 个网站都在说' },
+  fromSites: { en: 'from orbit.example.com, starlog.example.org, +1', zh: '来自 orbit.example.com、starlog.example.org 等' },
+  srcAdded: { en: 'Added. Preparing this source, a few minutes.', zh: '已加入，正在准备这个源站，需要几分钟。' },
+  paperWs: { en: 'Reading papers', zh: '阅读画报' },
+  paperName: { en: 'The Morning Alice', zh: 'Alice 晨报' },
+  issue: { en: 'No. 12 · Monday, December 7', zh: '第 12 期 · 12 月 7 日 星期一' },
+  copyIssue: { en: 'Make a copy', zh: '复制一份' },
+  share: { en: 'Share', zh: '分享' },
+  pastIssues: { en: 'Past issues', zh: '往期' },
+  lead: { en: 'A reusable rocket lands at sea for the 40th time', zh: '可回收火箭第 40 次在海上平稳着陆' },
+  leadBody: {
+    en: 'Three of your sources covered it overnight. Jarvis put their accounts side by side and kept the launch video.',
+    zh: '你的三个源站昨晚都报道了这件事。Jarvis 把几篇报道放在一起对照，还留下了发射视频。',
+  },
+  s2: { en: 'Tide pools of Big Sur, a photo essay', zh: '大苏尔的潮池，一组照片' },
+  s3: { en: 'Your reading list: 4 long reads saved this week', zh: '本周你存下的 4 篇长文' },
+  s4: { en: 'Lisbon after dark', zh: '入夜的里斯本' },
+  sources8: { en: 'From 8 of your sources', zh: '来自你的 8 个源站' },
+  r1: { en: 'Kyoto: maple season ends early', zh: '京都红叶季提前结束' },
+  r2: { en: 'Three new long reads on design', zh: '三篇新的设计长文' },
+  r3: { en: 'Weekend markets near you', zh: '你附近的周末市集' },
+  hsHome: { en: 'Home', zh: '首页' },
+  hsSearch: { en: 'Search', zh: '搜索' },
+  hsNew: { en: 'New post', zh: '发布' },
+  hsCatch: { en: 'Catch up', zh: '补看' },
+  hsMe: { en: 'Me', zh: '我' },
+  thread: { en: 'Space exploration', zh: '太空探索' },
+  threadSub: { en: 'AI Thread · Jarvis collects for it', zh: 'AI Thread · Jarvis 持续收集' },
+  follow: { en: 'Follow up', zh: '持续跟进' },
+  followOn: { en: 'Every morning at 9:50 · becomes a paper', zh: '每天早上 9:50 · 出一期画报' },
+  t1: { en: 'Lunar south pole lander picks its landing site', zh: '月球南极着陆器选定着陆点' },
+  t2: { en: 'Why the new space telescope is behind schedule', zh: '新一代太空望远镜为什么延期' },
+  t3: { en: 'A student team’s cubesat sends its first photo', zh: '学生团队的立方星传回第一张照片' },
+  t1src: { en: 'orbit.example.com · translated · 2 h', zh: 'orbit.example.com · 已翻译 · 2 小时前' },
+  t2src: { en: 'starlog.example.org · translated · 5 h', zh: 'starlog.example.org · 已翻译 · 5 小时前' },
+  t3src: { en: 'Search · 1 d', zh: '搜索所得 · 1 天前' },
+  nextIssue: { en: 'Next paper', zh: '下一期画报' },
+  tomorrow: { en: 'Tomorrow, 9:50', zh: '明天 9:50' },
+  hbNotice: { en: 'Notifications', zh: '系统通知' },
+  hbNoticeText: { en: '“The Morning Alice” No. 12 is out', zh: '《Alice 晨报》第 12 期已出版' },
+  hbTodo: { en: 'Jarvis’s to-do', zh: 'Agent 待办' },
+  hbRun: { en: 'Building “My study board” from learn.example.org', zh: '正在用 learn.example.org 搭「我的学习面板」' },
+  hbNext: { en: 'Queued: compare two hotels in Kyoto', zh: '排队中：比较京都的两家酒店' },
+  hbPapers: { en: 'Papers and secret gardens', zh: '画报和秘密花园' },
+  garden: { en: 'Secret garden', zh: '秘密花园' },
+  paper: { en: 'Paper', zh: '画报' },
+  studyBoard: { en: 'My study board', zh: '我的学习面板' },
+  workBoard: { en: 'Orders and returns', zh: '订单和退货' },
+  building: { en: 'Building…', zh: '搭建中…' },
+  updated: { en: 'Updated 9:50', zh: '9:50 更新' },
+  hbSites: { en: 'Websites signed in to', zh: '登录过的网站' },
+  hbStats: { en: 'Today: 182k tokens · 3 tasks · 46 new items', zh: '今天：18.2 万 Token · 3 个交办 · 46 条新内容' },
+  gTitle: { en: 'My study board', zh: '我的学习面板' },
+  gOnly: { en: 'Only you can open it', zh: '只有你能打开' },
+  gDue: { en: 'Due this week', zh: '本周要交' },
+  gDue1: { en: 'Statistics · Problem set 6 · Thu', zh: '统计学 · 第 6 次作业 · 周四' },
+  gDue2: { en: 'Japanese II · Recording · Sat', zh: '日语二 · 口语录音 · 周六' },
+  gProgress: { en: 'Course progress', zh: '课程进度' },
+  gC1: { en: 'Statistics', zh: '统计学' },
+  gC2: { en: 'Japanese II', zh: '日语二' },
+  gC3: { en: 'Intro to design', zh: '设计入门' },
+  gFrom: { en: 'From learn.example.org, where you signed in for Jarvis', zh: '数据来自 learn.example.org，你替 Jarvis 登录过' },
+}
+const ringStates = [
+  { c: 'blue', l: L.ringBlue },
+  { c: 'amber', l: L.ringAmber },
+  { c: 'red', l: L.ringRed },
+]
+const signedSites = [
+  { host: 'mail.example.com', state: 'ok' },
+  { host: 'shop.example.com', state: 'ok' },
+  { host: 'learn.example.org', state: 'check' },
+]
+const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
+---
+
+{
+  /* ---------- The desktop Agent Browser window, shared by three scenes ---------- */
+  (name === 'own' || name === 'sources' || name === 'garden') && (
+    <div class="sc">
+      <Place
+        x={name === 'sources' ? 24 : 24}
+        y={name === 'sources' ? 40 : 24}
+        w={name === 'sources' ? 520 : name === 'own' ? 640 : 700}
+        h={name === 'sources' ? 470 : 602}
+        kind="window"
+      >
+        <div class="ab">
+          <div class="ab-bar" data-t="toolbar">
+            <span class="ab-nav">
+              <Icon name="arrow-left" size={16} />
+              <Icon name="arrow-right" size={16} />
+              <Icon name="rotate-cw" size={15} />
+            </span>
+            <span class="ab-addr">
+              <Icon name="lock" size={12} />
+              <span class="ab-host">
+                {name === 'own' && 'mail.example.com/signin'}
+                {name === 'sources' && 'orbit.example.com'}
+                {name === 'garden' && t({ en: 'Home', zh: '主页' })}
+              </span>
+              <span class:list={['ab-plus', { on: name === 'sources' }]} data-t="plus">
+                <Icon name="plus" size={14} />
+              </span>
+            </span>
+            <span class:list={['ab-home', { on: name === 'garden' }]} data-t="home">
+              <Icon name="house" size={16} />
+            </span>
+            <span class="ab-agent" data-t="agent">
+              <span class:list={['ring', name === 'own' ? 'ring--amber' : name === 'garden' ? 'ring--blue' : 'ring--none']}>
+                <Avatar kind="agent" size={24} />
+              </span>
+              Jarvis
+            </span>
+            <Icon name="ellipsis-vertical" size={16} />
+          </div>
+          <div class="ab-body">
+            {name === 'own' && (
+              <div class="site site--mail">
+                <div class="site-top">
+                  <span class="logo">
+                    <Icon name="mail" size={16} />
+                    Mailbox
+                  </span>
+                </div>
+                <p class="youtype">
+                  <Icon name="hand" size={15} />
+                  {t(L.youSignIn)}
+                </p>
+                <div class="signin" data-t="signin">
+                  <p class="signin-h">{t(L.signIn)}</p>
+                  <span class="lbl">{t(L.email)}</span>
+                  <span class="field">alice@example.com</span>
+                  <span class="lbl">{t(L.password)}</span>
+                  <span class="field">
+                    ••••••••••<i class="caret" />
+                  </span>
+                  <span class="go">{t(L.signIn)}</span>
+                </div>
+              </div>
+            )}
+            {name === 'sources' && (
+              <div class="site site--news">
+                <div class="news-top">
+                  <b>ORBIT</b>
+                  <span>Science · Space · Tech</span>
+                </div>
+                <div class="news-lead">
+                  <Photo photo="coast" />
+                  <div>
+                    <p class="news-h">Reusable booster sticks its 40th ocean landing</p>
+                    <p class="news-p">The landing came minutes after the second stage reached orbit, the company said on Sunday…</p>
+                  </div>
+                </div>
+                <div class="news-row">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <div class="menu menu--plus">
+                  <span>
+                    <Icon name="bot" size={15} />
+                    {t(L.ask)}
+                  </span>
+                  <span class="hot" data-t="add-source">
+                    <Icon name="rss" size={15} />
+                    {t(L.addSource)}
+                  </span>
+                </div>
+              </div>
+            )}
+            {name === 'garden' && (
+              <div class="hb">
+                <div class="hb-col">
+                  <section class="hb-card hb-notice">
+                    <p class="hb-h">
+                      <Icon name="bell" size={14} />
+                      {t(L.hbNotice)}
+                    </p>
+                    <p class="hb-line">{t(L.hbNoticeText)}</p>
+                  </section>
+                  <section class="hb-card" data-t="todo">
+                    <p class="hb-h">
+                      <Icon name="list-checks" size={14} />
+                      {t(L.hbTodo)}
+                    </p>
+                    <p class="hb-line hb-run">
+                      <span class="spin" />
+                      {t(L.hbRun)}
+                    </p>
+                    <p class="hb-line hb-q">
+                      <Icon name="clock" size={13} />
+                      {t(L.hbNext)}
+                    </p>
+                  </section>
+                  <section class="hb-card hb-card--low" data-t="sites">
+                    <p class="hb-h">
+                      <Icon name="key-round" size={14} />
+                      {t(L.hbSites)}
+                    </p>
+                    {signedSites.map((s) => (
+                      <p class="hb-site">
+                        <span class:list={['sdot', s.state === 'ok' ? 'sdot--ok' : 'sdot--check']} />
+                        {s.host}
+                      </p>
+                    ))}
+                  </section>
+                </div>
+                <section class="hb-card hb-papers" data-t="papers">
+                  <p class="hb-h">
+                    <Icon name="newspaper" size={14} />
+                    {t(L.hbPapers)}
+                  </p>
+                  <div class="hb-tiles">
+                    <span class="tile tile--garden" data-t="garden-card">
+                      <em>{t(L.garden)}</em>
+                      <b>{t(L.studyBoard)}</b>
+                      <span class="tile-meta">
+                        <span class="spin" />
+                        {t(L.building)}
+                      </span>
+                    </span>
+                    <span class="tile tile--paper">
+                      <em>{t(L.paper)}</em>
+                      <b>{t(L.paperName)}</b>
+                      <span class="tile-meta">{t(L.updated)}</span>
+                    </span>
+                    <span class="tile tile--paper2">
+                      <em>{t(L.paper)}</em>
+                      <b>{t(L.thread)}</b>
+                      <span class="tile-meta">{t(L.updated)}</span>
+                    </span>
+                    <span class="tile tile--garden2">
+                      <em>{t(L.garden)}</em>
+                      <b>{t(L.workBoard)}</b>
+                      <span class="tile-meta">{t(L.updated)}</span>
+                    </span>
+                  </div>
+                  <p class="hb-stats">{t(L.hbStats)}</p>
+                </section>
+              </div>
+            )}
+          </div>
+        </div>
+      </Place>
+
+      {name === 'own' && (
+        <>
+          <Place x={700} y={70} w={316} kind="card" t="signed">
+            <div class="list">
+              <p class="list-h">{t(L.signedIn)}</p>
+              {signedSites.map((s) => (
+                <p class="list-row">
+                  <span class:list={['sdot', s.state === 'ok' ? 'sdot--ok' : 'sdot--check']} />
+                  <span class="list-host">{s.host}</span>
+                  <span class="list-state">{t(s.state === 'ok' ? L.ok : L.checking)}</span>
+                  <span class="list-out" data-t={s.host === 'shop.example.com' ? 'signout' : undefined}>
+                    {t(L.signOut)}
+                  </span>
+                </p>
+              ))}
+            </div>
+          </Place>
+          <Place x={700} y={330} w={316} kind="card" t="rings">
+            <div class="list">
+              <p class="list-h">{t(L.ringTitle)}</p>
+              {ringStates.map((r) => (
+                <p class="list-row">
+                  <span class={`ring ring--${r.c}`}>
+                    <Avatar kind="agent" size={22} />
+                  </span>
+                  {t(r.l)}
+                </p>
+              ))}
+            </div>
+          </Place>
+        </>
+      )}
+
+      {name === 'sources' && (
+        <Place x={726} y={18} w={290} t="hs-phone">
+          <PhoneFrame width={290}>
+            <div class="hs-m">
+              <div class="hs-m-top">
+                <b>{t(L.feed)}</b>
+                <span class="chips">
+                  <span class="on">{t(L.all)}</span>
+                  <span>{t(L.thread)}</span>
+                </span>
+              </div>
+              <div class="toast-in">
+                <Icon name="check" size={13} />
+                {t(L.srcAdded)}
+              </div>
+              <article class="fc" data-t="translated">
+                <p class="prov" data-t="prov">
+                  <span class="pdot" />
+                  orbit.example.com · {t(L.translated)}
+                </p>
+                <p class="fc-h">{t(L.lead)}</p>
+                <Photo photo="coast" class="fc-img" />
+              </article>
+              <article class="fc fc--topic" data-t="topic">
+                <p class="prov">
+                  <span class="pdot pdot--accent" />
+                  {t(L.sameTopic)}
+                </p>
+                <p class="fc-s">{t(L.fromSites)}</p>
+              </article>
+              <article class="fc">
+                <p class="prov">
+                  <span class="pdot" />
+                  starlog.example.org · {t(L.translated)}
+                </p>
+                <p class="fc-h">{t(L.t2)}</p>
+              </article>
+              <div class="tabs5">
+                {hsRail.map((i, n) => (
+                  <span class:list={{ on: n === 0 }}>
+                    <Icon name={i} size={18} />
+                  </span>
+                ))}
+              </div>
+            </div>
+          </PhoneFrame>
+        </Place>
+      )}
+
+      {name === 'garden' && (
+        <Place x={640} y={150} w={376} kind="window" z={3} t="garden">
+          <Frame lang={lang} chrome="browser" url={`study.${zone}`}>
+            <div class="gd">
+              <p class="gd-h">
+                {t(L.gTitle)}
+                <span class="gd-lock">
+                  <Icon name="lock" size={11} />
+                  {t(L.gOnly)}
+                </span>
+              </p>
+              <div class="gd-card">
+                <p class="gd-l">{t(L.gDue)}</p>
+                <p class="gd-due">
+                  <span class="sdot sdot--warn" />
+                  {t(L.gDue1)}
+                </p>
+                <p class="gd-due">
+                  <span class="sdot sdot--ok" />
+                  {t(L.gDue2)}
+                </p>
+              </div>
+              <div class="gd-card">
+                <p class="gd-l">{t(L.gProgress)}</p>
+                {[
+                  { n: L.gC1, p: 72 },
+                  { n: L.gC2, p: 45 },
+                  { n: L.gC3, p: 90 },
+                ].map((c) => (
+                  <p class="gd-bar">
+                    <span>{t(c.n)}</span>
+                    <i>
+                      <b style={`width:${c.p}%`} />
+                    </i>
+                    <em>{c.p}%</em>
+                  </p>
+                ))}
+              </div>
+              <p class="gd-from" data-t="garden-from">
+                <Icon name="key-round" size={12} />
+                {t(L.gFrom)}
+              </p>
+            </div>
+          </Frame>
+        </Place>
+      )}
+    </div>
+  )
+}
+
+{
+  name === 'task' && (
+    <div class="sc">
+      <Place x={40} y={19} w={290} t="site-phone">
+        <PhoneFrame width={290}>
+          <div class="mab">
+            <span class="m-addr2">
+              <Icon name="lock" size={11} />
+              <span>onsen-yoyaku.example.jp</span>
+              <span class="ab-plus on" data-t="m-plus">
+                <Icon name="plus" size={13} />
+              </span>
+            </span>
+          </div>
+          <div class="jp">
+            <div class="jp-bar">○○温泉 日帰り入浴</div>
+            <p class="jp-h">予約フォーム</p>
+            <p class="jp-note">※ 必須項目をすべて入力してください。</p>
+            {['お名前', 'ご利用日', '人数', '電話番号', '確認コード'].map((f) => (
+              <p class="jp-row">
+                <span>
+                  {f}
+                  <em>必須</em>
+                </span>
+                <i />
+              </p>
+            ))}
+            <span class="jp-btn">確認画面へ</span>
+          </div>
+          <div class="menu menu--m">
+            <span class="hot" data-t="m-ask">
+              <Icon name="bot" size={15} />
+              {t(L.ask)}
+            </span>
+            <span>
+              <Icon name="rss" size={15} />
+              {t(L.addSource)}
+            </span>
+          </div>
+          <span class="m-fab">
+            <span class="ring ring--none">
+              <Avatar kind="agent" size={34} />
+            </span>
+          </span>
+        </PhoneFrame>
+      </Place>
+
+      <Place x={375} y={19} w={290} t="chat-phone">
+        <PhoneFrame width={290}>
+          <div class="mc">
+            <div class="mc-head">
+              <Icon name="chevron-left" size={16} />
+              <Avatar kind="agent" size={28} />
+              <span>
+                <b>Jarvis</b>
+                <em>MessageHub</em>
+              </span>
+            </div>
+            <div class="mc-msgs">
+              <p class="b b--me">{t(L.taskMe)}</p>
+              <p class="b b--them">{t(L.taskStart)}</p>
+              <p class="b b--them" data-t="question">
+                {t(L.taskAsk)}
+              </p>
+            </div>
+            <div class="mc-compose">
+              <Icon name="paperclip" size={15} />
+              <span>{t(L.msg)}</span>
+              <Icon name="mic" size={15} />
+            </div>
+          </div>
+        </PhoneFrame>
+      </Place>
+
+      <Place x={710} y={19} w={290} t="takeover-phone">
+        <PhoneFrame width={290}>
+          <div class="mab">
+            <span class="m-addr2">
+              <Icon name="lock" size={11} />
+              <span>onsen-yoyaku.example.jp</span>
+              <span class="ab-plus">
+                <Icon name="plus" size={13} />
+              </span>
+            </span>
+          </div>
+          <div class="jp">
+            <div class="jp-bar">○○温泉 日帰り入浴</div>
+            <p class="jp-h">予約フォーム</p>
+            {[
+              ['お名前', 'ウォン アリス'],
+              ['ご利用日', '2026/12/20 午後'],
+              ['人数', '大人 2 名'],
+              ['電話番号', '+1 408 555 0137'],
+            ].map(([f, v]) => (
+              <p class="jp-row jp-row--filled">
+                <span>{f}</span>
+                <i>{v}</i>
+              </p>
+            ))}
+            <p class="jp-row jp-row--captcha">
+              <span>確認コード</span>
+              <span class="captcha">
+                <s>7</s>
+                <s>K</s>
+                <s>4</s>
+                <s>p</s>
+              </span>
+              <i class="jp-focus">7K4p</i>
+            </p>
+          </div>
+          <div class="turn" data-t="resume">
+            <span class="turn-l">
+              <span class="ring ring--amber">
+                <Avatar kind="agent" size={22} />
+              </span>
+              {t(L.yourTurn)}
+            </span>
+            <span class="turn-btn">{t(L.resume)}</span>
+            <span class="turn-q">
+              <Icon name="clock" size={12} />
+              {t(L.queue)}
+            </span>
+          </div>
+        </PhoneFrame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'paper' && (
+    <div class="sc">
+      <Place x={30} y={22} w={980} h={606} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-reading.${zone}`}>
+          <div class="ws">
+            <div class="ws-bar">
+              <span class="ws-crumb">
+                <span class="ws-ic">
+                  <Icon name="pen-line" size={12} />
+                </span>
+                {t(L.paperWs)}
+                <span class="sep">/</span>
+                <b>{t(L.paperName)}</b>
+                <span class="ws-past" data-t="past">
+                  <Icon name="archive" size={14} />
+                  {t(L.pastIssues)}
+                </span>
+              </span>
+              <span class="ws-acts">
+                <span data-t="remix">
+                  <Icon name="copy" size={14} />
+                  {t(L.copyIssue)}
+                </span>
+                <span class="ink" data-t="share">
+                  <Icon name="share-2" size={14} />
+                  {t(L.share)}
+                </span>
+              </span>
+            </div>
+            <div class="ws-canvas">
+              <div class="np">
+                <div class="np-mast">
+                  <span class="np-name">{t(L.paperName)}</span>
+                  <span class="np-issue" data-t="mast">
+                    {t(L.issue)}
+                  </span>
+                </div>
+                <div class="np-grid">
+                  <article class="np-lead" data-t="lead">
+                    <div class="np-vid">
+                      <Photo photo="coast" />
+                      <span class="np-play">
+                        <Icon name="play" size={18} />
+                      </span>
+                    </div>
+                    <p class="np-h">{t(L.lead)}</p>
+                    <p class="np-p">{t(L.leadBody)}</p>
+                  </article>
+                  <div class="np-side">
+                    <article>
+                      <Photo photo="temple" class="np-img" />
+                      <p class="np-h2">{t(L.s2)}</p>
+                    </article>
+                    <article>
+                      <p class="np-h2">{t(L.s3)}</p>
+                      <span class="np-lines">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </article>
+                    <article>
+                      <Photo photo="city" class="np-img" />
+                      <p class="np-h2">{t(L.s4)}</p>
+                    </article>
+                  </div>
+                </div>
+                <div class="np-row">
+                  {[L.r1, L.r2, L.r3].map((r) => (
+                    <p>
+                      <b>{t(r)}</b>
+                      <span class="np-lines">
+                        <i />
+                        <i />
+                      </span>
+                    </p>
+                  ))}
+                </div>
+                <p class="np-foot">
+                  <span class="pdot" />
+                  {t(L.sources8)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'thread' && (
+    <div class="sc">
+      <Place x={30} y={22} w={980} h={606} kind="window">
+        <Frame lang={lang} chrome="browser" url={`${zone}/homestation`}>
+          <div class="hs">
+            <nav class="rail" data-t="rail">
+              {hsRail.map((i, n) => (
+                <span class:list={{ on: n === 3 }}>
+                  <Icon name={i} size={20} />
+                </span>
+              ))}
+            </nav>
+            <div class="hs-main">
+              <p class="hs-col-h">AI Thread</p>
+              <div class="hs-card">
+                <div class="th-head" data-t="topic">
+                  <span class="th-ic">
+                    <Icon name="orbit" size={20} />
+                  </span>
+                  <span>
+                    <b>{t(L.thread)}</b>
+                    <em>{t(L.threadSub)}</em>
+                  </span>
+                </div>
+                <div class="th-follow" data-t="follow">
+                  <span class="sw on">
+                    <i />
+                  </span>
+                  <span>
+                    <b>{t(L.follow)}</b>
+                    <em>{t(L.followOn)}</em>
+                  </span>
+                </div>
+                <div data-t="items">
+                  {[
+                    { h: L.t1, s: L.t1src, p: 'coast' as const },
+                    { h: L.t2, s: L.t2src, p: 'city' as const },
+                    { h: L.t3, s: L.t3src, p: 'temple' as const },
+                  ].map((it) => (
+                    <article class="th-item">
+                      <span>
+                        <p class="prov">
+                          <span class="pdot" />
+                          {t(it.s)}
+                        </p>
+                        <p class="th-h">{t(it.h)}</p>
+                      </span>
+                      <Photo photo={it.p} class="th-img" />
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <aside class="hs-ctx" data-t="next">
+              <div class="hs-card hs-card--ctx">
+                <p class="ctx-l">{t(L.nextIssue)}</p>
+                <p class="ctx-v">{t(L.tomorrow)}</p>
+                <div class="ctx-mini">
+                  <span class="np-name np-name--sm">{t(L.paperName)}</span>
+                  <span class="ctx-lines">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+<style>
+  .sc {
+    position: absolute;
+    inset: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #1b1b1a;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  /* ---------- Agent Browser toolbar ---------- */
+  .ab {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fdfdfc;
+  }
+
+  .ab-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    height: 50px;
+    padding: 0 12px;
+    background: #f1f1f0;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    color: #4f4f4d;
+  }
+
+  .ab-nav {
+    display: inline-flex;
+    gap: 10px;
+    color: #6b6b69;
+  }
+
+  .ab-addr {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 4px 0 10px;
+    border-radius: 9px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    font-size: 13px;
+  }
+
+  .ab-host {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #1b1b1a;
+  }
+
+  .ab-plus {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    color: #1b1b1a;
+  }
+
+  .ab-plus.on {
+    background: #1b1b1a;
+    color: #fdfdfc;
+  }
+
+  .ab-home {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .ab-home.on {
+    background: #e4e4e1;
+    color: #1b1b1a;
+  }
+
+  .ab-agent {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1b1b1a;
+  }
+
+  .ring {
+    display: inline-grid;
+    place-items: center;
+    padding: 2px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px transparent;
+  }
+
+  .ring--blue {
+    box-shadow: 0 0 0 2px oklch(0.553 0.171 265);
+  }
+
+  .ring--amber {
+    box-shadow: 0 0 0 2px oklch(0.74 0.13 65);
+  }
+
+  .ring--red {
+    box-shadow: 0 0 0 2px oklch(0.58 0.17 27);
+  }
+
+  .ab-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .menu {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.08),
+      0 14px 36px rgba(30, 30, 30, 0.2);
+  }
+
+  .menu span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .menu span.hot {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 10%, #fdfdfc);
+    color: oklch(0.45 0.17 265);
+    font-weight: 500;
+  }
+
+  .menu--plus {
+    right: 120px;
+    top: 4px;
+  }
+
+  /* ---------- own ---------- */
+  .site {
+    height: 100%;
+  }
+
+  .site-top {
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 24px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 16px;
+    color: oklch(0.5 0.12 200);
+  }
+
+  .signin {
+    display: grid;
+    gap: 6px;
+    width: 340px;
+    margin: 18px auto 0;
+    padding: 26px;
+    border-radius: 14px;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+  }
+
+  .signin-h {
+    margin-bottom: 8px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .lbl {
+    font-size: 13px;
+    color: #4f4f4d;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 12px;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(27, 27, 26, 0.18);
+    font-size: 15px;
+  }
+
+  .caret {
+    width: 1.5px;
+    height: 18px;
+    margin-left: 2px;
+    background: #1b1b1a;
+  }
+
+  .go {
+    display: grid;
+    place-items: center;
+    height: 40px;
+    margin-top: 6px;
+    border-radius: 8px;
+    background: oklch(0.5 0.12 200);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .youtype {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    max-width: 520px;
+    margin: 30px auto 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: color-mix(in srgb, oklch(0.74 0.13 65) 16%, #fdfdfc);
+    font-size: 13px;
+  }
+
+  .list {
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+  }
+
+  .list-h {
+    margin-bottom: 6px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 14px;
+  }
+
+  .list-row + .list-row {
+    border-top: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .list-host {
+    flex: 1;
+  }
+
+  .list-state {
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .list-out {
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(27, 27, 26, 0.14);
+    font-size: 12px;
+  }
+
+  .sdot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #a1a1a6;
+  }
+
+  .sdot--ok {
+    background: oklch(0.66 0.14 158);
+  }
+
+  .sdot--check,
+  .sdot--warn {
+    background: oklch(0.74 0.13 65);
+  }
+
+  /* ---------- sources ---------- */
+  .news-top {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 16px 22px 12px;
+    border-bottom: 2px solid #1b1b1a;
+  }
+
+  .news-top b {
+    font-size: 22px;
+    letter-spacing: 0.08em;
+  }
+
+  .news-top span {
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .news-lead {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 18px;
+    padding: 20px 22px;
+  }
+
+  .news-lead :global(.photo) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 6px;
+  }
+
+  .news-h {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+
+  .news-p {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #4f4f4d;
+  }
+
+  .news-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    padding: 0 22px;
+  }
+
+  .news-row span {
+    height: 70px;
+    border-radius: 6px;
+    background: #ececea;
+  }
+
+  .hs-m {
+    position: relative;
+    height: 100%;
+    background: #f6f6f5;
+  }
+
+  .hs-m-top {
+    display: grid;
+    gap: 8px;
+    padding: 12px 12px 8px;
+    background: #fdfdfc;
+  }
+
+  .hs-m-top b {
+    font-size: 17px;
+  }
+
+  .chips {
+    display: flex;
+    gap: 6px;
+  }
+
+  .chips span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(27, 27, 26, 0.14);
+    font-size: 12px;
+  }
+
+  .chips span.on {
+    background: #1b1b1a;
+    border-color: #1b1b1a;
+    color: #fdfdfc;
+  }
+
+  .toast-in {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 10px 0;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, oklch(0.66 0.14 158) 14%, #fdfdfc);
+    font-size: 12px;
+  }
+
+  .fc {
+    display: grid;
+    gap: 6px;
+    margin: 8px 10px 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .fc--topic {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 7%, #fdfdfc);
+  }
+
+  .prov {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .pdot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8a8a88;
+  }
+
+  .pdot--accent {
+    background: oklch(0.553 0.171 265);
+  }
+
+  .fc-h {
+    font-size: 14px;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+
+  .fc-s {
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .fc :global(.fc-img) {
+    width: 100%;
+    height: 78px;
+    border-radius: 8px;
+  }
+
+  .tabs5 {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 8px 16px;
+    background: #fdfdfc;
+    border-top: 1px solid rgba(27, 27, 26, 0.08);
+    color: #9a9a98;
+  }
+
+  .tabs5 span.on {
+    color: #1b1b1a;
+  }
+
+  /* ---------- garden (Agent Browser home) ---------- */
+  .hb {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 14px;
+    height: 100%;
+    padding: 16px;
+    background: #f3f3f2;
+  }
+
+  .hb-col {
+    display: grid;
+    align-content: start;
+    gap: 14px;
+  }
+
+  .hb-card {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 14px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  /* Room above it for the callout on the to-do card. */
+  .hb-card--low {
+    margin-top: 92px;
+  }
+
+  .hb-h {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .hb-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .hb-q {
+    color: #6b6b69;
+  }
+
+  .hb-site {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .spin {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, oklch(0.553 0.171 265) 25%, transparent);
+    border-top-color: oklch(0.553 0.171 265);
+  }
+
+  .hb-papers {
+    align-self: start;
+  }
+
+  .hb-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .tile {
+    display: grid;
+    align-content: end;
+    gap: 2px;
+    height: 120px;
+    padding: 12px;
+    border-radius: 12px;
+    color: #fff;
+  }
+
+  .tile em {
+    font-style: normal;
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
+  .tile b {
+    font-size: 15px;
+  }
+
+  .tile-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    opacity: 0.9;
+  }
+
+  .tile .spin {
+    border-color: rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+  }
+
+  .tile--garden {
+    background: linear-gradient(150deg, oklch(0.62 0.12 160), oklch(0.48 0.1 175));
+  }
+
+  .tile--garden2 {
+    background: linear-gradient(150deg, oklch(0.6 0.08 140), oklch(0.46 0.07 150));
+  }
+
+  .tile--paper {
+    background: linear-gradient(150deg, oklch(0.42 0.03 260), oklch(0.28 0.02 260));
+  }
+
+  .tile--paper2 {
+    background: linear-gradient(150deg, oklch(0.5 0.12 265), oklch(0.36 0.1 270));
+  }
+
+  .hb-stats {
+    padding-top: 8px;
+    border-top: 1px solid rgba(27, 27, 26, 0.06);
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .gd {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    background: #f6f7f4;
+    height: 100%;
+  }
+
+  .gd-h {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .gd-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #e9ece6;
+    font-size: 11px;
+    font-weight: 500;
+    color: #4f4f4d;
+  }
+
+  .gd-card {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .gd-l {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .gd-due {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .gd-bar {
+    display: grid;
+    grid-template-columns: 84px 1fr 34px;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .gd-bar i {
+    height: 6px;
+    border-radius: 3px;
+    background: #ececea;
+    overflow: hidden;
+  }
+
+  .gd-bar b {
+    display: block;
+    height: 100%;
+    background: oklch(0.6 0.115 162);
+  }
+
+  .gd-bar em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+    text-align: right;
+  }
+
+  .gd-from {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  /* ---------- task (phones) ---------- */
+  .mab {
+    padding: 4px 10px 8px;
+    background: #f1f1f0;
+  }
+
+  .m-addr2 {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 3px 0 10px;
+    border-radius: 9px;
+    background: #fdfdfc;
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .m-addr2 > span:first-of-type {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .jp {
+    padding: 0 0 10px;
+    font-family: 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', var(--font-sans);
+  }
+
+  .jp-bar {
+    padding: 7px 12px;
+    background: oklch(0.42 0.08 30);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .jp-h {
+    margin: 12px 12px 2px;
+    padding-left: 8px;
+    border-left: 4px solid oklch(0.42 0.08 30);
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .jp-note {
+    margin: 0 12px 8px;
+    font-size: 11px;
+    color: oklch(0.55 0.17 27);
+  }
+
+  .jp-row {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    margin: 0 12px;
+    border: 1px solid #d6d6d3;
+    border-top: 0;
+    font-size: 12px;
+  }
+
+  .jp-note + .jp-row,
+  .jp-h + .jp-row {
+    border-top: 1px solid #d6d6d3;
+  }
+
+  .jp-row > span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 6px;
+    background: #f1f1ee;
+    font-weight: 600;
+  }
+
+  .jp-row em {
+    padding: 0 3px;
+    border-radius: 3px;
+    background: oklch(0.55 0.17 27);
+    color: #fff;
+    font-style: normal;
+    font-size: 10px;
+  }
+
+  .jp-row i {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-style: normal;
+  }
+
+  .jp-row--captcha {
+    grid-template-columns: 96px auto 1fr;
+  }
+
+  .captcha {
+    display: flex !important;
+    gap: 1px;
+    padding: 4px 6px !important;
+    background: repeating-linear-gradient(135deg, #e6e2d8 0 4px, #d8d2c4 4px 8px) !important;
+    font-family: Georgia, serif;
+  }
+
+  .captcha s {
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 700;
+    color: #5b4a3a;
+  }
+
+  .captcha s:nth-child(2) {
+    transform: rotate(-14deg);
+  }
+
+  .captcha s:nth-child(3) {
+    transform: rotate(10deg) translateY(2px);
+  }
+
+  .jp-focus {
+    margin: 4px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px oklch(0.74 0.13 65);
+  }
+
+  .jp-btn {
+    display: block;
+    width: max-content;
+    margin: 12px 12px 0;
+    padding: 7px 14px;
+    border-radius: 4px;
+    background: oklch(0.42 0.08 30);
+    color: #fff;
+    font-size: 12px;
+  }
+
+  .menu--m {
+    right: 10px;
+    top: 82px;
+  }
+
+  .menu--m span {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+
+  /* On the phone the menu keeps inside the screen; longer English items wrap. */
+  .menu--m {
+    left: 10px;
+  }
+
+  .menu--m span {
+    white-space: normal;
+  }
+
+  .m-fab {
+    position: absolute;
+    right: 14px;
+    bottom: 18px;
+    padding: 3px;
+    border-radius: 50%;
+    background: #fdfdfc;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  }
+
+  .mc {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #f6f6f5;
+  }
+
+  .mc-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 10px;
+    background: #fdfdfc;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .mc-head span {
+    display: grid;
+  }
+
+  .mc-head b {
+    font-size: 14px;
+  }
+
+  .mc-head em {
+    font-style: normal;
+    font-size: 11px;
+    color: #6b6b69;
+  }
+
+  .mc-msgs {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 14px 10px;
+  }
+
+  .b {
+    max-width: 86%;
+    padding: 9px 12px;
+    border-radius: 16px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .b--me {
+    justify-self: end;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+
+  .b--them {
+    justify-self: start;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+    border-bottom-left-radius: 6px;
+  }
+
+  .mc-compose {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 10px 16px;
+    padding: 9px 12px;
+    border-radius: 999px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    color: #6b6b69;
+    font-size: 13px;
+  }
+
+  .mc-compose span {
+    flex: 1;
+  }
+
+  .turn {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 12px;
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 16px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.06),
+      0 -6px 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .turn-l {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .turn-btn {
+    display: grid;
+    place-items: center;
+    height: 38px;
+    border-radius: 10px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .turn-q {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #6b6b69;
+  }
+
+  /* ---------- paper ---------- */
+  .ws {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .ws-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 46px;
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .ws-crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #4f4f4d;
+  }
+
+  .ws-crumb b {
+    color: #1b1b1a;
+  }
+
+  .ws-ic {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(160deg, oklch(0.6 0.17 285), oklch(0.52 0.2 265));
+    color: #fff;
+  }
+
+  .sep {
+    color: #a1a1a6;
+  }
+
+  .ws-acts {
+    display: flex;
+    gap: 8px;
+  }
+
+  .ws-acts span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+    font-size: 13px;
+  }
+
+  /* Past issues sit with the paper's name, leaving the middle of the bar free for the callouts on the right. */
+  .ws-past {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    margin-left: 6px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+    font-size: 13px;
+  }
+
+  .ws-acts .ink {
+    background: #1b1b1a;
+    border-color: #1b1b1a;
+    color: #fdfdfc;
+  }
+
+  .ws-canvas {
+    flex: 1;
+    min-height: 0;
+    padding: 18px 40px;
+    background:
+      radial-gradient(circle, rgba(27, 27, 26, 0.12) 1px, transparent 1.2px) 0 0 / 18px 18px,
+      #f3f3f1;
+  }
+
+  .np {
+    height: 100%;
+    padding: 18px 24px;
+    background: #fbf8f1;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.08),
+      0 10px 28px rgba(40, 40, 40, 0.12);
+    font-family: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
+  }
+
+  /* The issue line follows the name, so on a phone both stay in the picture. */
+  .np-mast {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    padding-bottom: 8px;
+    border-bottom: 3px double #2a2522;
+  }
+
+  .np-name {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .np-issue {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: #4f4a44;
+  }
+
+  .np-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 20px;
+    padding-top: 14px;
+  }
+
+  .np-vid {
+    position: relative;
+  }
+
+  .np-vid :global(.photo) {
+    width: 100%;
+    height: 170px;
+  }
+
+  .np-play {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(20, 20, 20, 0.72);
+    color: #fff;
+  }
+
+  .np-h {
+    margin-top: 10px;
+    font-size: 22px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+
+  .np-p {
+    margin-top: 6px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #3a3632;
+  }
+
+  .np-side {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding-left: 18px;
+    border-left: 1px solid #d9d2c4;
+  }
+
+  .np-side article {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e3dccf;
+  }
+
+  .np-side article:last-child {
+    border-bottom: 0;
+  }
+
+  .np-side :global(.np-img) {
+    width: 72px;
+    height: 54px;
+  }
+
+  .np-h2 {
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+
+  .np-lines {
+    display: grid;
+    gap: 5px;
+    width: 72px;
+  }
+
+  .np-lines i {
+    height: 5px;
+    background: #d9d2c4;
+  }
+
+  .np-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #d9d2c4;
+  }
+
+  .np-row p {
+    display: grid;
+    gap: 6px;
+  }
+
+  .np-row b {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .np-row .np-lines {
+    width: 100%;
+  }
+
+  .np-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  /* ---------- thread (HomeStation) ---------- */
+  .hs {
+    display: grid;
+    grid-template-columns: 72px 1fr 250px;
+    height: 100%;
+    background: #f3f3f2;
+  }
+
+  .rail {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 18px;
+    background: #fdfdfc;
+    border-right: 1px solid rgba(27, 27, 26, 0.06);
+    color: #9a9a98;
+  }
+
+  .rail span {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .rail span.on {
+    background: #ececea;
+    color: #1b1b1a;
+  }
+
+  .hs-main {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 14px 22px 0;
+    overflow: hidden;
+  }
+
+  .hs-col-h {
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .hs-card {
+    padding: 16px 20px;
+    border-radius: 24px 24px 0 0;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+    min-height: 520px;
+  }
+
+  .hs-card--ctx {
+    border-radius: 20px;
+    min-height: 0;
+  }
+
+  .th-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .th-head span:last-child {
+    display: grid;
+  }
+
+  .th-head b {
+    font-size: 19px;
+  }
+
+  .th-head em {
+    font-style: normal;
+    font-size: 13px;
+    color: #6b6b69;
+  }
+
+  .th-ic {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: oklch(0.32 0.04 265);
+    color: #fff;
+  }
+
+  .th-follow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f5f5f4;
+  }
+
+  .th-follow span:last-child {
+    display: grid;
+  }
+
+  .th-follow b {
+    font-size: 14px;
+  }
+
+  .th-follow em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .sw {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: #d6d6d3;
+  }
+
+  .sw.on {
+    background: #1b1b1a;
+  }
+
+  .sw i {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .sw.on i {
+    left: 19px;
+  }
+
+  .th-item {
+    display: grid;
+    grid-template-columns: 1fr 92px;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .th-item > span {
+    display: grid;
+    gap: 4px;
+  }
+
+  .th-h {
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+
+  .th-item :global(.th-img) {
+    width: 92px;
+    height: 64px;
+    border-radius: 10px;
+  }
+
+  .hs-ctx {
+    padding: 270px 16px 0 0;
+  }
+
+  .ctx-l {
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .ctx-v {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .ctx-mini {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #fbf8f1;
+    border: 1px solid #e3dccf;
+  }
+
+  .np-name--sm {
+    font-family: Georgia, 'Songti SC', serif;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .ctx-lines {
+    display: grid;
+    gap: 5px;
+  }
+
+  .ctx-lines i {
+    height: 5px;
+    background: #ddd5c6;
+  }
+
+  .ctx-lines i:nth-child(2) {
+    width: 70%;
+  }
+</style>

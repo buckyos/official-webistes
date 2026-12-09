@@ -1,0 +1,46 @@
+---
+// Puts part of a scene at a fixed spot on the guide's canvas (pixels of the canvas, 1040 × 650 by default).
+// `window` gives it the rounded corners and shadow of an app window; `t` names it for a callout.
+interface Props {
+  x: number
+  y: number
+  w: number
+  h?: number
+  kind?: 'window' | 'plain' | 'card'
+  t?: string
+  z?: number
+  class?: string
+}
+const { x, y, w, h, kind = 'plain', t, z, class: className } = Astro.props
+---
+
+<div
+  class:list={['place', `place--${kind}`, className]}
+  style={`left:${x}px;top:${y}px;width:${w}px;${h ? `height:${h}px;` : ''}${z ? `z-index:${z};` : ''}`}
+  data-t={t}
+>
+  <slot />
+</div>
+
+<style>
+  .place {
+    position: absolute;
+  }
+
+  .place--window {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.08),
+      0 18px 48px rgba(40, 40, 40, 0.16);
+  }
+
+  .place--card {
+    border-radius: 16px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.06),
+      0 10px 30px rgba(40, 40, 40, 0.12);
+  }
+</style>

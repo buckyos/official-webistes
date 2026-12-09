@@ -1,0 +1,274 @@
+---
+// Downloads (PRD "下载页"), top to bottom: desktop, mobile, advanced, developers. A store button only appears once
+// the app is listed in that store.
+import { href, tr, type Lang } from '../i18n'
+import { downloads, version } from '../data/downloads'
+import { site } from '../data/site'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import PageTop from '../components/PageTop.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  title: { en: 'Download BuckyOS', zh: '下载 BuckyOS' },
+  lead: {
+    en: 'Pick what you need. Installing for the first time? The setup guide walks you through it.',
+    zh: '直接选择需要的组件。第一次安装？可以跟着安装向导一步步来。',
+  },
+  wizard: { en: 'Open the setup guide', zh: '打开安装向导' },
+  desktop: { en: 'BuckyOS for your computer', zh: 'BuckyOS 桌面版' },
+  desktopBody: {
+    en: 'Turns a Windows PC or a Mac into your personal server. Start here.',
+    zh: '把 Windows 电脑或 Mac 变成你的个人服务器，从这里开始。',
+  },
+  guide: { en: 'Install guide with pictures', zh: '图解安装指引' },
+  mobile: { en: 'On your phone', zh: '手机 App' },
+  mobileBody: {
+    en: 'Reach your BuckyOS from your phone, with Message Hub and its notifications.',
+    zh: '在手机上使用你的 BuckyOS，包括 Message Hub 和它的通知。',
+  },
+  apk: { en: 'Android: direct download (APK)', zh: 'Android：直接下载（APK）' },
+  play: { en: 'Get it on Google Play', zh: '在 Google Play 获取' },
+  playLater: { en: 'Google Play listing will follow', zh: 'Google Play 上架后会补充入口' },
+  ios: { en: 'iPhone and iPad', zh: 'iPhone 和 iPad' },
+  appStore: { en: 'Download on the App Store', zh: '在 App Store 下载' },
+  iosLater: { en: 'Not available yet. It will be listed here once it is on the App Store.', zh: '暂未提供，在 App Store 上架后会放在这里。' },
+  advanced: { en: 'Advanced', zh: '进阶组件' },
+  daemonBody: {
+    en: 'For computer use: lets your Agent work on another computer you own, running commands and handling files there. On Windows and Mac it can also see the screen and use the mouse and keyboard, once you turn that on. For people who already know they need it.',
+    zh: '用于 Computer Use：让你的 Agent 在你的另一台电脑上干活，在那里运行命令、处理文件。在 Windows 和 Mac 上，你开启后它还能看屏幕、操作鼠标键盘。适合已经知道自己需要它的人。',
+  },
+  daemonSetup: {
+    en: 'Add the computer as a device in your BuckyOS settings first: that gives you the command to start it.',
+    zh: '先在 BuckyOS 的设置里把这台电脑添加为设备，那里会给出启动它的命令。',
+  },
+  daemonBtn: { en: 'Download Agent Node Daemon', zh: '下载 Agent Node Daemon' },
+  dev: { en: 'For developers', zh: '开发者' },
+  devBody: {
+    en: 'SDKs, app packaging, documentation and source code live on buckyos.dev.',
+    zh: 'SDK、应用打包、开发文档和源代码，都在 buckyos.dev。',
+  },
+  devBtn: { en: 'Go to buckyos.dev', zh: '前往 buckyos.dev' },
+  source: { en: 'Source on GitHub', zh: 'GitHub 上的源代码' },
+  version: { en: `Current version ${version}`, zh: `当前版本 ${version}` },
+}
+const desk = [
+  { id: 'windows' as const, name: 'Windows', pkg: downloads.windows },
+  { id: 'mac' as const, name: 'Mac', pkg: downloads.mac },
+]
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.lead)}>
+  <PageTop title={t(C.title)} lead={t(C.lead)}>
+    <div class="actions">
+      <a class="btn btn--secondary" href={href('/start/', lang)} data-start-wizard>{t(C.wizard)}</a>
+      <span class="status"><span class="dot dot--on"></span>{t(C.version)}</span>
+    </div>
+  </PageTop>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="block">
+        <div class="block-head">
+          <h2 class="h2">{t(C.desktop)}</h2>
+          <p class="body">{t(C.desktopBody)}</p>
+        </div>
+        <div class="grid grid--2">
+          {
+            desk.map((d) => (
+              <article class="dl panel">
+                <span class="os">
+                  <Icon name={d.id} size={28} />
+                </span>
+                <h3 class="h3">{d.name}</h3>
+                <p class="muted small">{t(d.pkg.requirements)}</p>
+                <p class="mono small file">{d.pkg.file}</p>
+                <div class="actions">
+                  <a class="btn btn--primary" href={d.pkg.href}>
+                    <Icon name="download" size={18} />
+                    {t(d.pkg.label)}
+                  </a>
+                  <a class="link" href={href(`/install/${d.id}/`, lang)}>
+                    {t(C.guide)}
+                    <Icon name="arrow-right" size={16} />
+                  </a>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2 class="h2">{t(C.mobile)}</h2>
+          <p class="body">{t(C.mobileBody)}</p>
+        </div>
+        <div class="grid grid--2">
+          <article class="dl panel">
+            <span class="os"><Icon name="smartphone" size={26} /></span>
+            <h3 class="h3">Android</h3>
+            <p class="muted small">{t(downloads.android.requirements)}</p>
+            <div class="actions">
+              <a class="btn btn--primary" href={downloads.android.href}>
+                <Icon name="download" size={18} />
+                {t(C.apk)}
+              </a>
+              {
+                downloads.android.store ? (
+                  <a class="btn btn--secondary" href={downloads.android.store}>
+                    {t(C.play)}
+                  </a>
+                ) : (
+                  <span class="status">
+                    <span class="dot dot--off" />
+                    {t(C.playLater)}
+                  </span>
+                )
+              }
+            </div>
+          </article>
+          <article class="dl panel">
+            <span class="os"><Icon name="apple" size={28} /></span>
+            <h3 class="h3">{t(C.ios)}</h3>
+            {
+              downloads.ios.store ? (
+                <div class="actions">
+                  <a class="btn btn--primary" href={downloads.ios.store}>
+                    {t(C.appStore)}
+                  </a>
+                </div>
+              ) : (
+                <p class="status later">
+                  <span class="dot dot--off" />
+                  {t(C.iosLater)}
+                </p>
+              )
+            }
+          </article>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2 class="h2">{t(C.advanced)}</h2>
+        </div>
+        <article class="row panel">
+          <div class="row-txt">
+            <h3 class="h3">Agent Node Daemon</h3>
+            <p class="body">{t(C.daemonBody)}</p>
+            <p class="body small">{t(C.daemonSetup)}</p>
+            <p class="muted small">{t(downloads.agentDaemon.platforms)}</p>
+          </div>
+          <a class="btn btn--secondary" href={downloads.agentDaemon.href}>
+            <Icon name="download" size={18} />
+            {t(C.daemonBtn)}
+          </a>
+        </article>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h2 class="h2">{t(C.dev)}</h2>
+        </div>
+        <article class="row panel">
+          <div class="row-txt">
+            <h3 class="h3">buckyos.dev</h3>
+            <p class="body">{t(C.devBody)}</p>
+          </div>
+          <div class="actions">
+            <a class="btn btn--secondary" href={site.developers}>
+              {t(C.devBtn)}
+              <Icon name="arrow-up-right" size={16} />
+            </a>
+            <a class="link" href={site.github}>{t(C.source)}</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .block + .block {
+    margin-top: 72px;
+  }
+
+  .block-head {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .dl {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 32px;
+  }
+
+  .dl .actions {
+    margin-top: 16px;
+  }
+
+  .os {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .dl p {
+    margin: 0;
+  }
+
+  .file {
+    color: var(--text-2);
+    word-break: break-all;
+  }
+
+  .later {
+    margin-top: 8px !important;
+    align-items: flex-start;
+  }
+
+  .later .dot {
+    margin-top: 7px;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px 32px;
+  }
+
+  .row-txt {
+    display: grid;
+    gap: 6px;
+    max-width: 40rem;
+  }
+
+  .row-txt p {
+    margin: 0;
+  }
+
+  @media (max-width: 720px) {
+    .dl,
+    .row {
+      padding: 24px;
+    }
+  }
+</style>

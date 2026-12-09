@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.dev-api-data.json
+*.swp
+
+.pikg/
+dapp_dist/

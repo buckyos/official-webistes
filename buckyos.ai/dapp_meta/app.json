@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "did": "did:web:official-site.buckyos.ai",
+  "name": "official-site",
+  "version": "0.1.0",
+  "owner": "did:web:buckyos.ai",
+  "author": "did:web:buckyos.ai",
+  "show_name": "BuckyOS",
+  "categories": ["dapp"],
+  "permissions": [],
+  "selector_type": "single",
+  "service_config_tips": {
+    "service_endpoints": {
+      "www": {
+        "protocol": "http",
+        "inner_port": 3000,
+        "required": true,
+        "expose": {
+          "route": { "type": "web" },
+          "scope": "",
+          "allow_guest": true
+        }
+      }
+    }
+  }
+}

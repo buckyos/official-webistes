@@ -1,0 +1,366 @@
+---
+// The install guide's pictures: the download, the installer, the activation page and the first look at your files.
+import { tr, type Lang } from '../../i18n'
+import { downloads } from '../../data/downloads'
+import Icon from '../Icon.astro'
+import FilesScreen from './FilesScreen.astro'
+import Frame from './Frame.astro'
+
+interface Props {
+  lang: Lang
+  os: 'windows' | 'mac'
+  stage: 'download' | 'setup' | 'activate' | 'open'
+}
+const { lang, os, stage } = Astro.props
+const pkg = os === 'windows' ? downloads.windows : downloads.mac
+const L = {
+  downloads: { en: 'Downloads', zh: '下载内容' },
+  open: { en: 'Open file', zh: '打开文件' },
+  setup: { en: 'BuckyOS Setup', zh: 'BuckyOS 安装程序' },
+  installing: { en: 'Installing BuckyOS', zh: '正在安装 BuckyOS' },
+  s1: { en: 'Check this computer', zh: '检查这台电脑' },
+  s2: { en: 'Copy files', zh: '复制文件' },
+  s3: { en: 'Start BuckyOS', zh: '启动 BuckyOS' },
+  s4: { en: 'Open the setup page in your browser', zh: '在浏览器里打开设置页' },
+  activateTitle: { en: 'Set up BuckyOS on this computer', zh: '在这台电脑上设置 BuckyOS' },
+  name: { en: 'Choose a name', zh: '取一个名字' },
+  address: { en: 'Your address', zh: '你的地址' },
+  password: { en: 'Password', zh: '密码' },
+  create: { en: 'Create', zh: '创建' },
+  home: { en: 'Home', zh: '主目录' },
+  documents: { en: 'Documents', zh: '文档' },
+  pictures: { en: 'Pictures', zh: '图片' },
+  music: { en: 'Music', zh: '音乐' },
+  device: os === 'windows' ? { en: "Alice's PC", zh: 'Alice 的电脑' } : { en: "Alice's Mac", zh: 'Alice 的 Mac' },
+}
+const steps = [L.s1, L.s2, L.s3, L.s4]
+---
+
+{
+  stage === 'download' && (
+    <Frame lang={lang} chrome="browser" url="buckyos.ai/download">
+      <div class="dl">
+        <div class="dl-page">
+          <i class="w60" />
+          <i class="w40" />
+          <span class="dl-btn">
+            <Icon name={os} size={14} />
+            {tr(pkg.label, lang)}
+          </span>
+        </div>
+        <div class="dl-pop">
+          <strong>{tr(L.downloads, lang)}</strong>
+          <span class="dl-file">
+            <Icon name="package" size={18} />
+            <span>
+              <b>{pkg.file}</b>
+              <em>{pkg.size}</em>
+            </span>
+          </span>
+          <span class="dl-open">{tr(L.open, lang)}</span>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
+{
+  stage === 'setup' && (
+    <div class="setup-stage">
+      <div class="setup">
+        <div class="setup-bar">{tr(L.setup, lang)}</div>
+        <div class="setup-body">
+          <strong>{tr(L.installing, lang)}</strong>
+          <span class="progress">
+            <i />
+          </span>
+          <ul>
+            {steps.map((s, i) => (
+              <li class:list={{ done: i < 2, now: i === 2 }}>
+                <span class="mark">{i < 2 ? <Icon name="check" size={12} /> : null}</span>
+                {tr(s, lang)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  stage === 'activate' && (
+    <Frame lang={lang} chrome="browser" url="127.0.0.1/setup">
+      <div class="act">
+        <div class="act-card">
+          <strong>{tr(L.activateTitle, lang)}</strong>
+          <span class="act-label">{tr(L.name, lang)}</span>
+          <span class="act-input">alice</span>
+          <span class="act-hint">
+            {tr(L.address, lang)}: <b>alice.web3.buckyos.ai</b>
+          </span>
+          <span class="act-label">{tr(L.password, lang)}</span>
+          <span class="act-input">••••••••••</span>
+          <span class="act-btn">{tr(L.create, lang)}</span>
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
+{
+  stage === 'open' && (
+    <FilesScreen
+      lang={lang}
+      host="alice.web3.buckyos.ai"
+      device={L.device}
+      crumbs={[L.home]}
+      items={[
+        { name: L.documents, kind: 'folder', meta: { en: '48 items', zh: '48 项' }, modified: { en: 'Today', zh: '今天' } },
+        { name: L.pictures, kind: 'folder', meta: { en: '1,204 items', zh: '1,204 项' }, modified: { en: 'Oct 14', zh: '10月14日' } },
+        { name: L.music, kind: 'folder', meta: { en: '312 items', zh: '312 项' }, modified: { en: 'Sep 9', zh: '9月9日' } },
+        { name: { en: 'Tax return 2025.pdf', zh: '2025 年报税表.pdf' }, kind: 'pdf', meta: '820 KB', modified: { en: 'Apr 11', zh: '4月11日' } },
+      ]}
+      selected={1}
+    />
+  )
+}
+
+<style>
+  .dl {
+    position: relative;
+    height: 100%;
+    background: #f3f3f2;
+  }
+
+  .dl-page {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+    padding: 32px;
+  }
+
+  .dl-page i {
+    display: block;
+    height: 10px;
+    border-radius: 5px;
+    background: #dcdcd9;
+  }
+
+  .w60 {
+    width: 60%;
+  }
+
+  .w40 {
+    width: 40%;
+  }
+
+  .dl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 9px;
+    background: #1b1b1a;
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .dl-pop {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    display: grid;
+    gap: 10px;
+    width: min(280px, calc(100% - 24px));
+    padding: 14px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    box-shadow: 0 16px 40px rgba(51, 51, 51, 0.16);
+  }
+
+  .dl-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dl-file :global(svg) {
+    color: oklch(0.553 0.171 265);
+  }
+
+  .dl-file b {
+    display: block;
+    font-weight: 500;
+    word-break: break-all;
+  }
+
+  .dl-file em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .dl-open {
+    color: oklch(0.5 0.17 265);
+    font-weight: 500;
+  }
+
+  .setup-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 20px;
+    background: #2b3a4d;
+  }
+
+  .setup {
+    width: min(400px, 100%);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fdfdfc;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.35);
+    font-size: 13px;
+  }
+
+  .setup-bar {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: #f1f1f0;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .setup-body {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+  }
+
+  .setup-body strong {
+    font-size: 16px;
+  }
+
+  .progress {
+    height: 6px;
+    border-radius: 3px;
+    background: #e8e8e6;
+    overflow: hidden;
+  }
+
+  .progress i {
+    display: block;
+    width: 64%;
+    height: 100%;
+    background: oklch(0.553 0.171 265);
+  }
+
+  .setup ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    color: #6b6b69;
+  }
+
+  .setup li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .setup li.done,
+  .setup li.now {
+    color: #1b1b1a;
+  }
+
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid #c8c8c5;
+  }
+
+  .done .mark {
+    border-color: oklch(0.6 0.115 162);
+    background: oklch(0.6 0.115 162);
+    color: #fff;
+  }
+
+  .now .mark {
+    border-color: oklch(0.553 0.171 265);
+    border-width: 4px;
+  }
+
+  .act {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 16px;
+    background: #f3f3f2;
+  }
+
+  .act-card {
+    display: grid;
+    gap: 6px;
+    width: min(340px, 100%);
+    padding: 22px;
+    border-radius: 16px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .act-card strong {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+
+  .act-label {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .act-input {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(27, 27, 26, 0.16);
+  }
+
+  .act-hint {
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .act-hint b {
+    color: #1b1b1a;
+    font-weight: 500;
+  }
+
+  .act-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    margin-top: 12px;
+    border-radius: 9px;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    font-weight: 500;
+  }
+</style>

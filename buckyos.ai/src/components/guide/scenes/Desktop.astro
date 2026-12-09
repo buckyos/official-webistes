@@ -1,0 +1,1197 @@
+---
+// Chapter 1 pictures: installing BuckyOS Desktop, activating it, opening it from a phone, files and the phone app.
+// Strings and fields follow the activation wizard (buckyos src/kernel/node_active/res) and the Desktop's Files and
+// share dialog; names and addresses are the site's example user Alice.
+import { tr, type Copy, type Lang } from '../../../i18n'
+import Icon from '../../Icon.astro'
+import Frame from '../../previews/Frame.astro'
+import PhoneFrame from '../../previews/PhoneFrame.astro'
+import Photo from '../../previews/Photo.astro'
+import FileIcon from '../../previews/FileIcon.astro'
+import Place from '../kit/Place.astro'
+import AppTile from '../kit/AppTile.astro'
+
+interface Props {
+  lang: Lang
+  name: string
+}
+const { lang, name } = Astro.props
+const known = ['install', 'activate', 'ready', 'files', 'share', 'app']
+if (!known.includes(name)) throw new Error(`Unknown desktop scene: ${name}`)
+const t = (c: Copy) => tr(c, lang)
+const zone = 'alice.web3.buckyos.ai'
+
+const L = {
+  dlTitle: { en: 'Download BuckyOS', zh: '下载 BuckyOS' },
+  dlSub: { en: 'Turn the computer you already own into your personal server.', zh: '把你已有的电脑变成个人服务器。' },
+  dlWin: { en: 'Download for Windows', zh: '下载 Windows 版' },
+  dlMac: { en: 'Download for Mac', zh: '下载 Mac 版' },
+  setup: { en: 'BuckyOS Setup', zh: 'BuckyOS 安装程序' },
+  installing: { en: 'Installing BuckyOS', zh: '正在安装 BuckyOS' },
+  s1: { en: 'Check this computer', zh: '检查这台电脑' },
+  s2: { en: 'Copy files', zh: '复制文件' },
+  s3: { en: 'Start BuckyOS', zh: '启动 BuckyOS' },
+  s4: { en: 'Open the activation page in your browser', zh: '在浏览器里打开激活页' },
+  actTitle: { en: 'Activate BuckyOS', zh: '激活 BuckyOS' },
+  st1: { en: 'Access', zh: '接入方式' },
+  st2: { en: 'Account', zh: '账号' },
+  st3: { en: 'Domain', zh: '域名' },
+  st4: { en: 'Activate', zh: '确认激活' },
+  phrase: { en: 'Your recovery phrase', zh: '你的助记词' },
+  phraseHint: { en: 'Write these 12 words down and keep them safe.', zh: '把这 12 个词抄下来，妥善保存。' },
+  user: { en: 'Username', zh: '用户名' },
+  addr: { en: 'Your address', zh: '你的地址' },
+  invite: { en: 'Invitation code', zh: '邀请码' },
+  pwd: { en: 'Admin password', zh: '管理密码' },
+  next: { en: 'Next', zh: '下一步' },
+  ready: { en: 'Your Zone is ready', zh: '你的 Zone 已就绪' },
+  readySub: { en: 'Open it from any browser, on any of your devices.', zh: '用任何设备的浏览器都能打开。' },
+  open: { en: 'Open', zh: '打开' },
+  copy: { en: 'Copy link', zh: '复制链接' },
+  scan: { en: 'Scan with your phone to open it', zh: '用手机扫码打开' },
+  home: { en: "Alice's PC", zh: 'Alice 的电脑' },
+  docs: { en: 'Documents', zh: '文档' },
+  pics: { en: 'Pictures', zh: '图片' },
+  music: { en: 'Music', zh: '音乐' },
+  downloads: { en: 'Downloads', zh: '下载' },
+  desktop: { en: 'Desktop', zh: '桌面' },
+  upload: { en: 'Upload', zh: '上传' },
+  items: { en: 'items', zh: '项' },
+  share: { en: 'Share', zh: '分享' },
+  shareOf: { en: 'Share “Kyoto trip”', zh: '分享「京都旅行」' },
+  access: { en: 'Who can open it', zh: '谁能打开' },
+  anyone: { en: 'Anyone with the link', zh: '拿到链接的人' },
+  withPwd: { en: 'Link + password', zh: '链接 + 密码' },
+  expiry: { en: 'Expires', zh: '有效期' },
+  d1: { en: '1 day', zh: '1 天' },
+  d7: { en: '7 days', zh: '7 天' },
+  d30: { en: '30 days', zh: '30 天' },
+  never: { en: 'Never', zh: '永久' },
+  create: { en: 'Create link', zh: '创建链接' },
+  orSend: { en: 'Or send it', zh: '或者直接发出去' },
+  toHub: { en: 'Send in MessageHub', zh: '发到 MessageHub' },
+  toHs: { en: 'Post to HomeStation', zh: '发到 HomeStation' },
+  kyoto: { en: 'Kyoto trip', zh: '京都旅行' },
+  tabHome: { en: 'Home', zh: '首页' },
+  tabMsg: { en: 'Messages', zh: '消息' },
+  tabFeed: { en: 'Feed', zh: '动态' },
+  tabSet: { en: 'Settings', zh: '设置' },
+  notice: { en: 'The Warriors tip off in 30 minutes. The stream link is ready.', zh: '勇士队的比赛 30 分钟后开始，直播链接已经准备好。' },
+  plusMsg: { en: 'Send a message', zh: '发消息' },
+  plusPost: { en: 'Publish a post', zh: '发帖子' },
+  plusNote: { en: 'Add a note', zh: '记笔记' },
+  plusPhoto: { en: 'Upload a photo', zh: '上传照片' },
+  now: { en: 'now', zh: '现在' },
+}
+const words = ['maple', 'river', 'orbit', 'candle', 'velvet', 'harbor', 'pixel', 'meadow', 'tiger', 'lantern', 'cobalt', 'echo']
+const folders = [
+  { name: L.docs, meta: '48' },
+  { name: L.pics, meta: '1,204' },
+  { name: L.music, meta: '312' },
+  { name: L.downloads, meta: '27' },
+  { name: L.desktop, meta: '9' },
+]
+// A QR-looking pattern: three finder squares and a fixed scatter of modules (it does not encode anything).
+const qr: [number, number][] = []
+const finder = (ox: number, oy: number) => {
+  for (let y = 0; y < 7; y++)
+    for (let x = 0; x < 7; x++)
+      if (x === 0 || y === 0 || x === 6 || y === 6 || (x > 1 && x < 5 && y > 1 && y < 5)) qr.push([ox + x, oy + y])
+}
+finder(0, 0)
+finder(14, 0)
+finder(0, 14)
+for (let y = 0; y < 21; y++)
+  for (let x = 0; x < 21; x++) {
+    const inFinder = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12)
+    if (!inFinder && (x * 7 + y * 13 + x * y) % 5 < 2) qr.push([x, y])
+  }
+const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homestation', 'aicenter', 'myagent', 'settings'] as const
+---
+
+{
+  name === 'install' && (
+    <div class="sc sc--wall">
+      <Place x={40} y={36} w={600} h={400} kind="window">
+        <Frame lang={lang} chrome="browser" url="buckyos.ai/download">
+          <div class="dl">
+            <p class="dl-h">{t(L.dlTitle)}</p>
+            <p class="dl-sub">{t(L.dlSub)}</p>
+            <div class="dl-btns">
+              <span class="btnx btnx--dark" data-t="dl">
+                <Icon name="windows" size={16} />
+                {t(L.dlWin)}
+              </span>
+              <span class="btnx">
+                <Icon name="apple" size={16} />
+                {t(L.dlMac)}
+              </span>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+      <Place x={470} y={214} w={520} h={380} kind="window" z={2}>
+        <Frame lang={lang} chrome="window" title={L.setup}>
+          <div class="setup">
+            <strong>{t(L.installing)}</strong>
+            <span class="bar"><i /></span>
+            <ul data-t="steps">
+              {[L.s1, L.s2, L.s3, L.s4].map((s, i) => (
+                <li class:list={{ done: i < 2, now: i === 2 }} data-t={i === 3 ? 'open' : undefined}>
+                  <span class="mk">{i < 2 ? <Icon name="check" size={13} /> : i === 2 ? <Icon name="loader" size={13} /> : null}</span>
+                  {t(s)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'activate' && (
+    <div class="sc">
+      <Place x={30} y={24} w={980} h={600} kind="window">
+        <Frame lang={lang} chrome="browser" url="127.0.0.1:3182">
+          <div class="act">
+            <p class="act-h">{t(L.actTitle)}</p>
+            <ol class="stepper" data-t="stepper">
+              {[L.st1, L.st2, L.st3, L.st4].map((s, i) => (
+                <li class:list={{ done: i < 1, now: i === 1 }}>
+                  <span>{i < 1 ? <Icon name="check" size={12} /> : i + 1}</span>
+                  {t(s)}
+                </li>
+              ))}
+            </ol>
+            <div class="act-cols">
+              <div class="phrase" data-t="phrase">
+                <strong>{t(L.phrase)}</strong>
+                <span class="hint">{t(L.phraseHint)}</span>
+                <ol>
+                  {words.map((w) => (
+                    <li>{w}</li>
+                  ))}
+                </ol>
+              </div>
+              <div class="form">
+                <label data-t="name">
+                  <span>{t(L.user)}</span>
+                  <span class="inp">alice</span>
+                  <span class="hint">
+                    {t(L.addr)}: <b>{zone}</b>
+                  </span>
+                </label>
+                <label data-t="invite">
+                  <span>{t(L.invite)}</span>
+                  <span class="inp">BKY-7Q2M-4XRD</span>
+                </label>
+                <label data-t="pwd">
+                  <span>{t(L.pwd)}</span>
+                  <span class="inp">••••••••••</span>
+                </label>
+                <span class="btnx btnx--dark btnx--wide">{t(L.next)}</span>
+              </div>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'ready' && (
+    <div class="sc">
+      <Place x={30} y={40} w={640} h={570} kind="window">
+        <Frame lang={lang} chrome="browser" url="127.0.0.1:3182">
+          <div class="ready">
+            <span class="ok"><Icon name="check" size={26} /></span>
+            <p class="ready-h">{t(L.ready)}</p>
+            <p class="ready-sub">{t(L.readySub)}</p>
+            <span class="addr" data-t="addr">
+              <Icon name="lock" size={14} />
+              https://{zone}
+            </span>
+            <div class="dl-btns">
+              <span class="btnx btnx--dark">{t(L.open)}</span>
+              <span class="btnx">
+                <Icon name="copy" size={14} />
+                {t(L.copy)}
+              </span>
+            </div>
+            <div class="qr" data-t="qr">
+              <svg viewBox="0 0 21 21" class="qr-code" aria-hidden="true">
+                {qr.map(([x, y]) => (
+                  <rect x={x} y={y} width="1" height="1" />
+                ))}
+              </svg>
+              <span>{t(L.scan)}</span>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+      <Place x={740} y={18} w={286} t="phone">
+        <PhoneFrame width={286}>
+          <div class="m-browser">
+            <span class="m-addr">
+              <Icon name="lock" size={11} />
+              {zone}
+            </span>
+          </div>
+          <div class="m-desk">
+            {phoneApps.map((a) => (
+              <AppTile lang={lang} app={a} size={46} />
+            ))}
+          </div>
+        </PhoneFrame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'files' && (
+    <div class="sc">
+      <Place x={190} y={18} w={290} t="list-phone">
+        <PhoneFrame width={290}>
+          <div class="m-browser">
+            <span class="m-addr">
+              <Icon name="lock" size={11} />
+              {zone}
+            </span>
+          </div>
+          <div class="f-head">
+            <span class="f-title">{t(L.home)}</span>
+            <span class="f-up" data-t="upload">
+              <Icon name="upload" size={14} />
+              {t(L.upload)}
+            </span>
+          </div>
+          <ul class="f-list" data-t="list">
+            {folders.map((f) => (
+              <li>
+                <FileIcon kind="folder" size={30} />
+                <span>
+                  <b>{t(f.name)}</b>
+                  <em>
+                    {f.meta} {t(L.items)}
+                  </em>
+                </span>
+                <Icon name="chevron-right" size={14} />
+              </li>
+            ))}
+          </ul>
+        </PhoneFrame>
+      </Place>
+      <Place x={560} y={18} w={290} t="preview">
+        <PhoneFrame width={290}>
+          <div class="pv">
+            <div class="pv-top">
+              <Icon name="chevron-left" size={16} />
+              <span>Kyoto-temple.jpg</span>
+              <Icon name="share-2" size={15} />
+            </div>
+            <div class="pv-img">
+              <Photo photo="temple" />
+            </div>
+            <div class="pv-strip">
+              <Photo photo="coast" />
+              <Photo photo="temple" class="on" />
+              <Photo photo="family" />
+              <Photo photo="city" />
+            </div>
+          </div>
+        </PhoneFrame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'share' && (
+    <div class="sc">
+      <Place x={30} y={24} w={980} h={600} kind="window">
+        <Frame lang={lang} chrome="browser" url={`${zone}/files`}>
+          <div class="fw">
+            <div class="fw-side">
+              <span class="on">
+                <Icon name="folder-open" size={15} />
+                {t(L.home)}
+              </span>
+              <span>
+                <Icon name="image" size={15} />
+                {t(L.pics)}
+              </span>
+              <span>
+                <Icon name="file-text" size={15} />
+                {t(L.docs)}
+              </span>
+            </div>
+            <div class="fw-grid">
+              {[
+                { p: 'temple' as const, n: L.kyoto, sel: true },
+                { p: 'coast' as const, n: 'Big Sur' },
+                { p: 'family' as const, n: { en: "Grandma's 80th", zh: '外婆八十大寿' } },
+                { p: 'city' as const, n: 'Lisbon' },
+              ].map((f) => (
+                <div class:list={['fw-item', { sel: f.sel }]} data-t={f.sel ? 'pick' : undefined}>
+                  <span class="fw-thumb">
+                    <Photo photo={f.p} />
+                  </span>
+                  <span class="fw-name">
+                    <Icon name="folder" size={13} />
+                    {t(f.n)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div class="dlg">
+            <p class="dlg-h">{t(L.shareOf)}</p>
+            <div class="dlg-row" data-t="access">
+              <span class="dlg-l">{t(L.access)}</span>
+              <span class="seg">
+                <span class="on">{t(L.anyone)}</span>
+                <span>{t(L.withPwd)}</span>
+              </span>
+            </div>
+            <div class="dlg-row" data-t="expiry">
+              <span class="dlg-l">{t(L.expiry)}</span>
+              <span class="seg">
+                <span>{t(L.d1)}</span>
+                <span class="on">{t(L.d7)}</span>
+                <span>{t(L.d30)}</span>
+                <span>{t(L.never)}</span>
+              </span>
+            </div>
+            <div class="link" data-t="link">
+              <Icon name="link" size={14} />
+              <span>https://share.{zone}/s/7fK2qa</span>
+              <span class="btnx btnx--sm">{t(L.copy)}</span>
+            </div>
+            <div class="dlg-send" data-t="send">
+              <span class="dlg-l">{t(L.orSend)}</span>
+              <span class="chip">
+                <Icon name="message-square" size={13} />
+                {t(L.toHub)}
+              </span>
+              <span class="chip">
+                <Icon name="waypoints" size={13} />
+                {t(L.toHs)}
+              </span>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'app' && (
+    <div class="sc">
+      <Place x={190} y={18} w={290} t="home-phone">
+        <PhoneFrame width={290}>
+          <div class="banner" data-t="notice">
+            <span class="b-app">
+              <span class="b-icon"><Icon name="message-square" size={11} /></span>
+              MessageHub · Jarvis
+              <em>{t(L.now)}</em>
+            </span>
+            <span class="b-text">{t(L.notice)}</span>
+          </div>
+          <div class="m-desk m-desk--app">
+            {phoneApps.map((a) => (
+              <AppTile lang={lang} app={a} size={46} />
+            ))}
+          </div>
+          <div class="tabs" data-t="tabs">
+            <span class="on">
+              <Icon name="house" size={18} />
+              {t(L.tabHome)}
+            </span>
+            <span>
+              <Icon name="message-square" size={18} />
+              {t(L.tabMsg)}
+            </span>
+            <span>
+              <Icon name="rss" size={18} />
+              {t(L.tabFeed)}
+            </span>
+            <span>
+              <Icon name="settings" size={18} />
+              {t(L.tabSet)}
+            </span>
+          </div>
+        </PhoneFrame>
+      </Place>
+      <Place x={560} y={18} w={290} t="plus-phone">
+        <PhoneFrame width={290}>
+          <div class="m-desk m-desk--dim">
+            {phoneApps.map((a) => (
+              <AppTile lang={lang} app={a} size={46} />
+            ))}
+          </div>
+          <div class="sheet" data-t="plus">
+            {[
+              { i: 'message-square', l: L.plusMsg },
+              { i: 'pen-line', l: L.plusPost },
+              { i: 'sticky-note', l: L.plusNote },
+              { i: 'image', l: L.plusPhoto },
+            ].map((o) => (
+              <span>
+                <Icon name={o.i} size={16} />
+                {t(o.l)}
+              </span>
+            ))}
+          </div>
+          <span class="fab">
+            <Icon name="plus" size={20} />
+          </span>
+        </PhoneFrame>
+      </Place>
+    </div>
+  )
+}
+
+<style>
+  .sc {
+    position: absolute;
+    inset: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #1b1b1a;
+  }
+
+  .sc--wall {
+    background:
+      radial-gradient(120% 90% at 85% 100%, #cfd6e6 0%, transparent 60%),
+      radial-gradient(90% 80% at 0% 0%, #ecebe6 0%, transparent 70%),
+      #dfe1e4;
+  }
+
+  .btnx {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+    background: #f5f5f4;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .btnx--dark {
+    background: #1b1b1a;
+    border-color: #1b1b1a;
+    color: #fdfdfc;
+  }
+
+  .btnx--wide {
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .btnx--sm {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  /* install */
+  .dl {
+    padding: 44px 40px;
+  }
+
+  .dl-h {
+    margin: 0 0 8px;
+    font-size: 30px;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .dl-sub {
+    margin: 0 0 28px;
+    font-size: 15px;
+    color: #4f4f4d;
+  }
+
+  .dl-btns {
+    display: flex;
+    gap: 10px;
+  }
+
+  .setup {
+    display: grid;
+    gap: 16px;
+    padding: 28px 32px;
+  }
+
+  .setup strong {
+    font-size: 19px;
+  }
+
+  .bar {
+    height: 6px;
+    border-radius: 3px;
+    background: #ececea;
+    overflow: hidden;
+  }
+
+  .bar i {
+    display: block;
+    width: 68%;
+    height: 100%;
+    background: oklch(0.553 0.171 265);
+  }
+
+  .setup ul {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .setup li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    color: #6b6b69;
+  }
+
+  .setup li.done,
+  .setup li.now {
+    color: #1b1b1a;
+  }
+
+  .mk {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid #d6d6d3;
+  }
+
+  .done .mk {
+    border-color: oklch(0.66 0.14 158);
+    background: oklch(0.66 0.14 158);
+    color: #fff;
+  }
+
+  .now .mk {
+    border-color: oklch(0.553 0.171 265);
+    color: oklch(0.553 0.171 265);
+  }
+
+  /* activate */
+  .act {
+    height: 100%;
+    padding: 26px 48px;
+    background: #f6f6f5;
+  }
+
+  .act-h {
+    margin: 0 0 14px;
+    font-size: 24px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .stepper {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    margin: 0 auto 22px;
+    padding: 0;
+    width: max-content;
+  }
+
+  .stepper li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #6b6b69;
+  }
+
+  .stepper li span {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #e6e6e3;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .stepper li.done span {
+    background: oklch(0.66 0.14 158);
+    color: #fff;
+  }
+
+  .stepper li.now {
+    color: #1b1b1a;
+    font-weight: 600;
+  }
+
+  .stepper li.now span {
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+  }
+
+  .act-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .phrase,
+  .form {
+    padding: 20px;
+    border-radius: 14px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .phrase strong {
+    display: block;
+    font-size: 16px;
+  }
+
+  .hint {
+    display: block;
+    font-size: 13px;
+    color: #6b6b69;
+  }
+
+  .phrase ol {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    counter-reset: w;
+  }
+
+  .phrase li {
+    counter-increment: w;
+    padding: 7px 8px;
+    border-radius: 8px;
+    background: #f1f1f0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .phrase li::before {
+    content: counter(w) '. ';
+    color: #8a8a88;
+  }
+
+  .form {
+    display: grid;
+    gap: 12px;
+  }
+
+  .form label {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .inp {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(27, 27, 26, 0.18);
+    background: #fdfdfc;
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  .form .hint b {
+    color: oklch(0.5 0.17 265);
+  }
+
+  /* ready */
+  .ready {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 12px;
+    height: 100%;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .ok {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: oklch(0.66 0.14 158);
+    color: #fff;
+  }
+
+  .ready-h {
+    margin: 4px 0 0;
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  .ready-sub {
+    margin: 0;
+    color: #4f4f4d;
+  }
+
+  .addr {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #f1f1f0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .qr {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+    padding: 12px 16px 12px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    font-size: 14px;
+    color: #4f4f4d;
+  }
+
+  .qr-code {
+    width: 84px;
+    height: 84px;
+    fill: #1b1b1a;
+  }
+
+  /* phone browser */
+  .m-browser {
+    padding: 6px 10px 8px;
+    background: #f1f1f0;
+  }
+
+  .m-addr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    border-radius: 8px;
+    background: #fdfdfc;
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .m-desk {
+    display: grid;
+    align-content: start;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px 0;
+    justify-items: center;
+    padding: 22px 8px;
+    background: #f3f3f2;
+    height: 100%;
+  }
+
+  .m-desk :global(.name) {
+    font-size: 11px;
+  }
+
+  .m-desk--app {
+    padding-top: 110px;
+  }
+
+  .m-desk--dim {
+    filter: blur(1px);
+    opacity: 0.55;
+  }
+
+  /* files */
+  .f-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 14px 8px;
+  }
+
+  .f-title {
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .f-up {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .f-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 8px;
+  }
+
+  .f-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 6px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .f-list li > span {
+    flex: 1;
+    display: grid;
+  }
+
+  .f-list b {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .f-list em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .pv {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #111;
+    color: #eee;
+  }
+
+  .pv-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .pv-img {
+    flex: 1;
+    display: grid;
+    align-items: center;
+  }
+
+  .pv-img :global(.photo) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .pv-strip {
+    display: flex;
+    gap: 4px;
+    padding: 10px 12px 18px;
+  }
+
+  .pv-strip :global(.photo) {
+    width: 25%;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    opacity: 0.6;
+  }
+
+  .pv-strip :global(.photo.on) {
+    opacity: 1;
+    outline: 2px solid #fff;
+  }
+
+  /* share */
+  .fw {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    height: 100%;
+  }
+
+  .fw-side {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 14px 10px;
+    border-right: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .fw-side span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: #4f4f4d;
+  }
+
+  .fw-side span.on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 10%, #fdfdfc);
+    color: #1b1b1a;
+    font-weight: 500;
+  }
+
+  .fw-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-content: start;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .fw-item {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .fw-item.sel {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 12%, #fdfdfc);
+  }
+
+  .fw-thumb :global(.photo) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 8px;
+  }
+
+  .fw-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .dlg {
+    position: absolute;
+    right: 28px;
+    top: 128px;
+    width: 470px;
+    display: grid;
+    gap: 14px;
+    padding: 22px;
+    border-radius: 16px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.08),
+      0 24px 60px rgba(30, 30, 30, 0.22);
+  }
+
+  .dlg-h {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .dlg-row {
+    display: grid;
+    gap: 6px;
+  }
+
+  .dlg-l {
+    font-size: 13px;
+    color: #6b6b69;
+  }
+
+  .seg {
+    display: flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f1f1f0;
+  }
+
+  .seg span {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 7px;
+    text-align: center;
+    font-size: 13px;
+    color: #4f4f4d;
+    white-space: nowrap;
+  }
+
+  .seg span.on {
+    background: #fdfdfc;
+    color: #1b1b1a;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 10px;
+    border: 1px solid oklch(0.553 0.171 265);
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 6%, #fdfdfc);
+    font-size: 13px;
+  }
+
+  .link > span:first-of-type {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dlg-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .dlg-send .dlg-l {
+    width: 100%;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #f1f1f0;
+    font-size: 13px;
+  }
+
+  /* app */
+  .banner {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    z-index: 2;
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(253, 253, 252, 0.94);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+
+  .b-app {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .b-app em {
+    margin-left: auto;
+    font-style: normal;
+    font-weight: 400;
+    color: #8a8a88;
+  }
+
+  .b-icon {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: oklch(0.58 0.155 265);
+    color: #fff;
+  }
+
+  .b-text {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .tabs {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-around;
+    padding: 8px 4px 16px;
+    background: #fdfdfc;
+    border-top: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .tabs span {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: #8a8a88;
+  }
+
+  .tabs span.on {
+    color: oklch(0.553 0.171 265);
+  }
+
+  .sheet {
+    position: absolute;
+    right: 12px;
+    bottom: 76px;
+    display: grid;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 14px;
+    background: #fdfdfc;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  }
+
+  .sheet span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px 9px 10px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+
+  .fab {
+    position: absolute;
+    right: 16px;
+    bottom: 20px;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #1b1b1a;
+    color: #fff;
+  }
+</style>

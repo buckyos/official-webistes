@@ -1,0 +1,250 @@
+---
+// One Plaza work: what it is, what is inside and how to use it.
+import { href, tr, type Lang } from '../i18n'
+import { kindLabel, works, type Work } from '../data/works'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import WorkArt from '../components/WorkArt.astro'
+import WorkCard from '../components/WorkCard.astro'
+
+interface Props {
+  lang: Lang
+  work: Work
+}
+const { lang, work: w } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  plaza: { en: 'Plaza', zh: '广场' },
+  by: { en: 'By', zh: '作者' },
+  idTemplate: { en: 'Template', zh: '模板' },
+  idPackage: { en: 'Package', zh: '包名' },
+  inside: { en: 'What is inside', zh: '包含什么' },
+  how: { en: 'How to use it', zh: '怎样使用' },
+  noBuckyos: { en: 'Do not have BuckyOS yet?', zh: '还没有 BuckyOS？' },
+  start: { en: 'Get started', zh: '开始使用' },
+  more: { en: 'More from the Plaza', zh: '广场上的其他作品' },
+}
+const others = works.filter((x) => x.slug !== w.slug).slice(0, 3)
+---
+
+<Base lang={lang} title={t(w.name)} description={t(w.summary)}>
+  <section class="band wtop">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a class="link" href={href('/plaza/', lang)}>{t(C.plaza)}</a>
+        <Icon name="chevron-right" size={16} />
+        <span class="muted">{t(kindLabel[w.kind])}</span>
+      </nav>
+      <div class="whead">
+        <div class="wart"><WorkArt art={w.art} /></div>
+        <div class="wtxt">
+          <span class="muted small">{t(kindLabel[w.kind])}</span>
+          <h1 class="h1">{t(w.name)}</h1>
+          <p class="lead">{t(w.summary)}</p>
+          <dl class="meta">
+            <div>
+              <dt>{t(C.by)}</dt>
+              <dd>{t(w.author)}</dd>
+            </div>
+            <div>
+              <dt>{w.kind === 'template' ? t(C.idTemplate) : t(C.idPackage)}</dt>
+              <dd class="mono">{w.id}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap wbody">
+      <div>
+        <h2 class="h3">{t(C.inside)}</h2>
+        <ul class="inside">
+          {
+            w.contents.map((c) => (
+              <li>
+                <Icon name="check" size={18} />
+                {t(c)}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2 class="h3">{t(C.how)}</h2>
+        <ol class="how">
+          {w.howTo.map((s, i) => (
+            <li>
+              <span class="num">{i + 1}</span>
+              <span>{t(s)}</span>
+            </li>
+          ))}
+        </ol>
+        <div class="nobos">
+          <span class="muted">{t(C.noBuckyos)}</span>
+          <a class="btn btn--secondary btn--sm" href={href('/start/', lang)} data-start-wizard>{t(C.start)}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--raised">
+    <div class="wrap">
+      <div class="more-head">
+        <h2 class="h2">{t(C.more)}</h2>
+        <a class="link" href={href('/plaza/', lang)}>
+          {t(C.plaza)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+      <div class="grid grid--3">
+        {others.map((o) => <WorkCard work={o} lang={lang} />)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .wtop {
+    padding-top: 40px;
+  }
+
+  .crumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 32px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .whead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 56px;
+    align-items: center;
+  }
+
+  .wart {
+    aspect-ratio: 16 / 10;
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+
+  .wtxt {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .wtxt p {
+    margin: 0;
+  }
+
+  .meta {
+    display: grid;
+    gap: 0;
+    margin: 12px 0 0;
+    width: 100%;
+    border-top: 1px solid var(--border);
+  }
+
+  .meta div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .meta dt {
+    color: var(--muted);
+  }
+
+  .meta dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .wbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 64px;
+  }
+
+  .inside,
+  .how {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+
+  .inside li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--text-2);
+  }
+
+  .inside :global(svg) {
+    margin-top: 3px;
+    color: var(--success);
+    flex: none;
+  }
+
+  .how li {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .num {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .nobos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .more-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 900px) {
+    .whead,
+    .wbody {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+</style>

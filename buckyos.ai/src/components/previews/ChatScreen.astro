@@ -1,0 +1,380 @@
+---
+// A Message Hub conversation: your bubbles are the one brand-blue surface, the other side is white on the graphite
+// canvas, as in the app. `notice` draws the phone's notification banner on top.
+import { tr, type Copy, type Lang } from '../../i18n'
+import type { Message } from '../../data/screens'
+import Icon from '../Icon.astro'
+import Avatar from './Avatar.astro'
+
+interface Props {
+  lang: Lang
+  title: Copy
+  subtitle?: Copy
+  avatar: 'agent' | 'person' | 'group'
+  messages: Message[]
+  draft?: Copy
+  notice?: { app: Copy; text: Copy }
+  list?: { name: Copy; kind: 'agent' | 'person' | 'group'; preview: Copy }[]
+}
+const { lang, title, subtitle, avatar, messages, draft, notice, list } = Astro.props
+const others = list ?? [
+  { name: 'Maya Chen', kind: 'person' as const, preview: { en: 'I can bring the binoculars', zh: '我可以带望远镜' } },
+  { name: { en: 'Family', zh: '家人' }, kind: 'group' as const, preview: { en: 'Photos from Sunday', zh: '周日的照片' } },
+  { name: { en: 'System notifications', zh: '系统通知' }, kind: 'agent' as const, preview: { en: 'Backup finished', zh: '备份已完成' } },
+]
+const lastText = messages.length ? tr(messages[messages.length - 1].text, lang) : ''
+const listTitle = { en: 'Messages', zh: '消息' }
+const placeholder = { en: 'Message', zh: '发消息' }
+const name = tr(title, lang)
+---
+
+<div class="mh">
+<aside class="convs">
+  <div class="conv-top">{tr(listTitle, lang)}</div>
+  <div class="conv on">
+    <Avatar kind={avatar} name={name} color="slate" size={36} />
+    <span class="conv-txt"><strong>{name}</strong><span>{lastText}</span></span>
+  </div>
+  {
+    others.map((o) => (
+      <div class="conv">
+        <Avatar kind={o.kind} name={tr(o.name, lang)} color="amber" size={36} />
+        <span class="conv-txt">
+          <strong>{tr(o.name, lang)}</strong>
+          <span>{tr(o.preview, lang)}</span>
+        </span>
+      </div>
+    ))
+  }
+</aside>
+<div class="chat">
+  <div class="head">
+    <Icon name="chevron-left" size={18} class="back" />
+    <Avatar kind={avatar} name={name} color="slate" size={32} />
+    <span class="ht">
+      <strong>{name}</strong>
+      {subtitle && <span>{tr(subtitle, lang)}</span>}
+    </span>
+  </div>
+  <div class="msgs">
+    {
+      messages.map((m) => (
+        <div class:list={['row', m.from]}>
+          <div class="bubble">
+            {m.name && m.from === 'them' && avatar === 'group' && <span class="who">{tr(m.name, lang)}</span>}
+            <span class="text">{tr(m.text, lang)}</span>
+            {m.card && (
+              <span class="card">
+                <span class="card-icon">
+                  <Icon name="globe" size={14} />
+                </span>
+                <span class="card-text">
+                  <strong>{tr(m.card.title, lang)}</strong>
+                  <span>{m.card.url}</span>
+                </span>
+              </span>
+            )}
+            {m.time && <span class="time">{m.time}</span>}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+  <div class="compose">
+    <Icon name="paperclip" size={16} />
+    <span class:list={['field', { draft }]}>{draft ? tr(draft, lang) : tr(placeholder, lang)}</span>
+    <Icon name="mic" size={16} />
+  </div>
+  {
+    notice && (
+      <div class="notice">
+        <span class="napp">
+          <span class="nicon">
+            <Icon name="message-square" size={11} />
+          </span>
+          {tr(notice.app, lang)}
+          <span class="nnow">{tr({ en: 'now', zh: '现在' }, lang)}</span>
+        </span>
+        <span class="ntext">{tr(notice.text, lang)}</span>
+      </div>
+    )
+  }
+</div>
+</div>
+
+<style>
+  .mh {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    height: 100%;
+    background: #fdfdfc;
+  }
+
+  .convs {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 8px;
+    border-right: 1px solid rgba(27, 27, 26, 0.08);
+    background: #fdfdfc;
+    font-size: 13px;
+  }
+
+  .conv-top {
+    padding: 10px 8px 12px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .conv {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 10px;
+  }
+
+  .conv.on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 9%, #fdfdfc);
+  }
+
+  .conv-txt {
+    display: grid;
+    min-width: 0;
+  }
+
+  .conv-txt strong {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .conv-txt span {
+    font-size: 12px;
+    color: #6b6b69;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chat {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #f6f6f5;
+    color: #1b1b1a;
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    height: 56px;
+    padding: 0 12px;
+    background: #fdfdfc;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .head :global(.back) {
+    color: #6b6b69;
+  }
+
+  .ht {
+    display: grid;
+    min-width: 0;
+  }
+
+  .ht strong {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .ht span {
+    font-size: 11px;
+    line-height: 15px;
+    color: #6b6b69;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .msgs {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 12px;
+    overflow: hidden;
+  }
+
+  .row {
+    display: flex;
+  }
+
+  .row.me {
+    justify-content: flex-end;
+  }
+
+  .bubble {
+    display: grid;
+    gap: 6px;
+    max-width: 82%;
+    padding: 9px 12px 7px;
+    border-radius: 16px;
+  }
+
+  .them .bubble {
+    background: #ffffff;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    border-bottom-left-radius: 6px;
+  }
+
+  .me .bubble {
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+  }
+
+  .who {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .time {
+    justify-self: end;
+    font-size: 10px;
+    line-height: 12px;
+    color: #8a8a87;
+  }
+
+  .me .time {
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f5f5f4;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 8px;
+    background: oklch(0.58 0.155 265);
+    color: #fff;
+  }
+
+  .card-text {
+    display: grid;
+    min-width: 0;
+  }
+
+  .card-text strong {
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .card-text span {
+    font-size: 11px;
+    color: #6b6b69;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .compose {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    margin: 0 10px 10px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 20px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    color: #6b6b69;
+  }
+
+  .field {
+    flex: 1;
+    color: #9a9a97;
+  }
+
+  .field.draft {
+    color: #1b1b1a;
+  }
+
+  .notice {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: color-mix(in srgb, #fdfdfc 92%, transparent);
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    box-shadow: 0 8px 24px rgba(51, 51, 51, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .napp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #6b6b69;
+  }
+
+  .nicon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    background: oklch(0.58 0.155 265);
+    color: #fff;
+  }
+
+  .nnow {
+    margin-left: auto;
+  }
+
+  .ntext {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+  }
+
+  @container (max-width: 600px) {
+    .mh {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .convs {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,382 @@
+---
+// The two bills, recomputable: team size, the tools the team pays for today, and every BuckyOS-side assumption are
+// inputs; the sources and the date the prices were read sit underneath (PRD: "同一团队的成本对比可以复算").
+import { tr, type Lang } from '../i18n'
+import {
+  assumptions,
+  computeBills,
+  defaultInput,
+  electricityMonthly,
+  mailOnlyPlan,
+  priceRegion,
+  pricesCheckedOn,
+  seatPlans,
+  usd,
+} from '../data/costs'
+import Bills from './previews/Bills.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const plan = (id: string) => seatPlans.find((p) => p.id === id)!
+const initial = computeBills(defaultInput)
+const saved = initial.todayMonthly - initial.buckyosMonthly
+
+const C = {
+  team: { en: 'Team size', zh: '团队人数' },
+  people: { en: 'people', zh: '人' },
+  todayTitle: { en: 'What the team pays for today', zh: '团队现在付费的工具' },
+  suite: { en: 'Office suite', zh: '办公套件' },
+  neither: { en: 'Neither', zh: '都没有' },
+  buckyTitle: { en: 'Running BuckyOS', zh: '运行 BuckyOS' },
+  newPc: { en: `Buy a mini PC ($${assumptions.newPcPrice}, spread over 3 years)`, zh: `买一台迷你主机（${assumptions.newPcPrice} 美元，分 3 年摊）` },
+  oldPc: { en: 'Use a PC the office already has', zh: '用办公室已有的电脑' },
+  relay: { en: `SN relay, to reach the office PC from outside ($${assumptions.relay}/month)`, zh: `SN 中转，从外网访问办公电脑（每月 ${assumptions.relay} 美元）` },
+  ai: { en: 'AI credits per month (USD)', zh: '每月 AI 额度（美元）' },
+  keepMail: {
+    en: `Keep business email on ${mailOnlyPlan.name} ($${mailOnlyPlan.perSeat}/person)`,
+    zh: `企业邮箱保留在 ${mailOnlyPlan.name}（每人 ${mailOnlyPlan.perSeat} 美元）`,
+  },
+  mailWhy: {
+    en: 'Google Workspace and Microsoft 365 also host the team’s email. This comparison does not move email to BuckyOS, so it keeps a mail-only plan.',
+    zh: 'Google Workspace 和 Microsoft 365 还承载着团队的邮箱。这份对比不把邮箱迁到 BuckyOS，所以保留一个只含邮箱的套餐。',
+  },
+  saves: { en: 'Difference', zh: '相差' },
+  perMonth: { en: 'a month', zh: '每月' },
+  perYear: { en: 'a year', zh: '每年' },
+  dropped: { en: 'Seat fees no longer paid', zh: '不再支付的席位费' },
+  sourcesTitle: { en: 'How these numbers were made', zh: '这些数字怎么来的' },
+  sourcesLead: {
+    en: `List prices in the ${priceRegion.en}, in US dollars per person per month with annual billing, before tax and promotions. Read from each vendor’s page on ${pricesCheckedOn}.`,
+    zh: `${priceRegion.zh}标价，美元，每人每月，按年付费，不含税和促销。${pricesCheckedOn} 从各厂商官网读取。`,
+  },
+  electricity: {
+    en: `Electricity: ${assumptions.watts} W around the clock is ${((assumptions.watts * assumptions.hoursPerMonth) / 1000).toFixed(1)} kWh a month, at the US average commercial price of ${assumptions.centsPerKwh}¢/kWh (EIA, September 2026): ${usd(electricityMonthly())}.`,
+    zh: `电费：${assumptions.watts} 瓦全天开机，每月 ${((assumptions.watts * assumptions.hoursPerMonth) / 1000).toFixed(1)} 度，按美国商业用电均价每度 ${assumptions.centsPerKwh} 美分（EIA，2026 年 9 月）计算，约 ${usd(electricityMonthly())}。`,
+  },
+  assumed: {
+    en: `Assumed, not quoted: the mini PC price and its ${assumptions.watts} W draw. The relay and AI credit amounts are examples; set the AI credits to what your team would buy.`,
+    zh: `以下是假设而非报价：迷你主机的价格和 ${assumptions.watts} 瓦功耗。中转和 AI 额度是示例金额，AI 额度可以改成团队实际要买的数。`,
+  },
+  driveOnce: {
+    en: 'A suite’s own cloud drive is counted once: no separate drive subscription is added next to it.',
+    zh: '套件自带的云盘只计一次，不再另加云盘订阅。',
+  },
+  source: { en: 'Source', zh: '来源' },
+}
+const suites = [plan('gws-standard'), plan('m365-standard')]
+---
+
+<div class="calc" data-calc data-lang={lang}>
+  <form class="calc-form" data-calc-form>
+    <div class="field">
+      <label for="calc-seats">{t(C.team)}</label>
+      <div class="seats">
+        <input class="input" id="calc-seats" name="seats" type="number" min="1" max="500" step="1" value={defaultInput.seats} inputmode="numeric" />
+        <span class="muted">{t(C.people)}</span>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>{t(C.todayTitle)}</legend>
+      <label class="check"><input type="checkbox" name="chat" checked={defaultInput.chat} /><span>{plan('slack-pro').name}<em>{usd(plan('slack-pro').perSeat)} · {t(plan('slack-pro').role)}</em></span></label>
+      <div class="sub">
+        <span class="sub-label">{t(C.suite)}</span>
+        {
+          suites.map((p) => (
+            <label class="check radio">
+              <input type="radio" name="suite" value={p.id} checked={defaultInput.suite === p.id} />
+              <span>
+                {p.name}
+                <em>{usd(p.perSeat)} · {t(p.role)}</em>
+              </span>
+            </label>
+          ))
+        }
+        <label class="check radio"><input type="radio" name="suite" value="none" /><span>{t(C.neither)}</span></label>
+      </div>
+      <label class="check"><input type="checkbox" name="notion" checked={defaultInput.notion} /><span>{plan('notion-plus').name}<em>{usd(plan('notion-plus').perSeat)} · {t(plan('notion-plus').role)}</em></span></label>
+      <label class="check"><input type="checkbox" name="miro" checked={defaultInput.miro} /><span>{plan('miro-starter').name}<em>{usd(plan('miro-starter').perSeat)} · {t(plan('miro-starter').role)}</em></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>{t(C.buckyTitle)}</legend>
+      <label class="check radio"><input type="radio" name="device" value="new" checked={defaultInput.device === 'new'} /><span>{t(C.newPc)}</span></label>
+      <label class="check radio"><input type="radio" name="device" value="existing" checked={defaultInput.device === 'existing'} /><span>{t(C.oldPc)}</span></label>
+      <label class="check"><input type="checkbox" name="relay" checked={defaultInput.relay} /><span>{t(C.relay)}</span></label>
+      <label class="check"><input type="checkbox" name="keepMail" checked={defaultInput.keepMail} /><span>{t(C.keepMail)}<em>{t(C.mailWhy)}</em></span></label>
+      <div class="field">
+        <label for="calc-ai">{t(C.ai)}</label>
+        <input class="input ai" id="calc-ai" name="aiCredits" type="number" min="0" max="10000" step="1" value={defaultInput.aiCredits} inputmode="decimal" />
+      </div>
+    </fieldset>
+  </form>
+
+  <div class="calc-out">
+    <Bills lang={lang} id="calc-bills" />
+    <div class="saves panel">
+      <div class="saves-row">
+        <span class="muted">{t(C.saves)}</span>
+        <span class="figs">
+          <strong data-saves-month>{usd(saved)}</strong>
+          <span class="muted">{t(C.perMonth)}</span>
+          <span class="sep">·</span>
+          <strong data-saves-year>{usd(saved * 12, false)}</strong>
+          <span class="muted">{t(C.perYear)}</span>
+        </span>
+      </div>
+      <div class="saves-row">
+        <span class="muted">{t(C.dropped)}</span>
+        <span data-dropped>{initial.dropped.join(', ')}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<details class="sources">
+  <summary>{t(C.sourcesTitle)}</summary>
+  <div class="sources-body">
+    <p>{t(C.sourcesLead)}</p>
+    <ul>
+      {
+        [...seatPlans, mailOnlyPlan].map((p) => (
+          <li>
+            <span>{p.name}</span>
+            <span class="mono">{usd(p.perSeat)}</span>
+            <a href={p.source} rel="noopener">{t(C.source)}</a>
+          </li>
+        ))
+      }
+    </ul>
+    <p>
+      {t(C.electricity)}
+      <a href={assumptions.electricitySource} rel="noopener">{t(C.source)}</a>
+    </p>
+    <p>{t(C.driveOnce)}</p>
+    <p>{t(C.assumed)}</p>
+  </div>
+</details>
+
+<script>
+  import { computeBills, usd, type BillInput } from '../data/costs'
+  import { billsHtml } from '../scripts/bills-render'
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-calc]')) {
+    const form = root.querySelector<HTMLFormElement>('[data-calc-form]')!
+    const out = root.querySelector<HTMLElement>('#calc-bills')!
+    const lang = root.dataset.lang === 'zh' ? 'zh' : 'en'
+    const update = () => {
+      const f = new FormData(form)
+      const input: BillInput = {
+        seats: Number(f.get('seats')) || 1,
+        chat: f.has('chat'),
+        suite: (f.get('suite') as BillInput['suite']) ?? 'none',
+        notion: f.has('notion'),
+        miro: f.has('miro'),
+        device: (f.get('device') as BillInput['device']) ?? 'new',
+        relay: f.has('relay'),
+        aiCredits: Math.max(0, Number(f.get('aiCredits')) || 0),
+        keepMail: f.has('keepMail'),
+      }
+      const b = computeBills(input)
+      out.innerHTML = billsHtml(b, lang)
+      const diff = b.todayMonthly - b.buckyosMonthly
+      root.querySelector('[data-saves-month]')!.textContent = usd(diff)
+      root.querySelector('[data-saves-year]')!.textContent = usd(diff * 12, false)
+      root.querySelector('[data-dropped]')!.textContent = b.dropped.join(', ') || '—'
+    }
+    form.addEventListener('input', update)
+    form.addEventListener('submit', (e) => e.preventDefault())
+  }
+</script>
+
+<style>
+  .calc {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 40px;
+    align-items: start;
+  }
+
+  .calc-form {
+    display: grid;
+    gap: 28px;
+  }
+
+  .seats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .seats .input {
+    width: 96px;
+  }
+
+  .ai {
+    width: 120px;
+  }
+
+  fieldset {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: 10px;
+    padding: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .check {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 15px;
+    line-height: 22px;
+    cursor: pointer;
+  }
+
+  .check input {
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    flex: none;
+    accent-color: oklch(0.553 0.171 265);
+  }
+
+  .check span {
+    display: grid;
+  }
+
+  .check em {
+    font-style: normal;
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--muted);
+  }
+
+  .sub {
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+
+  .sub-label {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .calc-out {
+    display: grid;
+    gap: 20px;
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+  }
+
+  .saves {
+    display: grid;
+    gap: 10px;
+    padding: 20px 24px;
+    border-radius: var(--radius-card);
+  }
+
+  .saves-row {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 12px;
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .figs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .figs strong {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sep {
+    color: var(--muted);
+    margin: 0 4px;
+  }
+
+  .sources {
+    margin-top: 40px;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+  }
+
+  .sources summary {
+    cursor: pointer;
+    font-weight: 600;
+    width: fit-content;
+  }
+
+  .sources-body {
+    display: grid;
+    gap: 12px;
+    max-width: 48rem;
+    margin-top: 16px;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--text-2);
+  }
+
+  .sources-body p {
+    margin: 0;
+  }
+
+  .sources ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .sources li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5rem 4rem;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sources a {
+    color: var(--accent-ink);
+  }
+
+  @media (max-width: 960px) {
+    .calc {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calc-out {
+      position: static;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .saves-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+  }
+</style>

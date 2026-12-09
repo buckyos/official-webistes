@@ -1,0 +1,81 @@
+---
+import { href, tr, type Lang } from '../i18n'
+import { kindLabel, type Work } from '../data/works'
+import WorkArt from './WorkArt.astro'
+
+interface Props {
+  work: Work
+  lang: Lang
+}
+const { work: w, lang } = Astro.props
+---
+
+<a class="wc" href={href(`/plaza/${w.slug}/`, lang)}>
+  <div class="wc-art"><WorkArt art={w.art} /></div>
+  <div class="wc-txt">
+    <span class="wc-kind">{tr(kindLabel[w.kind], lang)}</span>
+    <strong>{tr(w.name, lang)}</strong>
+    <span class="wc-sum">{tr(w.summary, lang)}</span>
+    <span class="wc-by">{tr(w.author, lang)}</span>
+  </div>
+</a>
+
+<style>
+  .wc {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    overflow: hidden;
+    transition: border-color 150ms var(--ease);
+  }
+
+  .wc:hover {
+    border-color: var(--border-strong);
+  }
+
+  .wc:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .wc-art {
+    aspect-ratio: 16 / 10;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .wc-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px 20px 20px;
+  }
+
+  .wc-kind {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  strong {
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  .wc-sum {
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--text-2);
+  }
+
+  .wc-by {
+    margin-top: auto;
+    padding-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+</style>

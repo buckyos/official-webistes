@@ -1,0 +1,399 @@
+---
+import { href, tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { groups, scenarios } from '../data/scenarios'
+import { works } from '../data/works'
+import { version } from '../data/downloads'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import ScenarioCard from '../components/ScenarioCard.astro'
+import Walkthroughs from '../components/Walkthroughs.astro'
+import { invite, saleDot, saleLabels, usdPrice, type SaleState } from '../data/invite'
+import WorkCard from '../components/WorkCard.astro'
+import Screen from '../components/previews/Screen.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+
+const saleLabelsT = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((k) => [k, tr(saleLabels[k], lang)]))
+const C = {
+  metaTitle: { en: 'BuckyOS — turn your computer into a personal server', zh: 'BuckyOS — 把你的电脑变成个人服务器' },
+  metaDesc: {
+    en: 'Install BuckyOS on the Windows PC or Mac you already have. Open its files from any browser, and run your personal AI agent on it.',
+    zh: '在你已有的 Windows 电脑或 Mac 上安装 BuckyOS。用任何浏览器打开它上面的文件，并在上面运行你的个人 AI 助手。',
+  },
+  eyebrow: { en: `BuckyOS ${version} · for Windows and Mac`, zh: `BuckyOS ${version} · 支持 Windows 与 Mac` },
+  title: { en: 'Turn your computer into a personal server', zh: '把你的电脑变成个人服务器' },
+  // Chinese has no spaces to break at; the headline wraps only between these phrases.
+  titleZh: ['把你的电脑', '变成个人服务器'],
+  lead: {
+    en: 'Once BuckyOS is installed, open a browser to reach the files on that computer. Your personal AI agent runs there too.',
+    zh: '装好后，用浏览器就能打开电脑上的文件，你的个人 AI 助手也运行在这里。',
+  },
+  watch: { en: 'Watch how it works', zh: '看看怎么用' },
+  scTitle: { en: 'Start with something you want to do', zh: '从你想做的事开始' },
+  scLead: {
+    en: 'Each card shows one thing. Play it right here, or open it and follow along, one picture per step.',
+    zh: '每张卡片只讲一件事。可以直接播放，也可以点进去，一步一张图地跟着做。',
+  },
+  guideLink: { en: 'Prefer the whole tour? Page through the angel-user guide', zh: '想完整看一遍？翻翻天使用户教程' },
+  plazaTitle: { en: 'See what early users are making', zh: '看看早期用户在做什么' },
+  plazaLead: {
+    en: 'BuckyOS is in early access. Ask for an invite code, or look around the Plaza first.',
+    zh: 'BuckyOS 正处在早期测试阶段。可以申请邀请码，也可以先逛逛广场。',
+  },
+  inviteTitle: { en: 'Get an invite code', zh: '获取邀请码' },
+  inviteBody: {
+    en: 'Got a code from a friend? Use it when you sign up. No code yet? Tell us what you’d like to do with BuckyOS and join the waitlist, or buy one from this month’s limited batch.',
+    zh: '朋友给了你邀请码？注册时填上就行。还没有？写几句你想用 BuckyOS 做什么，加入等候名单；也可以买本月限量放出的一个。',
+  },
+  inviteBtn: { en: 'Join the waitlist', zh: '加入等候名单' },
+  buyBtn: { en: `Buy one for ${usdPrice(invite.priceUsd)}`, zh: `${usdPrice(invite.priceUsd)} 购买` },
+  plazaAll: { en: 'Open the Plaza', zh: '进入广场' },
+  quickTitle: { en: 'Already know what you need?', zh: '已经知道要找什么？' },
+  quick: [
+    {
+      icon: 'download',
+      title: { en: 'Downloads', zh: '下载' },
+      body: { en: 'Desktop for Windows and Mac, the Android app, Agent Node Daemon', zh: 'Windows 与 Mac 桌面版、Android App、Agent Node Daemon' },
+      url: '/download/',
+    },
+    {
+      icon: 'building',
+      title: { en: 'For businesses', zh: '企业' },
+      body: { en: 'Self-serve guides, and support from partners in North America', zh: '自助教程，以及北美合作伙伴的支持' },
+      url: '/business/',
+    },
+    {
+      icon: 'life-buoy',
+      title: { en: 'Support', zh: '支持' },
+      body: { en: 'Common questions, and a direct line to the team', zh: '常见问题，也可以直接联系团队' },
+      url: '/support/',
+    },
+  ],
+}
+
+const hero = scenarios[0].poster
+const byGroup = (id: string) => scenarios.filter((s) => s.group === id)
+---
+
+<Base lang={lang} title="BuckyOS" description={t(C.metaDesc)}>
+  <section class="hero theme-dark">
+    <div class="wrap hero-text">
+      <p class="eyebrow rise"><span class="dot dot--on"></span>{t(C.eyebrow)}</p>
+      <h1 class="display rise">
+        {lang === 'zh' ? (
+          <>
+            {C.titleZh.map((s, i) => (
+              <>
+                {i > 0 && <wbr />}
+                <span class="nobr">{s}</span>
+              </>
+            ))}
+          </>
+        ) : (
+          t(C.title)
+        )}
+      </h1>
+      <p class="lead rise-2">{t(C.lead)}</p>
+      <div class="actions rise-3">
+        <a class="btn btn--primary btn--lg" href={href('/start/', lang)} data-start-wizard>{tr(ui.nav.start, lang)}</a>
+        <button type="button" class="btn btn--secondary btn--lg" data-play="personal-server">
+          <Icon name="play" size={16} />
+          {t(C.watch)}
+        </button>
+      </div>
+    </div>
+    <div class="wrap hero-vis rise-3" inert>
+      <div class="hero-window">
+        <Screen lang={lang} screen={hero} />
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="scenarios">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h1">{t(C.scTitle)}</h2>
+        <p class="lead">{t(C.scLead)}</p>
+        <a class="link" href={href('/guide/', lang)} style="justify-self:start">
+          {t(C.guideLink)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+
+      {
+        groups
+          .filter((g) => g.id !== 'agent')
+          .map((g) => (
+            <div class="group">
+              <div class="group-head">
+                <h3 class="group-title">{t(g.title)}</h3>
+                <p class="body">{t(g.body)}</p>
+              </div>
+              {g.id === 'teams' ? (
+                byGroup(g.id).map((s) => <ScenarioCard scenario={s} lang={lang} wide />)
+              ) : (
+                <div class="grid grid--2">
+                  {byGroup(g.id).map((s) => (
+                    <ScenarioCard scenario={s} lang={lang} />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))
+      }
+    </div>
+  </section>
+
+  {
+    groups
+      .filter((g) => g.id === 'agent')
+      .map((g) => (
+        <section class="band theme-dark agent-band">
+          <div class="wrap">
+            <div class="group-head group-head--big">
+              <h2 class="h1">{t(g.title)}</h2>
+              <p class="lead">{t(g.body)}</p>
+            </div>
+            <div class="grid grid--3">
+              {byGroup(g.id).map((s) => (
+                <ScenarioCard scenario={s} lang={lang} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ))
+  }
+
+  <section class="band" id="plaza">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h1">{t(C.plazaTitle)}</h2>
+        <p class="lead">{t(C.plazaLead)}</p>
+      </div>
+      <div class="plaza">
+        <div class="invite panel">
+          <span class="invite-icon"><Icon name="ticket" size={22} /></span>
+          <h3 class="h3">{t(C.inviteTitle)}</h3>
+          <p class="body">{t(C.inviteBody)}</p>
+          <div class="actions">
+            <a class="btn btn--primary" href={href('/plaza/#invite', lang)}>{t(C.inviteBtn)}</a>
+            <a class="btn btn--secondary" href={href('/plaza/#buy', lang)}>{t(C.buyBtn)}</a>
+          </div>
+          <span class="status" data-sale-status data-labels={JSON.stringify(saleLabelsT)} data-dots={JSON.stringify(saleDot)}>
+            <span class={`dot ${saleDot[invite.state]}`} data-sale-dot></span><span data-sale-label>{saleLabelsT[invite.state]}</span>
+          </span>
+        </div>
+        <div class="works">
+          {works.slice(0, 2).map((w) => <WorkCard work={w} lang={lang} />)}
+        </div>
+      </div>
+      <a class="link more" href={href('/plaza/', lang)}>
+        {t(C.plazaAll)}
+        <Icon name="arrow-right" size={16} />
+      </a>
+    </div>
+  </section>
+
+  <section class="band band--tight band--raised quick">
+    <div class="wrap">
+      <h2 class="h2">{t(C.quickTitle)}</h2>
+      <div class="grid grid--3 quick-grid">
+        {
+          C.quick.map((q) => (
+            <a class="qcard card" href={href(q.url, lang)}>
+              <Icon name={q.icon} size={20} />
+              <strong>{t(q.title)}</strong>
+              <span>{t(q.body)}</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <Walkthroughs lang={lang} scenarios={scenarios} slot="end" />
+</Base>
+
+<script>
+  import { wireSaleStatus } from '../scripts/invite-sale'
+  wireSaleStatus()
+</script>
+
+<style>
+  .hero {
+    background: var(--bg);
+    padding-top: clamp(56px, 7vw, 96px);
+    overflow: hidden;
+  }
+
+  .hero-text {
+    display: grid;
+    gap: 24px;
+    justify-items: start;
+  }
+
+  .nobr {
+    white-space: nowrap;
+  }
+
+  .hero-text .display {
+    max-width: 21ch;
+  }
+
+  .hero-text .lead {
+    max-width: 34rem;
+  }
+
+  .hero-text .actions {
+    margin-top: 8px;
+  }
+
+  .hero-vis {
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+
+  .hero-window {
+    height: clamp(340px, 42vw, 520px);
+    margin-bottom: -48px;
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 32px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .group + .group {
+    margin-top: 64px;
+  }
+
+  .group-head {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .group-head--big {
+    gap: 16px;
+    margin-bottom: 48px;
+    max-width: 44rem;
+  }
+
+  .group-title {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .agent-band {
+    padding-block: 112px;
+  }
+
+  .plaza {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 20px;
+  }
+
+  .invite {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 32px;
+  }
+
+  .invite .actions {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+
+  .invite .status {
+    margin-top: 4px;
+  }
+
+  .invite-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+
+  .works {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .more {
+    margin-top: 28px;
+  }
+
+  .quick .h2 {
+    margin-bottom: 28px;
+    font-size: clamp(24px, 2.4vw, 30px);
+  }
+
+  .qcard {
+    display: grid;
+    gap: 6px;
+    padding: 24px;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color 150ms var(--ease);
+  }
+
+  .qcard:hover {
+    border-color: var(--border-strong);
+  }
+
+  .qcard :global(svg) {
+    margin-bottom: 8px;
+    color: var(--text-2);
+  }
+
+  .qcard strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .qcard span {
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--text-2);
+  }
+
+  @media (max-width: 960px) {
+    .plaza {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .hero-window {
+      height: 420px;
+    }
+
+    .works {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .agent-band {
+      padding-block: 72px;
+    }
+
+    .invite {
+      padding: 24px;
+    }
+  }
+</style>

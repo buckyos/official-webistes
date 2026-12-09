@@ -1,0 +1,133 @@
+---
+// Buying an invite code from the monthly batch. The stock state (in stock, almost gone, sold out) is rendered from
+// data/invite.ts and then replaced by the live state from the site API; see scripts/invite-sale.ts.
+import { tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { invite, saleDot, saleLabels, usdPrice, type SaleState } from '../data/invite'
+import Icon from './Icon.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const price = usdPrice(invite.priceUsd)
+const credits = usdPrice(invite.creditsUsd)
+const C = {
+  title: { en: 'Buy a code', zh: '购买邀请码' },
+  includes: { en: `An account with ${credits} of AI credits`, zh: `账号附带 ${credits} 的 AI 额度` },
+  body: {
+    en: `A code costs us ${credits} in AI credits, so we cannot sell them freely. A limited number go on sale each month for ${price}.`,
+    zh: `每个邀请码的 AI 额度要花掉我们 ${credits}，所以不能放开卖。每月放出有限的一批，${price} 一个。`,
+  },
+  email: { en: 'Email', zh: '邮箱' },
+  emailHint: { en: 'Your code is sent here once you have paid.', zh: '付款后，邀请码会发到这个邮箱。' },
+  buy: { en: `Buy for ${price}`, zh: `${price} 购买` },
+  soldOut: {
+    en: 'This month’s codes are gone. Join the waiting list, or ask a friend who uses BuckyOS.',
+    zh: '本月的邀请码已经卖完。可以加入等候名单，或者向正在使用 BuckyOS 的朋友要一个。',
+  },
+  nextBatch: { en: ' Next batch: ', zh: '下一批：' },
+  paid: {
+    en: 'Payment received. Your code is on its way to your email.',
+    zh: '已收到付款，邀请码正在发往你的邮箱。',
+  },
+  cancelled: { en: 'Payment cancelled. You were not charged.', zh: '已取消付款，没有扣款。' },
+  refused: {
+    en: 'Could not start the payment. Check your email address and try again.',
+    zh: '无法开始付款，请检查邮箱地址后再试。',
+  },
+  unknown: {
+    en: 'Could not reach the checkout. You were not charged; try again in a moment.',
+    zh: '连不上付款页面，没有产生扣款，请稍后再试。',
+  },
+}
+const labels = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((k) => [k, t(saleLabels[k])]))
+---
+
+<div class="sale" data-sale data-state={invite.state} data-labels={JSON.stringify(labels)} data-dots={JSON.stringify(saleDot)}>
+  <div class="sale-head">
+    <h3 class="h3">{t(C.title)}</h3>
+    <span class="status"><span class={`dot ${saleDot[invite.state]}`} data-sale-dot></span><span data-sale-label>{labels[invite.state]}</span></span>
+  </div>
+  <p class="sale-price"><strong class="mono">{price}</strong><span class="muted">{t(C.includes)}</span></p>
+  <p class="body">{t(C.body)}</p>
+
+  <p class="form-note form-note--ok" data-purchase="done" hidden>
+    <Icon name="circle-check" size={18} />
+    <span>{t(C.paid)}</span>
+  </p>
+  <p class="form-note" data-purchase="cancelled" hidden>
+    <Icon name="circle-x" size={18} />
+    <span>{t(C.cancelled)}</span>
+  </p>
+
+  <form class="form sale-form" data-buy-form novalidate={false}>
+    <div class="field">
+      <label for="buy-email">{t(C.email)}</label>
+      <input class="input" id="buy-email" name="email" type="email" autocomplete="email" required aria-describedby="buy-email-hint" />
+      <span class="hint" id="buy-email-hint">{t(C.emailHint)}</span>
+    </div>
+    <div class="form-note form-note--error" data-buy-note data-refused={t(C.refused)} data-unknown={t(C.unknown)} role="alert" hidden>
+      <Icon name="circle-exclamation-point" size={18} />
+      <span data-text></span>
+    </div>
+    <div>
+      <button class="btn btn--primary btn--lg" type="submit" disabled data-buy data-sending={t(ui.common.sending)}>{t(C.buy)}</button>
+    </div>
+  </form>
+
+  <p class="form-note sold-note" data-sold-note hidden>
+    <Icon name="clock" size={18} />
+    <span>
+      {t(C.soldOut)}
+      <span data-next-batch hidden>{t(C.nextBatch)}<strong data-next-date></strong></span>
+    </span>
+  </p>
+</div>
+
+<script>
+  import { wireInviteSale } from '../scripts/invite-sale'
+  wireInviteSale()
+</script>
+
+<style>
+  .sale {
+    display: grid;
+    gap: 16px;
+  }
+
+  .sale p {
+    margin: 0;
+  }
+
+  .sale-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .sale-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+
+  .sale-price strong {
+    font-size: 36px;
+    line-height: 40px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sale-form {
+    margin-top: 4px;
+  }
+
+  .sale[data-state='sold-out'] .sale-form {
+    display: none;
+  }
+</style>

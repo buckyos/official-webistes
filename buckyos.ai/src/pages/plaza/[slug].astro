@@ -1,0 +1,12 @@
+---
+import { works } from '../../data/works'
+import Work from '../../views/Work.astro'
+
+export function getStaticPaths() {
+  return works.map((work) => ({ params: { slug: work.slug }, props: { work } }))
+}
+
+const { work } = Astro.props
+---
+
+<Work lang="en" work={work} />

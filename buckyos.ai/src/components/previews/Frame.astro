@@ -1,0 +1,234 @@
+---
+// Window chrome around a product view: a browser with its address bar, Agent Browser (the same plus the Agent
+// control and a status strip), or a plain app window. The device chip with a status dot says which computer the
+// page comes from.
+import { tr, type Copy, type Lang } from '../../i18n'
+import Icon from '../Icon.astro'
+
+interface Props {
+  lang: Lang
+  chrome: 'browser' | 'agent' | 'window'
+  url?: string
+  title?: Copy
+  device?: Copy
+  agent?: Copy
+  compact?: boolean
+}
+const { lang, chrome, url, title, device, agent, compact = false } = Astro.props
+const [hostPart, ...rest] = (url ?? '').split('/')
+const pathPart = rest.length ? `/${rest.join('/')}` : ''
+const handLabel = { en: 'Hand to Agent', zh: '交给 Agent' }
+---
+
+<div class:list={['frame', `frame--${chrome}`, { 'frame--compact': compact }]}>
+  {
+    chrome === 'window' ? (
+      <div class="bar bar--window">
+        <span class="lights" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span class="wtitle">{title ? tr(title, lang) : ''}</span>
+      </div>
+    ) : (
+      <div class="bar">
+        {!compact && (
+          <span class="lights" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
+        <span class="address">
+          <Icon name="lock" size={12} />
+          <span class="host">{hostPart}</span>
+          <span class="path">{pathPart}</span>
+        </span>
+        {device && !compact && (
+          <span class="device">
+            <span class="dot dot--on" />
+            {tr(device, lang)}
+          </span>
+        )}
+        {chrome === 'agent' && (
+          <span class="hand">
+            <Icon name="bot" size={14} />
+            {!compact && tr(handLabel, lang)}
+          </span>
+        )}
+      </div>
+    )
+  }
+  <div class="content">
+    <slot />
+  </div>
+  {
+    chrome === 'agent' && agent && (
+      <div class="agent-strip">
+        <span class="dot dot--accent" />
+        <span class="agent-name">Agent</span>
+        <span class="agent-text">{tr(agent, lang)}</span>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .frame {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #fdfdfc;
+    color: #1b1b1a;
+    font-size: 13px;
+    line-height: 18px;
+    overflow: hidden;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    height: 44px;
+    padding: 0 12px;
+    background: #f1f1f0;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .frame--compact .bar {
+    height: 40px;
+    padding: 0 8px;
+    gap: 8px;
+  }
+
+  .lights {
+    display: inline-flex;
+    gap: 6px;
+    flex: none;
+  }
+
+  .lights i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #d6d6d3;
+  }
+
+  .address {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    color: #6b6b69;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .address :global(svg) {
+    flex: none;
+  }
+
+  .host {
+    color: #1b1b1a;
+  }
+
+  .path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .device {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    color: #4f4f4d;
+    font-size: 12px;
+  }
+
+  .hand {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .frame--compact .hand {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .bar--window {
+    height: 36px;
+    justify-content: flex-start;
+  }
+
+  .wtitle {
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .content {
+    container-type: inline-size;
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .agent-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    min-height: 40px;
+    padding: 8px 14px;
+    background: #f5f5f4;
+    border-top: 1px solid rgba(27, 27, 26, 0.08);
+    font-size: 12px;
+  }
+
+  .agent-name {
+    font-weight: 600;
+  }
+
+  .agent-text {
+    color: #4f4f4d;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+  }
+
+  .dot--on {
+    background: oklch(0.66 0.14 158);
+  }
+
+  .dot--accent {
+    background: oklch(0.553 0.171 265);
+  }
+</style>

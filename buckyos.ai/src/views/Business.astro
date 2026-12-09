@@ -1,0 +1,672 @@
+---
+// Business (PRD "企业页"): why a business would use BuckyOS, then three doors: set it up yourself, get support from
+// the North American partner, or talk to the team about a large deployment.
+import { href, tr, type Lang } from '../i18n'
+import { scenarioBySlug } from '../data/scenarios'
+import { computeBills, defaultInput, usd } from '../data/costs'
+import { supportPartner } from '../data/site'
+import { downloads } from '../data/downloads'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import PageTop from '../components/PageTop.astro'
+import RequestForm from '../components/RequestForm.astro'
+import Screen from '../components/previews/Screen.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const office = scenarioBySlug('small-business')!
+const bills = computeBills(defaultInput)
+
+const C = {
+  title: { en: 'Run your office on a computer you own', zh: '在自己的电脑上运行你的办公室' },
+  lead: {
+    en: 'Team chat, a shared drive and documents you write together, from one office PC. Your files stay in the office, and you stop paying a seat fee for each tool.',
+    zh: '团队聊天、共享云盘和合写文档，一台办公电脑就能起步。文件留在办公室里，也不用再为每个工具按人头付席位费。',
+  },
+  region: { en: 'Business services are available in North America', zh: '企业服务目前覆盖北美' },
+  getsTitle: { en: 'What a small team gets out of the box', zh: '小团队开箱即用的三件事' },
+  gets: [
+    {
+      title: { en: 'Team chat', zh: '团队聊天' },
+      body: { en: 'Message Hub for one-to-one and group conversations, on phones and computers.', zh: '用 Message Hub 单聊、群聊，手机和电脑都能用。' },
+    },
+    {
+      title: { en: 'A shared drive', zh: '共享云盘' },
+      body: { en: 'One team drive on the office PC, with folders for each client or project.', zh: '办公电脑上的团队云盘，按客户或项目分文件夹。' },
+    },
+    {
+      title: { en: 'Documents you write together', zh: '一起写的文档' },
+      body: { en: 'Edit the same document at the same time in AI Workspace. It is saved on the office PC.', zh: '在 AI Workspace 里同时编辑一份文档，保存在办公电脑上。' },
+    },
+  ],
+  billTitle: { en: 'The two bills for a six-person firm', zh: '一家六人事务所的两份账单' },
+  billToday: { en: 'Seat fees today', zh: '现在的席位费' },
+  billBuckyos: { en: 'With BuckyOS', zh: '用 BuckyOS' },
+  perMonth: { en: 'a month', zh: '每月' },
+  billLink: { en: 'Change the numbers to match your team', zh: '换成你团队的数字再算一遍' },
+  doorsTitle: { en: 'Where are you starting from?', zh: '你现在处在哪一步？' },
+  doors: [
+    {
+      id: 'self-serve',
+      icon: 'wrench',
+      title: { en: 'We want to set it up ourselves', zh: '我们想自己装、自己用' },
+      body: { en: 'Install the standard edition on one PC and follow the guides.', zh: '在一台电脑上装好标准版，跟着教程配置。' },
+    },
+    {
+      id: 'support',
+      icon: 'life-buoy',
+      title: { en: 'We use it and want someone to help', zh: '已经在用，希望有人支持' },
+      body: { en: 'Fog Works handles setup and keeps it running.', zh: '由 Fog Works 帮你配置，并长期维护。' },
+    },
+    {
+      id: 'large',
+      icon: 'server',
+      title: { en: 'We are a large organization', zh: '我们是大型企业' },
+      body: { en: 'Clusters, industry apps and AI-native apps of your own.', zh: '集群部署、行业应用和你自己的 AI 原生应用。' },
+    },
+  ],
+  selfTitle: { en: 'Set it up yourself', zh: '自己动手配置' },
+  selfLead: {
+    en: 'The standard edition runs on one Windows PC or Mac in the office. These guides cover what most small teams need first.',
+    zh: '标准版装在办公室的一台 Windows 电脑或 Mac 上就能用。下面这些教程覆盖了小团队最先需要的事。',
+  },
+  download: { en: 'Download the standard edition', zh: '下载标准版' },
+  supportTitle: { en: 'Get help from Fog Works', zh: '找 Fog Works 支持' },
+  supportLead: {
+    en: 'In the United States, BuckyOS services are provided by Fog Works, Inc. Call them when you have questions, or when you want BuckyOS to run securely and reliably for years: which computer to use, how to bring the team over, and keeping it running afterwards.',
+    zh: '在美国，BuckyOS 的服务由 Fog Works, Inc. 提供。有问题想问，或者希望 BuckyOS 长期安全、稳定地运行，都可以找他们：选用哪台电脑、怎样把团队迁过来、之后如何维持运行。',
+  },
+  partnerServes: { en: 'Serves businesses in', zh: '服务地区' },
+  partnerDoes: [
+    { en: 'Advice on hardware and setup for your office', zh: '根据办公室情况推荐硬件和方案' },
+    { en: 'Installation and moving your team’s files and accounts', zh: '安装部署，迁移团队的文件和账号' },
+    { en: 'Ongoing support, updates and backups', zh: '长期支持、更新和备份' },
+  ],
+  call: { en: 'Call', zh: '电话' },
+  email: { en: 'Email', zh: '邮件' },
+  visit: { en: 'Visit', zh: '访问' },
+  largeTitle: { en: 'Large deployments and industry apps', zh: '大型部署与行业应用' },
+  largeLead: {
+    en: 'BuckyOS is built to grow past one computer, by clustering nodes and adding capacity. A single device at home or in a small office never needs that; a large organization deploys at least a rack.',
+    zh: 'BuckyOS 天生可以扩展到不止一台电脑：多节点集群、分布式扩容。家里或小办公室的单台设备用不到这些，大型企业至少要部署一个机架。',
+  },
+  largeStatus: {
+    en: 'The enterprise edition is being built with partners. We take deployment and customization inquiries now.',
+    zh: '企业版正在和合作伙伴一起推进，目前接受部署和定制咨询。',
+  },
+  large: [
+    {
+      title: { en: 'Rack-scale clusters', zh: '机架级集群' },
+      body: { en: 'Many nodes working as one BuckyOS, and adding capacity as you grow.', zh: '多个节点组成一个 BuckyOS，随业务增长分布式扩容。' },
+    },
+    {
+      title: { en: 'Industry apps', zh: '行业定制应用' },
+      body: { en: 'Apps made for how your industry works, running on your own servers.', zh: '按行业工作方式定制的应用，运行在你自己的服务器上。' },
+    },
+    {
+      title: { en: 'Your own AI-native apps', zh: '你自己的 AI 原生应用' },
+      body: { en: 'We guide your developers in building AI-native business apps on BuckyOS.', zh: '指导你的开发团队在 BuckyOS 上开发 AI 原生的企业应用。' },
+    },
+  ],
+  formTitle: { en: 'Talk to the team', zh: '联系团队' },
+  formLead: {
+    en: 'Tell us the size and what you want to run. We reply by email, and you can follow the conversation on your request’s page.',
+    zh: '告诉我们规模和想运行什么。我们会通过邮件回复，你也可以在这条请求的页面上查看往来记录。',
+  },
+  fName: { en: 'Your name', zh: '你的名字' },
+  fCompany: { en: 'Company', zh: '公司' },
+  fEmail: { en: 'Work email', zh: '工作邮箱' },
+  fAbout: { en: 'What is it about?', zh: '咨询内容' },
+  fSize: { en: 'Number of people', zh: '人数' },
+  fRegion: { en: 'Where are you?', zh: '所在地区' },
+  fMessage: { en: 'What do you want to run?', zh: '你想运行什么？' },
+  fMessageHint: {
+    en: 'For example: 300 people in two offices, a shared drive and an internal knowledge base.',
+    zh: '例如：两个办公室共 300 人，需要共享云盘和内部知识库。',
+  },
+  submit: { en: 'Send to the team', zh: '发送给团队' },
+  doneTitle: { en: 'Sent to the team', zh: '已发送给团队' },
+  doneBody: { en: 'We will reply by email to', zh: '我们会通过邮件回复到' },
+}
+const about = [
+  { v: 'large-deployment', l: { en: 'A large deployment', zh: '大型部署' } },
+  { v: 'industry-app', l: { en: 'An industry app', zh: '行业应用' } },
+  { v: 'ai-native-apps', l: { en: 'Building our own apps on BuckyOS', zh: '在 BuckyOS 上开发自己的应用' } },
+  { v: 'hardware', l: { en: 'Shipping BuckyOS on our hardware', zh: '在我们的硬件上预装 BuckyOS' } },
+  { v: 'other', l: { en: 'Something else', zh: '其他' } },
+]
+const sizes = ['1–50', '51–200', '201–1,000', '1,000+']
+const regions = [
+  { v: 'us', l: { en: 'United States', zh: '美国' } },
+  { v: 'ca', l: { en: 'Canada', zh: '加拿大' } },
+  { v: 'mx', l: { en: 'Mexico', zh: '墨西哥' } },
+  { v: 'other', l: { en: 'Somewhere else', zh: '其他地区' } },
+]
+// Self-serve guides. Each opens the closest page the site has today; replace the href with the written tutorial
+// once it is published (PRD "发布前待确认": 企业自助教程).
+const guides = [
+  {
+    icon: 'download',
+    title: { en: 'Install the standard edition on an office PC', zh: '在办公电脑上安装标准版' },
+    href: href('/install/windows/', lang),
+  },
+  {
+    icon: 'message-circle',
+    title: { en: 'Bring your team into Message Hub', zh: '把团队拉进 Message Hub' },
+    href: href('/scenarios/small-business/', lang),
+  },
+  {
+    icon: 'folder',
+    title: { en: 'Set up a team drive with client folders', zh: '建一个按客户分文件夹的团队云盘' },
+    href: href('/scenarios/small-business/', lang),
+  },
+  {
+    icon: 'file-text',
+    title: { en: 'Write documents together in AI Workspace', zh: '在 AI Workspace 里合写文档' },
+    href: href('/scenarios/ai-workspace/', lang),
+  },
+  {
+    icon: 'globe',
+    title: { en: 'Open the office PC from outside the office', zh: '在办公室外访问办公电脑' },
+    href: href('/scenarios/personal-server/', lang),
+  },
+]
+const contactWays = [
+  supportPartner.phone && { icon: 'phone', label: t(C.call), value: supportPartner.phone, url: `tel:${supportPartner.phone.replace(/[^+\d]/g, '')}` },
+  supportPartner.email && { icon: 'mail', label: t(C.email), value: supportPartner.email, url: `mailto:${supportPartner.email}` },
+  supportPartner.url && { icon: 'globe', label: t(C.visit), value: supportPartner.url.replace(/^https?:\/\//, ''), url: supportPartner.url },
+].filter(Boolean) as { icon: string; label: string; value: string; url: string }[]
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.lead)}>
+  <PageTop title={t(C.title)} lead={t(C.lead)}>
+    <span class="status"><span class="dot dot--on"></span>{t(C.region)}</span>
+  </PageTop>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h2">{t(C.getsTitle)}</h2>
+      </div>
+      <div class="grid grid--3 gets">
+        {
+          C.gets.map((g, i) => (
+            <article class="get">
+              <figure class="get-shot">
+                <Screen lang={lang} screen={office.steps[i].screen} />
+              </figure>
+              <h3 class="h3">{t(g.title)}</h3>
+              <p class="body">{t(g.body)}</p>
+            </article>
+          ))
+        }
+      </div>
+
+      <a class="cost panel" href={href('/scenarios/small-business/#bills', lang)}>
+        <span class="cost-title">{t(C.billTitle)}</span>
+        <span class="cost-fig">
+          <span class="muted small">{t(C.billToday)}</span>
+          <strong class="mono">{usd(bills.todayMonthly)}</strong>
+          <span class="muted small">{t(C.perMonth)}</span>
+        </span>
+        <span class="cost-fig">
+          <span class="muted small">{t(C.billBuckyos)}</span>
+          <strong class="mono accent">{usd(bills.buckyosMonthly)}</strong>
+          <span class="muted small">{t(C.perMonth)}</span>
+        </span>
+        <span class="link cost-link">
+          {t(C.billLink)}
+          <Icon name="arrow-right" size={16} />
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <section class="band band--raised">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h2">{t(C.doorsTitle)}</h2>
+      </div>
+      <div class="grid grid--3">
+        {
+          C.doors.map((d) => (
+            <a class="door card" href={`#${d.id}`}>
+              <Icon name={d.icon} size={20} />
+              <strong>{t(d.title)}</strong>
+              <span class="body small">{t(d.body)}</span>
+              <Icon name="arrow-down" size={16} class="door-arrow" />
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="self-serve">
+    <div class="wrap split">
+      <div class="split-txt">
+        <h2 class="h2">{t(C.selfTitle)}</h2>
+        <p class="body">{t(C.selfLead)}</p>
+        <div class="actions">
+          <a class="btn btn--primary" href={href('/download/', lang)}>
+            <Icon name="download" size={18} />
+            {t(C.download)}
+          </a>
+        </div>
+        <p class="muted small">{t(downloads.windows.requirements)} · {t(downloads.mac.requirements)}</p>
+      </div>
+      <ul class="guides">
+        {
+          guides.map((g) => (
+            <li>
+              <a href={g.href}>
+                <Icon name={g.icon} size={18} />
+                <span>{t(g.title)}</span>
+                <Icon name="arrow-right" size={16} class="guide-arrow" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="band theme-dark" id="support">
+    <div class="wrap split">
+      <div class="split-txt">
+        <h2 class="h2">{t(C.supportTitle)}</h2>
+        <p class="body">{t(C.supportLead)}</p>
+        <ul class="ticks">
+          {
+            C.partnerDoes.map((p) => (
+              <li>
+                <Icon name="check" size={18} />
+                {t(p)}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="partner panel">
+        <span class="partner-name">{supportPartner.name}</span>
+        <span class="status">
+          <span class="dot dot--on"></span>
+          {t(C.partnerServes)}: {t(supportPartner.region)}
+        </span>
+        <ul class="ways">
+          {
+            contactWays.map((w) => (
+              <li>
+                <a href={w.url}>
+                  <Icon name={w.icon} size={18} />
+                  <span class="muted">{w.label}</span>
+                  <span class="way-v">{w.value}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="large">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h2">{t(C.largeTitle)}</h2>
+        <p class="lead">{t(C.largeLead)}</p>
+        <span class="status"><span class="dot dot--warn"></span>{t(C.largeStatus)}</span>
+      </div>
+      <div class="grid grid--3 large">
+        {
+          C.large.map((l) => (
+            <div class="lg">
+              <h3 class="h3">{t(l.title)}</h3>
+              <p class="body">{t(l.body)}</p>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="contact panel" id="contact">
+        <div class="contact-head">
+          <h2 class="h3">{t(C.formTitle)}</h2>
+          <p class="body">{t(C.formLead)}</p>
+        </div>
+        <RequestForm lang={lang} type="enterprise" id="enterprise-form" submit={C.submit} doneTitle={C.doneTitle} doneBody={C.doneBody} echoEmail>
+          <div class="row2">
+            <div class="field">
+              <label for="ent-name">{t(C.fName)}</label>
+              <input class="input" id="ent-name" name="name" autocomplete="name" required />
+            </div>
+            <div class="field">
+              <label for="ent-company">{t(C.fCompany)}</label>
+              <input class="input" id="ent-company" name="company" autocomplete="organization" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="ent-email">{t(C.fEmail)}</label>
+            <input class="input" id="ent-email" name="email" type="email" autocomplete="email" required />
+          </div>
+          <div class="row3">
+            <div class="field">
+              <label for="ent-about">{t(C.fAbout)}</label>
+              <select class="select" id="ent-about" name="about">
+                {about.map((a) => <option value={a.v}>{t(a.l)}</option>)}
+              </select>
+            </div>
+            <div class="field">
+              <label for="ent-size">{t(C.fSize)}</label>
+              <select class="select" id="ent-size" name="size">
+                {sizes.map((s) => <option value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div class="field">
+              <label for="ent-region">{t(C.fRegion)}</label>
+              <select class="select" id="ent-region" name="region">
+                {regions.map((r) => <option value={r.v}>{t(r.l)}</option>)}
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ent-message">{t(C.fMessage)}</label>
+            <textarea class="textarea" id="ent-message" name="message" required placeholder={t(C.fMessageHint)}></textarea>
+          </div>
+        </RequestForm>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // ?about=hardware (from the hardware page) preselects the topic of the inquiry.
+  const about = new URLSearchParams(location.search).get('about')
+  const sel = document.querySelector<HTMLSelectElement>('#ent-about')
+  if (about && sel && [...sel.options].some((o) => o.value === about)) sel.value = about
+</script>
+
+<style>
+  .gets {
+    row-gap: 40px;
+  }
+
+  .get {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+
+  .get p {
+    margin: 0;
+  }
+
+  .get-shot {
+    margin: 0 0 8px;
+    aspect-ratio: 16 / 11;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+  }
+
+  .cost {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 40px;
+    margin-top: 56px;
+    padding: 28px 32px;
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 150ms var(--ease);
+  }
+
+  .cost:hover {
+    border-color: var(--border-strong);
+  }
+
+  .cost-title {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+  }
+
+  .cost-fig {
+    display: grid;
+    gap: 2px;
+  }
+
+  .cost-fig strong {
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cost-fig .accent {
+    color: var(--accent-ink);
+  }
+
+  .cost-link {
+    justify-self: end;
+  }
+
+  .door {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 24px;
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 150ms var(--ease);
+  }
+
+  .door:hover {
+    border-color: var(--border-strong);
+  }
+
+  .door strong {
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  .door :global(.door-arrow) {
+    margin-top: 6px;
+    color: var(--muted);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  .split-txt {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+  }
+
+  .split-txt p {
+    margin: 0;
+  }
+
+  .guides {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .guides a {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) 16px;
+    gap: 14px;
+    align-items: center;
+    padding: 18px 4px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .guides a :global(svg) {
+    color: var(--text-2);
+  }
+
+  .guides a:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  .ticks {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .ticks li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .ticks :global(svg) {
+    margin-top: 3px;
+    color: var(--success);
+    flex: none;
+  }
+
+  .partner {
+    display: grid;
+    gap: 14px;
+    padding: 32px;
+  }
+
+  .partner-name {
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 600;
+  }
+
+  .ways {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .ways a {
+    display: grid;
+    grid-template-columns: 18px 4.5rem minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .ways a:hover .way-v {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .way-v {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .large {
+    margin-top: 8px;
+  }
+
+  .lg {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .lg p {
+    margin: 0;
+  }
+
+  .contact {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 48px;
+    margin-top: 72px;
+    padding: 40px;
+    scroll-margin-top: calc(var(--header-h) + 24px);
+  }
+
+  .contact-head {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+
+  .contact-head p {
+    margin: 0;
+  }
+
+  .row2,
+  .row3 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .row3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 980px) {
+    .cost {
+      grid-template-columns: repeat(2, minmax(0, auto));
+      justify-content: start;
+      gap: 16px 40px;
+    }
+
+    .cost-title,
+    .cost-link {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    .split,
+    .contact {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .contact {
+      padding: 24px 20px;
+    }
+
+    .partner {
+      padding: 24px;
+    }
+
+    .row2,
+    .row3 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

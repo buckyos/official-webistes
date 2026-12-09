@@ -1,0 +1,224 @@
+---
+// A slide's picture with numbered callouts. The picture is laid out at its own fixed size and scaled to fit the
+// panel (src/scripts/guide.ts), so a callout that names an element of the scene (`data-t`) lands on it at any width.
+// On a narrow screen a picture with `crop` shows only that part, larger. Callout labels are dropped when the panel
+// is too small to hold them; the numbered list beside the picture says the same thing.
+import { tr, type Lang } from '../../i18n'
+import type { Mark, Visual } from '../../data/guide/types'
+import Screen from '../previews/Screen.astro'
+import Scene from './Scene.astro'
+
+interface Props {
+  lang: Lang
+  visual: Visual
+  marks?: Mark[]
+  /** Text for screen readers: what the picture shows. */
+  label: string
+}
+const { lang, visual: v, marks = [], label } = Astro.props
+const w = v.w ?? 1040
+const h = v.h ?? 650
+---
+
+<figure
+  class="gv"
+  data-gv
+  data-w={w}
+  data-h={h}
+  data-crop={v.crop?.join(',')}
+  style={`--cw:${w};--ch:${h};${v.crop ? `--crw:${v.crop[2]};--crh:${v.crop[3]};` : ''}`}
+  role="img"
+  aria-label={label}
+>
+  <div class="gv-canvas" data-gv-canvas style={`width:${w}px;height:${h}px`} aria-hidden="true">
+    {'scene' in v && <Scene lang={lang} id={v.scene} />}
+    {'screen' in v && <div class="gv-screen"><Screen lang={lang} screen={v.screen} /></div>}
+    {'image' in v && <img src={v.image} alt="" width={w} height={h} loading="lazy" />}
+  </div>
+  {
+    marks.length > 0 && (
+      <div class="gv-marks" aria-hidden="true">
+        {marks.map((m, i) => (
+          <>
+            <span class="gv-hl" data-gv-hl={i} />
+            <span class="gv-pin" data-gv-pin={i} data-t={m.t} data-box={m.box?.join(',')} data-side={m.side ?? 'right'}>
+              <b>{i + 1}</b>
+              <span class="gv-tip">{tr(m.label, lang)}</span>
+            </span>
+          </>
+        ))}
+      </div>
+    )
+  }
+</figure>
+
+<style>
+  .gv {
+    container-type: inline-size;
+    position: relative;
+    margin: 0;
+    width: 100%;
+    aspect-ratio: var(--cw) / var(--ch);
+    border-radius: 18px;
+    overflow: hidden;
+    background: #e6e6e3;
+    border: 1px solid var(--border);
+    color: #1b1b1a;
+  }
+
+  @media (max-width: 720px) {
+    .gv[data-crop] {
+      aspect-ratio: var(--crw) / var(--crh);
+    }
+  }
+
+  .gv-canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    opacity: 0;
+    transition: opacity 160ms var(--ease);
+  }
+
+  :global(.gv--ready) .gv-canvas {
+    opacity: 1;
+  }
+
+  .gv-screen {
+    position: absolute;
+    inset: 0;
+  }
+
+  .gv-canvas > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gv-marks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+
+  :global(.gv--ready) .gv-marks {
+    display: block;
+  }
+
+  .gv-hl {
+    position: absolute;
+    border-radius: 10px;
+    box-shadow:
+      0 0 0 2px oklch(0.553 0.171 265),
+      0 0 0 6px color-mix(in srgb, oklch(0.553 0.171 265) 18%, transparent);
+    transition: box-shadow 150ms var(--ease);
+  }
+
+  .gv-pin {
+    position: absolute;
+    pointer-events: auto;
+    cursor: default;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transform: translate(0, -50%);
+  }
+
+  .gv-pin[data-side='left'] {
+    flex-direction: row-reverse;
+    transform: translate(-100%, -50%);
+  }
+
+  .gv-pin[data-side='top'] {
+    flex-direction: column-reverse;
+    transform: translate(-50%, -100%);
+  }
+
+  .gv-pin[data-side='bottom'] {
+    flex-direction: column;
+    transform: translate(-50%, 0);
+  }
+
+  /* No room for the label: the number sits on the area's corner, the label shows while it is pointed at. */
+  .gv-pin[data-side='corner'] {
+    transform: translate(-50%, -50%);
+  }
+
+  .gv-pin[data-side='corner'] .gv-tip {
+    position: absolute;
+    left: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 120ms var(--ease);
+  }
+
+  :global(.gv-pin.is-hot)[data-side='corner'] .gv-tip {
+    visibility: visible;
+    opacity: 1;
+    z-index: 3;
+  }
+
+  :global(.gv-pin.is-hot) {
+    z-index: 2;
+  }
+
+  .gv-pin b {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
+    font-weight: 600;
+    box-shadow:
+      0 0 0 2px #fff,
+      0 4px 12px rgba(30, 40, 90, 0.3);
+  }
+
+  .gv-tip {
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  }
+
+  /* The list item under the pointer lights up its callout. */
+  :global(.gv-pin.is-hot) b {
+    transform: scale(1.15);
+  }
+
+  :global(.gv-hl.is-hot) {
+    box-shadow:
+      0 0 0 3px oklch(0.553 0.171 265),
+      0 0 0 9px color-mix(in srgb, oklch(0.553 0.171 265) 26%, transparent);
+  }
+
+  @container (max-width: 560px) {
+    .gv-tip {
+      display: none;
+    }
+
+    .gv-pin b {
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
+    }
+
+    .gv-hl {
+      border-radius: 8px;
+    }
+  }
+</style>

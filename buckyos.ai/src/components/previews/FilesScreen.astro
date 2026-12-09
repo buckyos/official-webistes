@@ -1,0 +1,447 @@
+---
+// The BuckyOS Files app in a browser, after the Desktop's Files window: places on the left, a breadcrumb, the list,
+// and the selected file in a preview pane. Narrow containers drop the sidebar and then stack the preview on top.
+import { tr, type Copy, type Lang } from '../../i18n'
+import type { FileItem } from '../../data/screens'
+import Icon from '../Icon.astro'
+import FileIcon from './FileIcon.astro'
+import Frame from './Frame.astro'
+import Photo from './Photo.astro'
+
+interface Props {
+  lang: Lang
+  host: string
+  device: Copy
+  crumbs: Copy[]
+  items: FileItem[]
+  selected?: number
+  preview?: boolean
+  places?: 'personal' | 'team'
+  compact?: boolean
+}
+const { lang, host, device, crumbs, items, selected, preview = false, places = 'personal', compact = false } = Astro.props
+
+const L = {
+  files: { en: 'Files', zh: '文件' },
+  myFiles: { en: 'My files', zh: '我的文件' },
+  recent: { en: 'Recent', zh: '最近' },
+  published: { en: 'Published', zh: '已发布' },
+  folders: { en: 'Folders', zh: '文件夹' },
+  home: { en: 'Home', zh: '主目录' },
+  public: { en: 'Public', zh: '公开' },
+  shared: { en: 'Shared', zh: '共享' },
+  team: { en: 'Team drive', zh: '团队云盘' },
+  clients: { en: 'Clients', zh: '客户' },
+  admin: { en: 'Admin', zh: '行政' },
+  sharedWithMe: { en: 'Shared with me', zh: '与我共享' },
+  name: { en: 'Name', zh: '名称' },
+  size: { en: 'Size', zh: '大小' },
+  modified: { en: 'Modified', zh: '修改时间' },
+  count: { en: '{n} items', zh: '{n} 项' },
+}
+
+const sel = selected !== undefined ? items[selected] : undefined
+const showPreview = preview && sel
+const sideTop =
+  places === 'team'
+    ? [
+        { icon: 'house', label: L.myFiles },
+        { icon: 'clock', label: L.recent },
+        { icon: 'users', label: L.sharedWithMe },
+      ]
+    : [
+        { icon: 'house', label: L.myFiles },
+        { icon: 'clock', label: L.recent },
+        { icon: 'globe', label: L.published },
+      ]
+const sideFolders =
+  places === 'team'
+    ? [
+        { icon: 'folder', label: L.team, active: true },
+        { icon: 'folder', label: L.clients },
+        { icon: 'folder', label: L.admin },
+      ]
+    : [
+        { icon: 'folder-open', label: L.home, active: true },
+        { icon: 'globe', label: L.public },
+        { icon: 'share-2', label: L.shared },
+      ]
+const crumbText = crumbs.map((c) => tr(c, lang))
+---
+
+<Frame lang={lang} chrome="browser" url={`${host}/files`} device={device} compact={compact}>
+  <div class:list={['files', { 'with-preview': showPreview }]}>
+    <aside class="side">
+      <div class="app">
+        <span class="app-icon"><Icon name="folder-open" size={14} /></span>
+        {tr(L.files, lang)}
+      </div>
+      {
+        sideTop.map((s) => (
+          <div class="srow">
+            <Icon name={s.icon} size={15} />
+            {tr(s.label, lang)}
+          </div>
+        ))
+      }
+      <div class="slabel">{tr(L.folders, lang)}</div>
+      {
+        sideFolders.map((s) => (
+          <div class:list={['srow', { on: s.active }]}>
+            <Icon name={s.icon} size={15} />
+            {tr(s.label, lang)}
+          </div>
+        ))
+      }
+    </aside>
+    <section class="main">
+      <div class="crumbs">
+        <Icon name="chevron-left" size={15} />
+        {
+          crumbText.map((c, i) => (
+            <>
+              {i > 0 && <span class="sep">/</span>}
+              <span class:list={['crumb', { last: i === crumbText.length - 1 }]}>{c}</span>
+            </>
+          ))
+        }
+      </div>
+      <div class="list" role="presentation">
+        <div class="lhead">
+          <span>{tr(L.name, lang)}</span>
+          <span class="c-size">{tr(L.size, lang)}</span>
+          <span class="c-mod">{tr(L.modified, lang)}</span>
+        </div>
+        {
+          items.map((item, i) => (
+            <div class:list={['lrow', { on: i === selected }]}>
+              <span class="lname">
+                {item.kind === 'image' && item.photo ? (
+                  <span class="thumb">
+                    <Photo photo={item.photo} />
+                  </span>
+                ) : (
+                  <FileIcon kind={item.kind} size={16} />
+                )}
+                <span class="ltext">{tr(item.name, lang)}</span>
+              </span>
+              <span class="c-size">{item.meta ? tr(item.meta, lang) : '—'}</span>
+              <span class="c-mod">{item.modified ? tr(item.modified, lang) : ''}</span>
+            </div>
+          ))
+        }
+      </div>
+      <div class="foot">{tr(L.count, lang).replace('{n}', String(items.length))}</div>
+    </section>
+    {
+      showPreview && sel && (
+        <section class="preview">
+          <div class="pimg">
+            {sel.kind === 'image' && sel.photo ? (
+              <Photo photo={sel.photo} />
+            ) : (
+              <div class="pdoc">
+                <i />
+                <i />
+                <i />
+                <i class="short" />
+              </div>
+            )}
+          </div>
+          <div class="pmeta">
+            <strong>{tr(sel.name, lang)}</strong>
+            <span>
+              {sel.meta ? tr(sel.meta, lang) : ''}
+              {sel.modified ? ` · ${tr(sel.modified, lang)}` : ''}
+            </span>
+          </div>
+        </section>
+      )
+    }
+  </div>
+</Frame>
+
+<style>
+  .files {
+    display: grid;
+    grid-template-columns: 172px minmax(0, 1fr);
+    height: 100%;
+    background: #fdfdfc;
+  }
+
+  .files.with-preview {
+    grid-template-columns: 172px minmax(0, 1fr) minmax(0, 0.9fr);
+  }
+
+  .side {
+    padding: 12px 8px;
+    background: #f5f5f4;
+    border-right: 1px solid rgba(27, 27, 26, 0.08);
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 8px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .app-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: oklch(0.6 0.115 162);
+    color: #fff;
+  }
+
+  .srow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 8px;
+    color: #4f4f4d;
+    white-space: nowrap;
+  }
+
+  .srow :global(svg) {
+    color: #6b6b69;
+  }
+
+  .srow.on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 10%, #f5f5f4);
+    color: #1b1b1a;
+  }
+
+  .srow.on :global(svg) {
+    color: oklch(0.553 0.171 265);
+  }
+
+  .slabel {
+    padding: 16px 8px 6px;
+    font-size: 11px;
+    color: #6b6b69;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .crumbs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 16px;
+    color: #6b6b69;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .crumb.last {
+    color: #1b1b1a;
+    font-weight: 500;
+  }
+
+  .sep {
+    color: #b4b4b1;
+  }
+
+  .list {
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .lhead,
+  .lrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px 84px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .lhead {
+    height: 32px;
+    font-size: 11px;
+    color: #6b6b69;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .lrow {
+    height: 40px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.04);
+  }
+
+  .lrow.on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 9%, #fdfdfc);
+  }
+
+  .lname {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .ltext {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .thumb {
+    width: 24px;
+    height: 18px;
+    flex: none;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .c-size,
+  .c-mod {
+    color: #6b6b69;
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .foot {
+    flex: none;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    font-size: 11px;
+    color: #6b6b69;
+    border-top: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .preview {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    background: #f5f5f4;
+    border-left: 1px solid rgba(27, 27, 26, 0.08);
+    min-width: 0;
+  }
+
+  .pimg {
+    flex: 1;
+    min-height: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #e8e8e6;
+  }
+
+  .pdoc {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    height: 100%;
+    padding: 18% 16%;
+    background: #fff;
+  }
+
+  .pdoc i {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: #e3e3e0;
+  }
+
+  .pdoc i.short {
+    width: 60%;
+  }
+
+  .pmeta {
+    display: grid;
+    gap: 2px;
+  }
+
+  .pmeta strong {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pmeta span {
+    color: #6b6b69;
+    font-size: 12px;
+  }
+
+  /* Narrow: drop the sidebar; then show the preview above a short list, as the phone layout does. */
+  @container (max-width: 640px) {
+    .files,
+    .files.with-preview {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    }
+
+    .files:not(.with-preview) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .side {
+      display: none;
+    }
+
+    .lhead,
+    .lrow {
+      grid-template-columns: minmax(0, 1fr) 64px;
+    }
+
+    .c-mod {
+      display: none;
+    }
+  }
+
+  @container (max-width: 420px) {
+    .files.with-preview {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .files.with-preview .preview {
+      order: -1;
+      border-left: 0;
+      border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+      background: #fdfdfc;
+    }
+
+    .files.with-preview .pimg {
+      flex: none;
+      aspect-ratio: 4 / 3;
+    }
+
+    .files.with-preview .lhead,
+    .files.with-preview .foot {
+      display: none;
+    }
+
+    .lrow {
+      height: 44px;
+    }
+
+    .crumbs {
+      padding: 0 12px;
+    }
+
+    .lhead,
+    .lrow {
+      padding: 0 12px;
+    }
+  }
+</style>

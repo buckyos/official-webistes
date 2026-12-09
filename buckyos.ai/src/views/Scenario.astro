@@ -1,0 +1,792 @@
+---
+// A scenario's detail page (PRD "感兴趣就能跟着做"): what you end up with first, then one picture per step with one
+// line each, the finished picture at the end, and how to try it yourself.
+import { href, tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { scenarios, walkthroughSeconds, type Scenario } from '../data/scenarios'
+import Base from '../layouts/Base.astro'
+import BillCalculator from '../components/BillCalculator.astro'
+import Icon from '../components/Icon.astro'
+import ScenarioCard from '../components/ScenarioCard.astro'
+import Walkthroughs from '../components/Walkthroughs.astro'
+import Screen from '../components/previews/Screen.astro'
+
+interface Props {
+  lang: Lang
+  scenario: Scenario
+}
+const { lang, scenario: s } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const secs = walkthroughSeconds(s)
+const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+const others = scenarios.filter((o) => o.slug !== s.slug).slice(0, 3)
+const ex = new Set(s.extra ?? [])
+
+const C = {
+  crumb: { en: 'What you can do', zh: '能做什么' },
+  result: { en: 'What you end up with', zh: '最后你会得到' },
+  steps: { en: 'Step by step', zh: '一步一步来' },
+  done: { en: 'Done', zh: '完成' },
+  tryTitle: { en: 'Try it yourself', zh: '自己试试' },
+  notYet: { en: 'Not installed yet?', zh: '还没安装？' },
+  more: { en: 'More things to try', zh: '还可以试试' },
+  watch: { en: 'Watch', zh: '播放' },
+}
+
+const whyAgent = {
+  title: { en: 'Why your Personal Agent should live on this computer', zh: '为什么要把 Personal Agent 放在这台电脑上' },
+  body: [
+    {
+      en: 'The more your agent does for you, the more private material it handles: mail, documents, the accounts you sign in to. When it runs on a computer you own, the files it works with stay on that computer, under your control.',
+      zh: 'Agent 帮你做的事越多，经手的私密资料就越多：邮件、文档、你登录的各种账号。它运行在你自己的电脑上，它处理的文件就留在这台电脑上，由你掌管。',
+    },
+    {
+      en: 'An agent that knows you this well is risky to keep in the cloud. Private material can leak, and a provider that closes your account takes everything inside it with it. On a personal server, no one else can switch your Agent off or lock you out of your files.',
+      zh: '一个这么了解你的 Agent，放在云端是有风险的：隐私可能泄露，服务商一旦封停你的账号，里面的一切都跟着没了。放在个人服务器上，没有别人能关掉你的 Agent，或者把你锁在自己的文件之外。',
+    },
+    {
+      en: 'This does not rest on anyone’s promise. It follows from the design: the Agent runs on a computer you physically own.',
+      zh: '这不靠任何人的承诺，而是由架构决定的：Agent 运行在你实际拥有的那台电脑上。',
+    },
+  ],
+}
+
+const outside = {
+  title: { en: 'When outside services come in', zh: '什么时候会用到外部服务' },
+  lead: {
+    en: 'Opening your files needs nothing outside your computer and your browser. These are the cases where another service is involved, and what it is used for.',
+    zh: '打开自己的文件，只需要你的电脑和浏览器。下面几种情况会用到其他服务，以及它们被用来做什么。',
+  },
+  head: [
+    { en: 'Service', zh: '服务' },
+    { en: 'Used when', zh: '什么时候用到' },
+    { en: 'Your choice', zh: '你可以怎么选' },
+  ],
+  rows: [
+    [
+      { en: 'An AI model', zh: 'AI 模型' },
+      { en: 'Your Agent reads, writes or reasons for you', zh: 'Agent 替你阅读、写作或思考时' },
+      { en: 'Use a provider you pick in AI Center, buy credits through SN, or run a model on this computer', zh: '在 AI Center 里选一个模型服务商、通过 SN 购买额度，或在这台电脑上运行本地模型' },
+    ],
+    [
+      { en: 'An online account, such as Gmail', zh: '在线账号，比如 Gmail' },
+      { en: 'You ask the Agent to do something on that site', zh: '你让 Agent 去那个网站办事时' },
+      { en: 'You sign in yourself, in Agent Browser, and can sign out there', zh: '由你自己在 Agent 浏览器里登录，也可以在那里退出' },
+    ],
+    [
+      { en: 'SN relay', zh: 'SN 中转' },
+      { en: 'Your network can’t be reached from outside directly', zh: '你的网络无法从外部直接访问时' },
+      { en: 'Optional. Not needed when your computer can be reached directly', zh: '可选。电脑能被直接访问时不需要' },
+    ],
+  ],
+}
+
+const uses = {
+  title: { en: 'What you can use it for today', zh: '现在就能用它做什么' },
+  head: [
+    { en: 'You want to', zh: '你想' },
+    { en: 'In AI Workspace', zh: '在 AI Workspace 里' },
+    { en: 'Similar to', zh: '类似' },
+  ],
+  rows: [
+    [{ en: 'Keep notes and wiki pages', zh: '记笔记、整理知识页面' }, { en: 'Documents', zh: '文档' }, { en: 'Notion pages', zh: 'Notion 页面' }],
+    [{ en: 'Lay out ideas on a board', zh: '在白板上整理想法' }, { en: 'Canvas', zh: '画布' }, { en: 'Miro boards', zh: 'Miro 白板' }],
+    [{ en: 'Write a document with others', zh: '和别人合写一份文档' }, { en: 'Live co-editing', zh: '实时协作编辑' }, { en: 'Google Docs', zh: 'Google Docs' }],
+    [{ en: 'Keep lists and records', zh: '记录清单和数据' }, { en: 'Tables', zh: '表格' }, { en: 'A shared spreadsheet', zh: '共享电子表格' }],
+    [{ en: 'Have AI draft part of a page', zh: '让 AI 起草页面的一部分' }, { en: 'Wish blocks', zh: '许愿格' }, { en: '—', zh: '—' }],
+    [{ en: 'Hand out a finished page', zh: '把做好的页面发给别人' }, { en: 'Export to PDF', zh: '导出 PDF' }, { en: '—', zh: '—' }],
+  ],
+}
+
+const costs = {
+  title: { en: 'What it costs over time', zh: '长期算下来' },
+  body: [
+    {
+      en: 'AI Workspace uses your computer’s disk. How much it can hold, and how many people can work in it at the same time, depends on that computer.',
+      zh: 'AI Workspace 用的是你电脑的硬盘。能存多少、能同时容纳多少人协作，取决于这台电脑。',
+    },
+    {
+      en: 'If you pay for several online workspace tools today, running one computer instead may let you drop some of those subscriptions. The cost of running the computer is yours.',
+      zh: '如果你现在为几种在线工作区工具分别付费，改为运行一台电脑，就有机会省下其中几项订阅；电脑本身的运行成本由你承担。',
+    },
+    {
+      en: 'Your documents stay in your workspace, on your disk. They do not disappear when a service changes its plans or closes an account.',
+      zh: '你的文档留在自己硬盘上的工作区里，不会因为某个服务改了套餐或停用了账号而消失。',
+    },
+  ],
+}
+
+const bills = {
+  title: { en: 'Two bills for the same team', zh: '同一个团队的两份账单' },
+  lead: {
+    en: 'Change the team size and the tools to match yours. Both bills and the difference update as you go.',
+    zh: '把人数和工具改成你团队的实际情况，两份账单和差额会跟着更新。',
+  },
+  guides: { en: 'Self-serve setup guides for teams', zh: '团队自助配置教程' },
+}
+
+const access = {
+  title: { en: 'Two ways to share', zh: '两种分享方式' },
+  lead: {
+    en: 'When you publish, you choose who can open the page. Here is what a friend sees in each case.',
+    zh: '发布时由你选择谁能打开。下面是朋友在两种情况下看到的样子。',
+  },
+  a: { en: 'Anyone with the link', zh: '拿到链接的人都能打开' },
+  aBody: { en: 'Visitors open the page directly.', zh: '访客直接打开页面。' },
+  b: { en: 'Only people who sign in', zh: '登录后才能打开' },
+  bBody: { en: 'Visitors see a sign-in page first.', zh: '访客会先看到登录页。' },
+}
+
+const reach = {
+  title: { en: 'How the link reaches your computer', zh: '链接怎样连到你的电脑' },
+  body: [
+    {
+      en: 'The computer in this demo is at home, behind an ordinary router. Visitors reach it through the SN relay, so the link works without changing any router settings.',
+      zh: '演示用的电脑放在家里，接在普通路由器后面。访客通过 SN 中转访问它，所以不用改任何路由器设置，链接就能打开。',
+    },
+    {
+      en: 'If your computer can be reached from the internet directly, or you use your own domain, visitors connect to it without the relay.',
+      zh: '如果你的电脑能从互联网直接访问，或者你用自己的域名，访客可以不经中转直接连接。',
+    },
+  ],
+}
+
+const longTerm = {
+  title: { en: 'Signed in once, useful many times', zh: '登录一次，以后还能接着用' },
+  lead: {
+    en: 'Agent Browser keeps your sign-in the way any browser does. Later you can ask the Agent for more with the same account, without signing in again.',
+    zh: 'Agent 浏览器像普通浏览器一样保留登录状态。之后可以继续用同一个账号委托 Agent 做别的事，不用再登录。',
+  },
+  items: [
+    { en: 'Find the attachment Maya sent last week', zh: '找出 Maya 上周发来的附件' },
+    { en: 'Check whether the package has shipped', zh: '看看包裹发货了没有' },
+    { en: 'List the newsletters I never open', zh: '列出我从来不看的订阅邮件' },
+  ],
+}
+
+const readYourself = {
+  title: { en: 'Rather read it yourself?', zh: '我想自己看' },
+  lead: {
+    en: 'Ask the Agent to re-lay out the page. The next time you open it, it is in your language and fits a phone screen.',
+    zh: '让 Agent 把这个页面重新排一遍。再次打开时，内容就是你熟悉的语言，布局也适合手机阅读和操作。',
+  },
+  before: { en: 'The original page', zh: '原来的页面' },
+  after: { en: 'Re-laid out for you', zh: '为你重排之后' },
+}
+---
+
+<Base lang={lang} title={t(s.short)} description={t(s.summary)}>
+  <section class="top theme-dark">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href={href('/#scenarios', lang)}>{t(C.crumb)}</a>
+        <Icon name="chevron-right" size={14} />
+        <span>{t(s.short)}</span>
+      </nav>
+      <h1 class="h1">{t(s.title)}</h1>
+      <p class="lead">{t(s.summary)}</p>
+      {s.intro && <p class="intro">{t(s.intro)}</p>}
+      <div class="actions">
+        <button type="button" class="btn btn--primary btn--lg" data-play={s.slug}>
+          <Icon name="play" size={16} />
+          {t(C.watch)}
+          <span class="len">{length}</span>
+        </button>
+        <a class="btn btn--secondary btn--lg" href={href('/start/', lang)} data-start-wizard>{tr(ui.nav.start, lang)}</a>
+      </div>
+      <p class="status needs"><span class="dot dot--on"></span>{t(s.needs)}</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="result">
+        <div class="result-txt">
+          <p class="eyebrow">{t(C.result)}</p>
+          <h2 class="h2">{t(s.result.title)}</h2>
+          <p class="lead">{t(s.result.body)}</p>
+        </div>
+        <figure class="shot shot--result">
+          <Screen lang={lang} screen={s.result.screen} />
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="steps">
+    <div class="wrap">
+      <h2 class="h2 steps-title">{t(C.steps)}</h2>
+      <ol class="steps">
+        {
+          s.steps.map((step, i) => (
+            <li class="step">
+              <p class="step-cap">
+                <span class="num">{i + 1}</span>
+                <span>{t(step.caption)}</span>
+              </p>
+              <figure class="shot">
+                {step.image ? <img src={step.image} alt={t(step.caption)} loading="lazy" /> : <Screen lang={lang} screen={step.screen} />}
+              </figure>
+            </li>
+          ))
+        }
+        {!ex.has('bills') && (<li class="step step--done">
+          <p class="step-cap">
+            <span class="num num--done"><Icon name="check" size={14} /></span>
+            <span>{t(C.done)}: {t(s.result.title)}</span>
+          </p>
+          <figure class="shot">
+            <Screen lang={lang} screen={s.result.screen} />
+          </figure>
+        </li>)}
+      </ol>
+    </div>
+  </section>
+
+  {
+    ex.has('why-agent') && (
+      <section class="band band--raised">
+        <div class="wrap wrap--narrow prose">
+          <h2 class="h2">{t(whyAgent.title)}</h2>
+          {whyAgent.body.map((p) => (
+            <p class="lead-p">{t(p)}</p>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('outside-services') && (
+      <section class="band band--raised extra-follow">
+        <div class="wrap wrap--narrow">
+          <h2 class="h3 sub-title">{t(outside.title)}</h2>
+          <p class="body">{t(outside.lead)}</p>
+          <table class="tbl">
+            <thead>
+              <tr>
+                {outside.head.map((h) => (
+                  <th>{t(h)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {outside.rows.map((r) => (
+                <tr>
+                  {r.map((c, i) => (i === 0 ? <th scope="row">{t(c)}</th> : <td>{t(c)}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('workspace-uses') && (
+      <section class="band band--raised">
+        <div class="wrap wrap--narrow">
+          <h2 class="h2">{t(uses.title)}</h2>
+          <table class="tbl">
+            <thead>
+              <tr>
+                {uses.head.map((h) => (
+                  <th>{t(h)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {uses.rows.map((r) => (
+                <tr>
+                  {r.map((c, i) => (i === 0 ? <th scope="row">{t(c)}</th> : <td class:list={{ muted: i === 2 }}>{t(c)}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('workspace-costs') && (
+      <section class="band band--raised extra-follow">
+        <div class="wrap wrap--narrow prose">
+          <h2 class="h3 sub-title">{t(costs.title)}</h2>
+          {costs.body.map((p) => (
+            <p>{t(p)}</p>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('bills') && (
+      <section class="band band--raised" id="bills">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 class="h2">{t(bills.title)}</h2>
+            <p class="lead">{t(bills.lead)}</p>
+          </div>
+          <BillCalculator lang={lang} />
+          <a class="link guides" href={href('/business/#self-serve', lang)}>
+            {t(bills.guides)}
+            <Icon name="arrow-right" size={16} />
+          </a>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('access-modes') && (
+      <section class="band band--raised">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 class="h2">{t(access.title)}</h2>
+            <p class="lead">{t(access.lead)}</p>
+          </div>
+          <div class="pair">
+            <figure>
+              <div class="pair-shot">
+                <Screen lang={lang} screen={{ kind: 'phone', screen: { kind: 'web', url: 'alice.web3.buckyos.ai/sites/point-reyes', chrome: 'plain', page: 'trip' } }} />
+              </div>
+              <figcaption>
+                <strong>{t(access.a)}</strong>
+                <span>{t(access.aBody)}</span>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="pair-shot">
+                <Screen lang={lang} screen={{ kind: 'phone', screen: { kind: 'web', url: 'alice.web3.buckyos.ai/sites/point-reyes', chrome: 'plain', page: 'login-wall' } }} />
+              </div>
+              <figcaption>
+                <strong>{t(access.b)}</strong>
+                <span>{t(access.bBody)}</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('reach') && (
+      <section class="band band--raised extra-follow">
+        <div class="wrap wrap--narrow prose">
+          <h2 class="h3 sub-title">{t(reach.title)}</h2>
+          {reach.body.map((p) => (
+            <p>{t(p)}</p>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('long-term') && (
+      <section class="band band--raised">
+        <div class="wrap wrap--narrow">
+          <h2 class="h2">{t(longTerm.title)}</h2>
+          <p class="lead lt-lead">{t(longTerm.lead)}</p>
+          <ul class="asks">
+            {longTerm.items.map((i) => (
+              <li>
+                <Icon name="message-square" size={16} />
+                {t(i)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    ex.has('read-yourself') && (
+      <section class="band band--raised">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 class="h2">{t(readYourself.title)}</h2>
+            <p class="lead">{t(readYourself.lead)}</p>
+          </div>
+          <div class="pair">
+            <figure>
+              <div class="pair-shot">
+                <Screen lang={lang} screen={{ kind: 'phone', screen: { kind: 'web', url: 'city.example.jp/juminhyo', chrome: 'agent', page: 'jp-form' } }} />
+              </div>
+              <figcaption>
+                <strong>{t(readYourself.before)}</strong>
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="pair-shot">
+                <Screen lang={lang} screen={{ kind: 'phone', screen: { kind: 'web', url: 'city.example.jp/juminhyo', chrome: 'agent', page: 'reflow' } }} />
+              </div>
+              <figcaption>
+                <strong>{t(readYourself.after)}</strong>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="band try-band">
+    <div class="wrap">
+      <div class="try panel">
+        <div>
+          <h2 class="h2">{t(C.tryTitle)}</h2>
+          <p class="lead">{t(s.tryIt)}</p>
+        </div>
+        <div class="try-side">
+          <span class="muted">{t(C.notYet)}</span>
+          <a class="btn btn--primary btn--lg" href={href('/start/', lang)} data-start-wizard>{tr(ui.nav.start, lang)}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2 class="h2 more-title">{t(C.more)}</h2>
+      <div class="grid grid--3">
+        {others.map((o) => <ScenarioCard scenario={o} lang={lang} />)}
+      </div>
+    </div>
+  </section>
+
+  <Walkthroughs lang={lang} scenarios={[s, ...others]} slot="end" />
+</Base>
+
+<style>
+  .top {
+    background: var(--bg);
+    padding: 64px 0 80px;
+  }
+
+  .top .wrap {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+  }
+
+  .crumbs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .crumbs a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .crumbs a:hover {
+    color: var(--text);
+  }
+
+  .top .h1 {
+    max-width: 22ch;
+  }
+
+  .intro {
+    margin: -4px 0 0;
+    max-width: 40rem;
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 26px;
+  }
+
+  .actions {
+    margin-top: 8px;
+  }
+
+  .len {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    opacity: 0.7;
+  }
+
+  .needs {
+    margin: 0;
+  }
+
+  .result {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 48px;
+    align-items: center;
+  }
+
+  .result-txt {
+    display: grid;
+    gap: 16px;
+  }
+
+  .result-txt .eyebrow {
+    margin: 0;
+  }
+
+  .shot {
+    margin: 0;
+    aspect-ratio: 16 / 9.5;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #e9e9e6;
+    box-shadow: var(--shadow-md);
+  }
+
+  .shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .steps-title {
+    margin-bottom: 40px;
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 64px;
+    max-width: 960px;
+  }
+
+  .step {
+    display: grid;
+    gap: 20px;
+  }
+
+  .step-cap {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin: 0;
+    font-size: clamp(18px, 1.8vw, 22px);
+    line-height: 1.4;
+    font-weight: 500;
+    max-width: 40rem;
+  }
+
+  .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin-top: -1px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .num--done {
+    background: var(--success);
+    color: #fff;
+  }
+
+  .prose .h2 {
+    margin-bottom: 24px;
+  }
+
+  .lead-p {
+    font-size: 18px;
+    line-height: 1.65;
+  }
+
+  .extra-follow {
+    padding-top: 0;
+  }
+
+  .sub-title {
+    margin-bottom: 12px;
+  }
+
+  .tbl {
+    width: 100%;
+    margin-top: 24px;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .tbl th,
+  .tbl td {
+    padding: 14px 16px 14px 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tbl thead th {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    padding-top: 0;
+  }
+
+  .tbl tbody th {
+    font-weight: 600;
+    width: 32%;
+  }
+
+  .tbl td {
+    color: var(--text-2);
+  }
+
+  .guides {
+    margin-top: 24px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    max-width: 880px;
+  }
+
+  .pair figure {
+    margin: 0;
+    display: grid;
+    gap: 16px;
+  }
+
+  .pair-shot {
+    height: 560px;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .pair figcaption {
+    display: grid;
+    gap: 2px;
+  }
+
+  .pair figcaption strong {
+    font-weight: 600;
+  }
+
+  .pair figcaption span {
+    color: var(--text-2);
+  }
+
+  .lt-lead {
+    margin-top: 16px;
+  }
+
+  .asks {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .asks li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+
+  .asks :global(svg) {
+    color: var(--muted);
+  }
+
+  .try {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 32px;
+    align-items: center;
+    padding: 40px;
+  }
+
+  .try .h2 {
+    margin-bottom: 12px;
+  }
+
+  .try-side {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+    font-size: 14px;
+  }
+
+  .more-title {
+    margin-bottom: 32px;
+  }
+
+  @media (max-width: 960px) {
+    .result {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .top {
+      padding: 40px 0 56px;
+    }
+
+    .shot {
+      aspect-ratio: 3 / 4;
+    }
+
+    .steps {
+      gap: 48px;
+    }
+
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pair-shot {
+      height: 520px;
+    }
+
+    .try {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 28px 24px;
+    }
+
+    .tbl tbody th {
+      width: auto;
+    }
+
+    .tbl thead {
+      display: none;
+    }
+
+    .tbl tr {
+      display: grid;
+      gap: 4px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tbl th,
+    .tbl td {
+      padding: 0;
+      border: 0;
+    }
+  }
+</style>

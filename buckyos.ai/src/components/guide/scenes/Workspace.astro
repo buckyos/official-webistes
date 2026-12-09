@@ -1,0 +1,3198 @@
+---
+// Chapter 3 pictures: AI Workspace. One look across all of them: a workspace in the browser with its top bar
+// (workspace / canvas name, who is here, Share), a dotted canvas and white blocks with a thin border. UI words follow
+// the Desktop's AI Workspace strings (buckyos src/frame/desktop/src/i18n/aiworkspace): 自由画布 / 流式页, 分享入口,
+// 匿名访问, 导出可打印 PDF…, 准备离线, 许愿格 (愿望 / 需求 / 宏代码 / 结果), 与 Agent 对话, 公开课, 观众链接 /
+// 发言嘉宾链接. Names and addresses are the site's example user Alice and her friends.
+import { tr, type Copy, type Lang } from '../../../i18n'
+import Icon from '../../Icon.astro'
+import Frame from '../../previews/Frame.astro'
+import PhoneFrame from '../../previews/PhoneFrame.astro'
+import Photo from '../../previews/Photo.astro'
+import FileIcon from '../../previews/FileIcon.astro'
+import Avatar from '../../previews/Avatar.astro'
+import Place from '../kit/Place.astro'
+
+interface Props {
+  lang: Lang
+  name: string
+}
+const { lang, name } = Astro.props
+const known = ['link', 'canvas', 'switch', 'notes', 'wish', 'agent', 'import', 'loop', 'live', 'platform']
+if (!known.includes(name)) throw new Error(`Unknown workspace scene: ${name}`)
+const t = (c: Copy) => tr(c, lang)
+const zone = 'alice.web3.buckyos.ai'
+
+const L = {
+  family: { en: 'Family', zh: '家庭' },
+  kyoto: { en: 'Kyoto, 5 days', zh: '京都 5 日行程' },
+  share: { en: 'Share', zh: '分享' },
+  pdf: { en: 'Export PDF', zh: '导出 PDF' },
+  entry: { en: 'Share entry', zh: '分享入口' },
+  entryHint: { en: 'Anyone who opens this link joins the workspace.', zh: '打开这个链接的人会加入这个工作区。' },
+  copy: { en: 'Copy', zh: '复制' },
+  expires: { en: 'Expires', zh: '有效期' },
+  d7: { en: '7 days', zh: '7 天' },
+  limit: { en: 'Member limit', zh: '人数上限' },
+  people10: { en: '10 people', zh: '10 人' },
+  anon: { en: 'Anonymous access', zh: '匿名访问' },
+  anonHint: { en: 'Open without signing in', zh: '不登录也能打开' },
+  free: { en: 'Free canvas', zh: '自由画布' },
+  flow: { en: 'Flow page', zh: '流式页' },
+  talk: { en: 'Talk to your Agent', zh: '与 Agent 对话' },
+}
+
+const days = [
+  { d: { en: 'Day 1 · Arrive', zh: '第 1 天 · 到达' }, p: { en: 'Check in near Gion, evening walk on Hanamikoji.', zh: '在祇园附近入住，傍晚逛花见小路。' } },
+  { d: { en: 'Day 2 · East side', zh: '第 2 天 · 东山' }, p: { en: 'Kiyomizu-dera early, then Ninenzaka for lunch.', zh: '早上去清水寺，中午在二年坂吃饭。' } },
+  { d: { en: 'Day 3 · Arashiyama', zh: '第 3 天 · 岚山' }, p: { en: 'Bamboo grove before 8, boat on the Hozu river.', zh: '8 点前进竹林，下午坐保津川的船。' } },
+]
+
+// Wedding board (ws-canvas)
+const guests = [
+  { n: 'Maya Chen', tb: '3', ok: true },
+  { n: 'Tom Hale', tb: '3', ok: true },
+  { n: 'Dana Ruiz', tb: '5', ok: false },
+  { n: 'Luis Ortega', tb: '5', ok: true },
+  { n: 'Grace Kim', tb: '7', ok: false },
+]
+const budget = [
+  { k: { en: 'Venue', zh: '场地' }, v: 82 },
+  { k: { en: 'Food', zh: '餐饮' }, v: 100 },
+  { k: { en: 'Photos', zh: '摄影' }, v: 46 },
+  { k: { en: 'Music', zh: '音乐' }, v: 30 },
+  { k: { en: 'Flowers', zh: '鲜花' }, v: 24 },
+]
+const todos = [
+  { x: true, l: { en: 'Book the photographer', zh: '订摄影师' } },
+  { x: true, l: { en: 'Send invitations', zh: '发请柬' } },
+  { x: false, l: { en: 'Taste the menu', zh: '试菜' } },
+  { x: false, l: { en: 'Order flowers', zh: '订花' } },
+]
+
+// Shop ledger (ws-wish)
+const orders = [
+  ['Maya', '11-03', '420'],
+  ['Tom', '11-09', '1,180'],
+  ['Maya', '11-21', '760'],
+  ['Dana', '11-28', '310'],
+  ['Tom', '12-02', '260'],
+  ['Maya', '12-04', '540'],
+  ['Luis', '12-05', '1,320'],
+  ['Dana', '12-06', '180'],
+]
+const monthly = [
+  { c: 'Maya', a: '1,180', b: '540', hiA: true },
+  { c: 'Tom', a: '1,180', b: '260', hiA: true },
+  { c: 'Dana', a: '310', b: '180' },
+  { c: 'Luis', a: '0', b: '1,320', hiB: true },
+]
+
+// Renovation board (ws-agent)
+const kanban = [
+  {
+    h: { en: 'Not started', zh: '待开始' },
+    cards: [
+      { r: { en: 'Bathroom', zh: '卫生间' }, w: { en: 'Waterproofing', zh: '做防水' }, d: { en: '3 days', zh: '3 天' } },
+      { r: { en: 'Balcony', zh: '阳台' }, w: { en: 'New railing', zh: '换栏杆' }, d: { en: '1 day', zh: '1 天' } },
+    ],
+  },
+  {
+    h: { en: 'In progress', zh: '进行中' },
+    cards: [
+      { r: { en: 'Kitchen', zh: '厨房' }, w: { en: 'New cabinets', zh: '换橱柜' }, d: { en: '5 days', zh: '5 天' } },
+      { r: { en: 'Bedroom', zh: '卧室' }, w: { en: 'Flooring', zh: '铺地板' }, d: { en: '2 days', zh: '2 天' } },
+    ],
+  },
+  {
+    h: { en: 'Done', zh: '已完成' },
+    cards: [{ r: { en: 'Living room', zh: '客厅' }, w: { en: 'Paint the walls', zh: '刷墙' }, d: { en: '4 days', zh: '4 天' } }],
+  },
+]
+const reno = [
+  { r: { en: 'Kitchen', zh: '厨房' }, b: '28,000', s: '16,400' },
+  { r: { en: 'Living room', zh: '客厅' }, b: '9,000', s: '8,700' },
+  { r: { en: 'Bathroom', zh: '卫生间' }, b: '15,000', s: '0' },
+  { r: { en: 'Bedroom', zh: '卧室' }, b: '12,000', s: '4,200' },
+]
+
+// Import (ws-import)
+const imports: { file: string; kind: 'doc' | 'pdf' | 'sheet' | 'image'; to: Copy; group: string }[] = [
+  { file: 'proposal.docx', kind: 'doc', to: { en: 'Editable document', zh: '可编辑的文档' }, group: 'office' },
+  { file: 'quarterly-review.pptx', kind: 'doc', to: { en: 'Editable pages', zh: '可编辑的页面' }, group: 'office' },
+  { file: 'quote.xlsx', kind: 'sheet', to: { en: 'Table', zh: '表格' }, group: 'tables' },
+  { file: 'members.csv', kind: 'sheet', to: { en: 'Table', zh: '表格' }, group: 'tables' },
+  { file: 'outline.md', kind: 'doc', to: { en: 'Mind map', zh: '思维导图' }, group: 'outline' },
+  { file: 'contract.pdf', kind: 'pdf', to: { en: 'Onto the canvas', zh: '放进画布' }, group: 'other' },
+  { file: 'architecture.drawio', kind: 'image', to: { en: 'Onto the canvas', zh: '放进画布' }, group: 'other' },
+]
+
+// The wish's macro as the Code tab would show it (ws-wish).
+const code = `<i>// ${t({ en: 'total per customer and month', zh: '按客户和月份累加' })}</i>
+for (const o of table('orders').rows) {
+  const m = o.date.slice(0, 2)
+  const s = (sum[o.customer] ??= {})
+  s[m] = (s[m] ?? 0) + o.amount
+}
+write('monthly', sum, v =&gt; v &gt; 1000)`
+
+// Activity (ws-loop)
+type Act = { who: string; agent?: boolean; color?: 'blue' | 'green' | 'amber'; what: Copy; when: Copy }
+const activity: Act[] = [
+  { who: 'Jarvis', agent: true, what: { en: 'created the canvas “Kyoto, 5 days”', zh: '创建了画布「京都 5 日行程」' }, when: { en: 'Yesterday', zh: '昨天' } },
+  { who: 'Alice', color: 'blue', what: { en: 'changed “Day 3”', zh: '修改了「第 3 天」' }, when: '10:12' },
+  { who: 'Jarvis', agent: true, what: { en: 'wrote the results of a wish', zh: '写入了许愿格的结果' }, when: '10:13' },
+  { who: 'Maya', color: 'green', what: { en: 'commented: “Go to the bamboo grove early”', zh: '评论：「竹林要早点去，人少」' }, when: '10:20' },
+  { who: 'Tom', color: 'amber', what: { en: 'joined the workspace', zh: '加入了工作区' }, when: '10:31' },
+]
+
+// Handwriting strokes (ws-notes): loose lines of "writing" and a small sketch, with varying widths for pen pressure.
+const ink = [
+  'M40 70 c10 -14 18 8 26 -6 s14 10 22 -4 s12 12 22 -2 s16 8 24 -6 s10 10 20 0 s14 6 24 -8',
+  'M40 112 c8 -10 16 6 24 -4 s12 8 20 -6 s16 10 24 -2 s12 6 20 -8 s14 12 22 -2',
+  'M40 154 c10 -12 18 6 26 -4 s12 10 22 -4 s14 8 24 -6 s10 8 18 0 s16 10 26 -6 s12 6 20 -2',
+  'M60 196 c8 -10 16 6 24 -4 s12 8 20 -4 s14 10 24 -6 s12 8 22 -2',
+  'M60 238 c10 -12 16 8 24 -4 s14 8 22 -6 s12 10 22 -2 s14 8 22 -6 s12 8 20 -2 s10 6 18 -4',
+]
+---
+
+{
+  name === 'link' && (
+    <div class="sc">
+      <Place x={24} y={20} w={992} h={610} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-kyoto.${zone}`}>
+          <div class="ws">
+            <div class="ws-top">
+              <span class="crumb">
+                <span class="ws-tile"><Icon name="pen-line" size={13} /></span>
+                <span class="muted">{t(L.family)}</span>
+                <span class="slash">/</span>
+                <b>{t(L.kyoto)}</b>
+              </span>
+              <span class="top-r">
+                <span class="stack">
+                  <Avatar name="Alice" color="blue" size={28} ring />
+                  <Avatar name="Maya" color="green" size={28} ring />
+                  <Avatar name="Tom" color="amber" size={28} ring />
+                </span>
+                <span class="tbtn" data-t="pdf">
+                  <Icon name="printer" size={15} />
+                  {t(L.pdf)}
+                </span>
+                <span class="tbtn tbtn--dark">
+                  <Icon name="user-plus" size={15} />
+                  {t(L.share)}
+                </span>
+              </span>
+            </div>
+            <div class="ws-body ws-body--paper">
+              <div class="paper">
+                <p class="p-title">{t(L.kyoto)}</p>
+                <p class="p-meta">{t({ en: 'Mar 28 – Apr 1 · 3 adults, 2 parents', zh: '3 月 28 日 – 4 月 1 日 · 3 个大人带 2 位老人' })}</p>
+                {days.map((d, i) => (
+                  <div class="p-day">
+                    <p class="p-h">{t(d.d)}</p>
+                    <p class="p-p">
+                      {i === 1 ? (
+                        <span data-t="cursor">
+                          <span class="typed typed--green">{t(d.p)}</span>
+                          <span class="caret caret--green">
+                            <span class="flag">Maya</span>
+                          </span>
+                        </span>
+                      ) : (
+                        t(d.p)
+                      )}
+                      {i === 2 && (
+                        <span class="caret caret--amber">
+                          <span class="flag">Tom</span>
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div class="pop">
+                <p class="pop-h">{t(L.entry)}</p>
+                <p class="pop-sub">{t(L.entryHint)}</p>
+                <div class="linkrow" data-t="link">
+                  <Icon name="link" size={14} />
+                  <span>https://aiws-kyoto.{zone}/join/3fQx</span>
+                  <span class="mini">{t(L.copy)}</span>
+                </div>
+                <div class="opts" data-t="options">
+                  <div class="opt">
+                    <span>{t(L.expires)}</span>
+                    <span class="sel">
+                      {t(L.d7)}
+                      <Icon name="chevron-down" size={13} />
+                    </span>
+                  </div>
+                  <div class="opt">
+                    <span>{t(L.limit)}</span>
+                    <span class="sel">
+                      {t(L.people10)}
+                      <Icon name="chevron-down" size={13} />
+                    </span>
+                  </div>
+                  <div class="opt">
+                    <span>
+                      {t(L.anon)}
+                      <em>{t(L.anonHint)}</em>
+                    </span>
+                    <span class="toggle" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'canvas' && (
+    <div class="sc">
+      <Place x={24} y={20} w={992} h={610} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-wedding.${zone}`}>
+          <div class="ws">
+            <div class="ws-top">
+              <span class="crumb">
+                <span class="ws-tile"><Icon name="pen-line" size={13} /></span>
+                <b>{t({ en: 'Wedding planning', zh: '婚礼筹备' })}</b>
+              </span>
+              <span class="seg" data-t="mode">
+                <span class="on">
+                  <Icon name="layout-grid" size={13} />
+                  {t(L.free)}
+                </span>
+                <span>
+                  <Icon name="file-text" size={13} />
+                  {t(L.flow)}
+                </span>
+              </span>
+              <span class="top-r">
+                <span class="stack">
+                  <Avatar name="Alice" color="blue" size={28} ring />
+                  <Avatar name="Tom" color="amber" size={28} ring />
+                </span>
+                <span class="tbtn tbtn--dark">
+                  <Icon name="user-plus" size={15} />
+                  {t(L.share)}
+                </span>
+              </span>
+            </div>
+            <div class="ws-body">
+              <div class="tools" data-t="tools">
+                {['mouse-pointer-2', 'type', 'table', 'sticky-note', 'network', 'list-checks', 'calendar', 'chart-column', 'image', 'pen-tool', 'sparkles'].map((i, n) => (
+                  <span class:list={{ on: n === 0 }}>
+                    <Icon name={i} size={17} />
+                  </span>
+                ))}
+              </div>
+              <div class="blk" style="left:76px;top:16px;width:330px">
+                <p class="b-title">{t({ en: 'Our wedding', zh: '我们的婚礼' })}</p>
+                <p class="b-text">{t({ en: 'May 18 · lawn by the sea · 80 guests', zh: '5 月 18 日 · 海边草坪 · 80 位客人' })}</p>
+              </div>
+              <div class="blk" style="left:76px;top:104px;width:330px" data-t="table">
+                <p class="b-h">
+                  <Icon name="table" size={13} />
+                  {t({ en: 'Guest list', zh: '宾客名单' })}
+                </p>
+                <table class="tb">
+                  <thead>
+                    <tr>
+                      <th>{t({ en: 'Name', zh: '姓名' })}</th>
+                      <th>{t({ en: 'Table', zh: '桌号' })}</th>
+                      <th>{t({ en: 'Reply', zh: '回复' })}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {guests.map((g) => (
+                      <tr>
+                        <td>{g.n}</td>
+                        <td>{g.tb}</td>
+                        <td>
+                          <span class:list={['chip', g.ok ? 'chip--ok' : 'chip--wait']}>
+                            {g.ok ? t({ en: 'Coming', zh: '会来' }) : t({ en: 'Waiting', zh: '待回复' })}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div class="blk" style="left:76px;top:330px;width:330px" data-t="chart">
+                <p class="b-h">
+                  <Icon name="chart-column" size={13} />
+                  {t({ en: 'Budget (thousand)', zh: '预算（千元）' })}
+                </p>
+                <div class="bars">
+                  {budget.map((b) => (
+                    <span class="barcol">
+                      <i style={`height:${b.v * 0.82}px`} />
+                      <em>{t(b.k)}</em>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div class="stickies" style="left:428px;top:18px" data-t="sticky">
+                <span class="sticky sticky--y">{t({ en: 'Order the flowers by Friday!', zh: '周五前把花订了！' })}</span>
+                <span class="sticky sticky--p">{t({ en: 'Ask Tom to be the MC?', zh: '问问 Tom 能不能当司仪？' })}</span>
+              </div>
+              <div class="blk mind" style="left:428px;top:150px;width:300px;height:170px" data-t="mind">
+                <svg viewBox="0 0 300 170" class="mind-lines" aria-hidden="true">
+                  <path d="M150 85 C110 85 100 30 62 30" />
+                  <path d="M150 85 C110 85 100 140 62 140" />
+                  <path d="M150 85 C190 85 200 30 238 30" />
+                  <path d="M150 85 C190 85 200 140 238 140" />
+                </svg>
+                <span class="node node--c" style="left:150px;top:85px">{t({ en: 'Wedding', zh: '婚礼' })}</span>
+                <span class="node" style="left:52px;top:30px">{t({ en: 'Venue', zh: '场地' })}</span>
+                <span class="node" style="left:52px;top:140px">{t({ en: 'Food', zh: '餐饮' })}</span>
+                <span class="node" style="left:248px;top:30px">{t({ en: 'Photos', zh: '摄影' })}</span>
+                <span class="node" style="left:248px;top:140px">{t({ en: 'Music', zh: '音乐' })}</span>
+              </div>
+              <div class="blk blk--img" style="left:428px;top:338px;width:300px">
+                <Photo photo="coast" />
+                <span class="cap">{t({ en: 'The venue', zh: '场地照片' })}</span>
+              </div>
+              <div class="blk" style="left:750px;top:16px;width:200px" data-t="todo">
+                <p class="b-h">
+                  <Icon name="list-checks" size={13} />
+                  {t({ en: 'This week', zh: '本周待办' })}
+                </p>
+                <ul class="todo">
+                  {todos.map((x) => (
+                    <li class:list={{ x: x.x }}>
+                      <span class="box">{x.x && <Icon name="check" size={11} />}</span>
+                      {t(x.l)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div class="blk" style="left:750px;top:196px;width:200px">
+                <p class="b-h">
+                  <Icon name="calendar" size={13} />
+                  {t({ en: 'May', zh: '5 月' })}
+                </p>
+                <div class="cal">
+                  {Array.from({ length: 28 }, (_, i) => (
+                    <span class:list={{ mk: i === 17, mk2: i === 9 || i === 12 }}>{i + 4 <= 31 ? i + 4 : ''}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'switch' && (
+    <div class="sc">
+      <p class="col-h" style="left:56px;top:40px">{t({ en: 'Before', zh: '以前' })}</p>
+      <div class="olds" style="left:56px;top:80px" data-t="seats">
+        {[
+          { i: 'file-text', n: { en: 'Online docs', zh: '在线文档' } },
+          { i: 'layout-grid', n: { en: 'Whiteboard', zh: '白板' } },
+          { i: 'pen-tool', n: { en: 'Design tool', zh: '设计工具' } },
+        ].map((a) => (
+          <div class="old">
+            <span class="old-i">
+              <Icon name={a.i} size={18} />
+            </span>
+            <span class="old-t">
+              <b>{t(a.n)}</b>
+              <em>{t({ en: 'Per seat, every month', zh: '按人头，每月付费' })}</em>
+            </span>
+            <span class="seatx">× 6</span>
+            <span class="cap-bar">
+              <i />
+              <em>{t({ en: 'Storage cap', zh: '空间有上限' })}</em>
+            </span>
+          </div>
+        ))}
+      </div>
+      <span class="arrow" style="left:452px;top:300px">
+        <Icon name="arrow-right" size={30} />
+      </span>
+      <p class="col-h" style="left:568px;top:40px">{t({ en: 'With AI Workspace', zh: '用 AI Workspace' })}</p>
+      <Place x={540} y={80} w={450} h={300} kind="card" t="allinone">
+        <div class="mini-ws">
+          <div class="mini-top">
+            <span class="ws-tile"><Icon name="pen-line" size={12} /></span>
+            <b>{t({ en: 'Studio', zh: '工作室' })}</b>
+          </div>
+          <div class="mini-body">
+            <span class="m-doc">
+              <i class="l1" />
+              <i />
+              <i />
+              <i class="l3" />
+            </span>
+            <span class="m-sticky m-sticky--y" />
+            <span class="m-sticky m-sticky--p" />
+            <span class="m-table">
+              {Array.from({ length: 12 }, () => (
+                <i />
+              ))}
+            </span>
+            <span class="m-shape" />
+            <span class="m-circle" />
+            <span class="m-tag">{t({ en: 'Docs, boards, tables, designs', zh: '文档、白板、表格、设计稿' })}</span>
+          </div>
+        </div>
+      </Place>
+      <Place x={540} y={400} w={450} kind="card" t="disk">
+        <div class="disk">
+          <span class="disk-i">
+            <Icon name="hard-drive" size={20} />
+          </span>
+          <span class="disk-t">
+            <b>{t({ en: "Alice's PC · 2 TB disk", zh: 'Alice 的电脑 · 2 TB 硬盘' })}</b>
+            <span class="meter">
+              <i />
+            </span>
+            <em>{t({ en: '186 GB used · room grows with the disk', zh: '已用 186 GB · 换块大硬盘，空间就更大' })}</em>
+          </span>
+        </div>
+      </Place>
+      <Place x={540} y={514} w={450} kind="card" t="noseat">
+        <div class="noseat">
+          <Icon name="users" size={18} />
+          <span>
+            <b>{t({ en: 'No per-seat fees', zh: '不按人头收费' })}</b>
+            <em>{t({ en: 'What it costs is running this one computer.', zh: '成本就是这台电脑的运行费用。' })}</em>
+          </span>
+        </div>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'notes' && (
+    <div class="sc">
+      <Place x={60} y={34} w={920} h={582} kind="plain" class="tablet">
+        <div class="tab-screen">
+          <div class="nt-top">
+            <span class="crumb">
+              <span class="ws-tile"><Icon name="pen-line" size={12} /></span>
+              <b>{t({ en: 'Product meeting · Dec 7', zh: '产品会议 · 12 月 7 日' })}</b>
+            </span>
+            <span class="pentools" data-t="pen">
+              <span class="on">
+                <Icon name="pen-tool" size={16} />
+              </span>
+              <span class="press">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span class="dotc" style="background:#1b1b1a" />
+              <span class="dotc" style="background:oklch(0.553 0.171 265)" />
+              <span class="dotc" style="background:oklch(0.6 0.15 27)" />
+              <span>
+                <Icon name="eraser" size={16} />
+              </span>
+            </span>
+            <span class="offline" data-t="offline">
+              <Icon name="cloud-off" size={14} />
+              {t({ en: 'Available offline', zh: '已准备离线' })}
+            </span>
+          </div>
+          <div class="nt-body">
+            <svg class="ink" viewBox="0 0 440 420" data-t="ink" aria-hidden="true">
+              {ink.map((d, i) => (
+                <path d={d} stroke-width={i % 2 ? 2.6 : 3.4} />
+              ))}
+              <path d="M40 286 c40 -8 90 6 150 -2" stroke-width="2" class="hl" />
+              <circle cx="96" cy="350" r="34" stroke-width="3" />
+              <path d="M136 350 h80 m-12 -10 l12 10 l-12 10" stroke-width="2.6" />
+              <rect x="226" y="322" width="96" height="56" rx="8" stroke-width="3" />
+              <path d="M84 350 c6 -8 12 6 18 -2 s8 6 14 0" stroke-width="2.2" />
+              <path d="M246 352 c8 -8 14 6 22 -2 s10 6 18 -2 s8 6 14 0" stroke-width="2.2" />
+              <path d="M360 300 l10 -24 l10 24 m-16 -8 h12" stroke-width="2.4" class="red" />
+            </svg>
+            <div class="stylus" aria-hidden="true">
+              <span class="tip" />
+              <span class="body" />
+              <span class="end" />
+            </div>
+            <div class="agent-say">
+              <Avatar name="Alice" color="blue" size={24} />
+              <span>{t({ en: 'Tidy my handwritten notes into a list on the right.', zh: '把左边的手写笔记整理成要点，放在右边。' })}</span>
+            </div>
+            <div class="tidy" data-t="tidy">
+              <p class="b-h">
+                <Icon name="sparkles" size={13} />
+                {t({ en: 'Key points · tidied by Jarvis', zh: '要点 · Jarvis 整理' })}
+              </p>
+              <ol>
+                <li>{t({ en: 'Packaging design final by next Wednesday.', zh: '下周三前定好包装设计。' })}</li>
+                <li>{t({ en: 'Maya contacts the two suppliers.', zh: 'Maya 负责联系两家供应商。' })}</li>
+                <li>{t({ en: 'Keep the first batch under 5,000.', zh: '第一批的预算控制在 5000 元以内。' })}</li>
+                <li>{t({ en: 'Sketch: user → order page → warehouse.', zh: '草图：用户 → 下单页 → 仓库。' })}</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'wish' && (
+    <div class="sc">
+      <Place x={24} y={20} w={992} h={610} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-shop.${zone}`}>
+          <div class="ws">
+            <div class="ws-top">
+              <span class="crumb">
+                <span class="ws-tile"><Icon name="pen-line" size={13} /></span>
+                <b>{t({ en: 'Shop ledger', zh: '小店账本' })}</b>
+              </span>
+              <span class="top-r">
+                <span class="tbtn tbtn--dark">
+                  <Icon name="user-plus" size={15} />
+                  {t(L.share)}
+                </span>
+              </span>
+            </div>
+            <div class="ws-body">
+              <div class="blk" style="left:20px;top:18px;width:300px" data-t="table">
+                <p class="b-h">
+                  <Icon name="table" size={13} />
+                  {t({ en: 'Orders', zh: '订单' })}
+                </p>
+                <table class="tb">
+                  <thead>
+                    <tr>
+                      <th>{t({ en: 'Customer', zh: '客户' })}</th>
+                      <th>{t({ en: 'Date', zh: '日期' })}</th>
+                      <th class="num">{t({ en: 'Amount', zh: '金额' })}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((r) => (
+                      <tr>
+                        <td>{r[0]}</td>
+                        <td>{r[1]}</td>
+                        <td class="num">{r[2]}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div class="blk wish" style="left:340px;top:18px;width:350px">
+                <p class="b-h b-h--wish">
+                  <Icon name="sparkles" size={14} />
+                  {t({ en: 'Wish · Monthly totals', zh: '许愿格 · 每月汇总' })}
+                </p>
+                <div class="tabs" data-t="tabs">
+                  <span class="on">{t({ en: 'Wish', zh: '愿望' })}</span>
+                  <span>{t({ en: 'Spec', zh: '需求' })}</span>
+                  <span>{t({ en: 'Code', zh: '宏代码' })}</span>
+                  <span>{t({ en: 'Result', zh: '结果' })}</span>
+                </div>
+                <p class="wish-text" data-t="wish">
+                  {t({
+                    en: 'Total each customer’s orders by month, and flag anything over 1,000.',
+                    zh: '按月汇总每个客户的消费，超过 1000 的标出来，结果放在右边。',
+                  })}
+                </p>
+                <div class="wish-foot">
+                  <span class="tbtn tbtn--dark" data-t="run">
+                    <Icon name="play" size={14} />
+                    {t({ en: 'Run', zh: '运行' })}
+                  </span>
+                  <em>{t({ en: 'Last run today 14:02', zh: '上次运行：今天 14:02' })}</em>
+                </div>
+              </div>
+              <div class="blk code" style="left:340px;top:292px;width:350px" data-t="code">
+                <p class="b-h">
+                  <Icon name="code" size={13} />
+                  {t({ en: 'Code · written by the AI', zh: '宏代码 · AI 写的' })}
+                </p>
+                <pre set:html={code} />
+              </div>
+              <div class="blk" style="left:712px;top:18px;width:250px" data-t="result">
+                <p class="b-h">
+                  <Icon name="table" size={13} />
+                  {t({ en: 'Monthly totals', zh: '每月汇总' })}
+                </p>
+                <table class="tb">
+                  <thead>
+                    <tr>
+                      <th>{t({ en: 'Customer', zh: '客户' })}</th>
+                      <th class="num">{t({ en: 'Nov', zh: '11 月' })}</th>
+                      <th class="num">{t({ en: 'Dec', zh: '12 月' })}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {monthly.map((r) => (
+                      <tr>
+                        <td>{r.c}</td>
+                        <td class:list={['num', { hi: r.hiA }]}>{r.a}</td>
+                        <td class:list={['num', { hi: r.hiB }]}>{r.b}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p class="b-note">
+                  <Icon name="sparkles" size={12} />
+                  {t({ en: 'Written by the wish', zh: '由许愿格写入' })}
+                </p>
+              </div>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'agent' && (
+    <div class="sc">
+      <Place x={24} y={20} w={992} h={610} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-home.${zone}`}>
+          <div class="ws">
+            <div class="ws-top">
+              <span class="crumb">
+                <span class="ws-tile"><Icon name="pen-line" size={13} /></span>
+                <b>{t({ en: 'Renovation', zh: '新家装修' })}</b>
+              </span>
+              <span class="top-r">
+                <span class="tbtn tbtn--on" data-t="talk">
+                  <Icon name="bot" size={15} />
+                  {t(L.talk)}
+                </span>
+                <span class="tbtn tbtn--dark">
+                  <Icon name="user-plus" size={15} />
+                  {t(L.share)}
+                </span>
+              </span>
+            </div>
+            <div class="ws-split">
+              <div class="ws-body">
+                <div class="built" data-t="built">
+                  <span class="by-agent">
+                    <Icon name="sparkles" size={11} />
+                    Jarvis
+                  </span>
+                  <p class="kb-title">{t({ en: 'Renovation progress', zh: '装修进度看板' })}</p>
+                  <div class="kb">
+                    {kanban.map((c) => (
+                      <div class="kb-col">
+                        <p class="kb-h">
+                          {t(c.h)} <em>{c.cards.length}</em>
+                        </p>
+                        {c.cards.map((k) => (
+                          <div class="kb-card">
+                            <b>{t(k.r)}</b>
+                            <span>{t(k.w)}</span>
+                            <em>
+                              <Icon name="clock" size={11} />
+                              {t(k.d)}
+                            </em>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                  <div class="blk blk--static">
+                    <p class="b-h">
+                      <Icon name="table" size={13} />
+                      {t({ en: 'Budget', zh: '预算' })}
+                    </p>
+                    <table class="tb">
+                      <thead>
+                        <tr>
+                          <th>{t({ en: 'Room', zh: '房间' })}</th>
+                          <th class="num">{t({ en: 'Budget', zh: '预算' })}</th>
+                          <th class="num">{t({ en: 'Spent', zh: '已花' })}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {reno.map((r) => (
+                          <tr>
+                            <td>{t(r.r)}</td>
+                            <td class="num">{r.b}</td>
+                            <td class="num">{r.s}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+              <aside class="side">
+                <p class="side-h">
+                  <Avatar kind="agent" size={26} />
+                  <span>
+                    <b>Jarvis</b>
+                    <em>{t(L.talk)}</em>
+                  </span>
+                </p>
+                <div class="msgs">
+                  <p class="msg msg--me" data-t="ask">
+                    {t({
+                      en: 'Build me a renovation board: one card per room, with budget and how long each job takes.',
+                      zh: '帮我搭一个装修进度看板：按房间分，带预算和工期。',
+                    })}
+                  </p>
+                  <p class="msg msg--ag" data-t="reply">
+                    {t({
+                      en: 'Done. Three columns by stage, one card per job with its days, and a budget table below. Shall I add each worker’s phone number?',
+                      zh: '搭好了：看板按施工阶段分三列，每张卡片写着工期，预算表放在下面。要不要把每位师傅的电话也加上？',
+                    })}
+                  </p>
+                  <p class="act">
+                    <Icon name="check" size={12} />
+                    {t({ en: 'Added 2 blocks to the canvas', zh: '在画布上添加了 2 个积木块' })}
+                  </p>
+                </div>
+                <div class="compose">
+                  <span>{t({ en: 'Message Jarvis', zh: '给 Jarvis 发消息' })}</span>
+                  <Icon name="send" size={15} />
+                </div>
+              </aside>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'import' && (
+    <div class="sc">
+      <Place x={24} y={20} w={992} h={610} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-work.${zone}`}>
+          <div class="ws ws--dim">
+            <div class="ws-top">
+              <span class="crumb">
+                <span class="ws-tile"><Icon name="pen-line" size={13} /></span>
+                <b>{t({ en: 'Team', zh: '团队' })}</b>
+              </span>
+            </div>
+            <div class="ws-body" />
+          </div>
+          <div class="imp">
+            <p class="imp-h">{t({ en: 'Import', zh: '导入' })}</p>
+            <div class="drop" data-t="drop">
+              <Icon name="file-input" size={22} />
+              <span>
+                <b>{t({ en: 'Drop files here, or choose them', zh: '把文件拖到这里，或者点击选择' })}</b>
+                <em>{t({ en: 'You can also paste a table straight in.', zh: '也可以直接粘贴一张表格。' })}</em>
+              </span>
+            </div>
+            <div class="imp-list">
+              {['office', 'tables', 'outline', 'other'].map((g) => (
+                <div class="imp-g" data-t={g}>
+                  {imports
+                    .filter((f) => f.group === g)
+                    .map((f) => (
+                      <div class="imp-row">
+                        <FileIcon kind={f.kind} size={18} />
+                        <span class="imp-f">{f.file}</span>
+                        <Icon name="arrow-right" size={14} />
+                        <span class="imp-to">{t(f.to)}</span>
+                      </div>
+                    ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'loop' && (
+    <div class="sc">
+      <Place x={24} y={20} w={992} h={610} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-kyoto.${zone}`}>
+          <div class="ws">
+            <div class="ws-top">
+              <span class="crumb">
+                <span class="ws-tile"><Icon name="pen-line" size={13} /></span>
+                <span class="muted">{t(L.family)}</span>
+                <span class="slash">/</span>
+                <b>{t(L.kyoto)}</b>
+              </span>
+              <span class="top-r">
+                <span class="stack">
+                  <Avatar kind="agent" size={28} ring />
+                  <Avatar name="Alice" color="blue" size={28} ring />
+                  <Avatar name="Maya" color="green" size={28} ring />
+                </span>
+              </span>
+            </div>
+            <div class="ws-split ws-split--wide">
+              <div class="ws-body">
+                <div class="plan" data-t="plan">
+                  <span class="by-agent">
+                    <Icon name="sparkles" size={11} />
+                    {t({ en: 'Made by Jarvis', zh: 'Jarvis 做的' })}
+                  </span>
+                  {[
+                    { d: { en: 'Day 1', zh: '第 1 天' }, p: { en: 'Arrive · Gion', zh: '到达 · 祇园' } },
+                    { d: { en: 'Day 2', zh: '第 2 天' }, p: { en: 'Kiyomizu-dera', zh: '清水寺 · 二年坂' } },
+                    { d: { en: 'Day 3', zh: '第 3 天' }, p: { en: 'Arashiyama', zh: '岚山竹林' }, edit: true },
+                    { d: { en: 'Day 4', zh: '第 4 天' }, p: { en: 'Nara', zh: '奈良' } },
+                    { d: { en: 'Day 5', zh: '第 5 天' }, p: { en: 'Fly home', zh: '返程' } },
+                  ].map((c) => (
+                    <div class:list={['day', { 'day--edit': c.edit }]} data-t={c.edit ? 'edit' : undefined}>
+                      <b>{t(c.d)}</b>
+                      {c.edit && <s>{t({ en: 'Fushimi Inari', zh: '伏见稻荷' })}</s>}
+                      <span>{t(c.p)}</span>
+                      {c.edit && (
+                        <span class="caret caret--blue caret--card">
+                          <span class="flag">Alice</span>
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div class="blk wishmini" style="left:20px;top:296px;width:250px">
+                  <p class="b-h b-h--wish">
+                    <Icon name="sparkles" size={13} />
+                    {t({ en: 'Wish · Budget per person', zh: '许愿格 · 人均预算' })}
+                  </p>
+                  <p class="big">¥9,600</p>
+                  <p class="b-note">{t({ en: 'Rail passes, hotels and meals', zh: '含交通、住宿和餐饮' })}</p>
+                </div>
+                <div class="note-card" style="left:290px;top:296px;width:330px" data-t="agentnote">
+                  <Avatar kind="agent" size={28} />
+                  <span>
+                    <b>Jarvis</b>
+                    {t({
+                      en: 'Day 3 is now Arashiyama, so I switched you to the JR Sagano line and updated the budget.',
+                      zh: '第 3 天改去岚山了，交通我换成了 JR 嵯峨野线，预算也跟着更新了。',
+                    })}
+                  </span>
+                </div>
+                <div class="note-card note-card--maya" style="left:20px;top:414px;width:250px">
+                  <Avatar name="Maya" color="green" size={28} />
+                  <span>
+                    <b>Maya</b>
+                    {t({ en: 'Go to the bamboo grove early, it gets crowded after 9.', zh: '竹林要早点去，9 点以后人就多了。' })}
+                  </span>
+                </div>
+              </div>
+              <aside class="side side--act" data-t="activity">
+                <p class="side-h side-h--plain">
+                  <Icon name="list" size={15} />
+                  <b>{t({ en: 'Activity', zh: '动态' })}</b>
+                </p>
+                <ul class="acts">
+                  {activity.map((a) => (
+                    <li>
+                      {a.agent ? <Avatar kind="agent" size={24} /> : <Avatar name={a.who} color={a.color} size={24} />}
+                      <span>
+                        <b>{a.who}</b> {t(a.what)}
+                        <em>{t(a.when)}</em>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'live' && (
+    <div class="sc">
+      <Place x={20} y={20} w={706} h={610} kind="window">
+        <Frame lang={lang} chrome="browser" url={`aiws-radio.${zone}`}>
+          <div class="live">
+            <div class="live-top" data-t="live">
+              <span class="onair">
+                <i />
+                {t({ en: 'Live', zh: '直播中' })}
+              </span>
+              <b>{t({ en: 'Public session · Friday Night Talk #12', zh: '公开课 · 周五夜谈 第 12 期' })}</b>
+              <span class="rec">
+                <i />
+                {t({ en: 'Recording', zh: '录制中' })}
+              </span>
+              <span class="count">
+                <Icon name="headphones" size={13} />
+                128
+              </span>
+            </div>
+            <div class="stage">
+              <p class="st-kicker">{t({ en: 'Friday Night Talk · #12', zh: '周五夜谈 · 第 12 期' })}</p>
+              <p class="st-title">{t({ en: 'Working from home, a year in', zh: '在家办公一年，我们学到了什么' })}</p>
+              <p class="st-sub">{t({ en: 'With Maya Chen', zh: '嘉宾：Maya Chen' })}</p>
+            </div>
+            <div class="live-row">
+              <div class="speakers" data-t="speakers">
+                <span class="spk spk--on">
+                  <Avatar name="Alice" color="blue" size={40} />
+                  <b>Alice</b>
+                  <em>{t({ en: 'Host', zh: '主持' })}</em>
+                </span>
+                <span class="spk spk--on">
+                  <Avatar name="Maya" color="green" size={40} />
+                  <b>Maya</b>
+                  <em>{t({ en: 'Guest', zh: '嘉宾' })}</em>
+                </span>
+                <span class="spk spk--empty">
+                  <span class="emp">
+                    <Icon name="mic" size={16} />
+                  </span>
+                  <em>{t({ en: 'Guest seat', zh: '嘉宾位' })}</em>
+                </span>
+              </div>
+              <div class="links" data-t="links">
+                <span class="lk">
+                  <Icon name="headphones" size={14} />
+                  <span>{t({ en: 'Audience link', zh: '观众链接' })}</span>
+                  <span class="mini">{t(L.copy)}</span>
+                </span>
+                <span class="lk">
+                  <Icon name="mic" size={14} />
+                  <span>{t({ en: 'Speaker link', zh: '发言嘉宾链接' })}</span>
+                  <span class="mini">{t(L.copy)}</span>
+                </span>
+                <span class="replay">
+                  <Icon name="circle-play" size={14} />
+                  {t({ en: 'Replays: #11 · #10 · #9', zh: '回放：第 11 期 · 第 10 期 · 第 9 期' })}
+                </span>
+              </div>
+            </div>
+          </div>
+        </Frame>
+      </Place>
+      <Place x={760} y={18} w={270} t="listener">
+        <PhoneFrame width={270}>
+          <div class="ph-live">
+            <p class="ph-top">
+              <span class="onair onair--sm">
+                <i />
+                {t({ en: 'Live', zh: '直播中' })}
+              </span>
+              <span>{t({ en: 'Friday Night Talk', zh: '周五夜谈' })}</span>
+            </p>
+            <div class="ph-stage">
+              <p>{t({ en: 'Working from home, a year in', zh: '在家办公一年，我们学到了什么' })}</p>
+            </div>
+            <div class="wave" aria-hidden="true">
+              {[8, 18, 26, 14, 30, 22, 10, 24, 34, 16, 28, 12, 20, 30, 18, 8, 22, 26].map((h) => (
+                <i style={`height:${h}px`} />
+              ))}
+            </div>
+            <p class="ph-who">
+              <Avatar name="Alice" color="blue" size={22} ring />
+              <Avatar name="Maya" color="green" size={22} ring />
+              <span>{t({ en: 'Alice and Maya are talking', zh: 'Alice 和 Maya 正在说话' })}</span>
+            </p>
+            <span class="ph-play">
+              <Icon name="pause" size={20} />
+            </span>
+            <p class="ph-foot">{t({ en: 'Listening · 128 people', zh: '正在收听 · 128 人' })}</p>
+          </div>
+        </PhoneFrame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'platform' && (
+    <div class="sc sc--plain">
+      {[
+        {
+          t: 'blocks',
+          tag: 'V',
+          h: { en: 'Blocks', zh: '积木块' },
+          p: {
+            en: 'What you see: HTML controls you put together. The canvas is a visual tool for building with them.',
+            zh: '你看到的部分：一块块 HTML 控件拼起来。画布本身就是一个可视化的开发工具。',
+          },
+          y: 26,
+        },
+        {
+          t: 'macros',
+          tag: 'C',
+          h: { en: 'Macros', zh: '宏' },
+          p: {
+            en: 'Code the AI writes for you. It keeps data in sync and turns it into the shape each block needs.',
+            zh: 'AI 替你写的代码。它让数据保持同步，并换成每个积木块需要的样子。',
+          },
+          y: 234,
+        },
+        {
+          t: 'data',
+          tag: 'M',
+          h: { en: 'Data', zh: '数据' },
+          p: {
+            en: 'Named data: every piece has its own name and travels between devices over the cyfs protocol.',
+            zh: '有名字的数据（named data）：每一份都有自己的名字，用 cyfs 协议在设备之间传递。',
+          },
+          y: 442,
+        },
+      ].map((b) => (
+        <div class="layer" style={`top:${b.y}px`} data-t={b.t}>
+          <span class="lay-tag">{b.tag}</span>
+          <span class="lay-txt">
+            <b>{t(b.h)}</b>
+            <span>{t(b.p)}</span>
+          </span>
+          <span class="lay-art">
+            {b.t === 'blocks' && (
+              <span class="art-blocks">
+                <span class="ab ab--table">
+                  {Array.from({ length: 9 }, () => (
+                    <i />
+                  ))}
+                </span>
+                <span class="ab ab--chart">
+                  <i style="height:30%" />
+                  <i style="height:70%" />
+                  <i style="height:50%" />
+                  <i style="height:90%" />
+                </span>
+                <span class="ab ab--text">
+                  <i />
+                  <i />
+                  <i class="s" />
+                </span>
+                <span class="ab ab--btn">{t({ en: 'Run', zh: '运行' })}</span>
+                <span class="drag">
+                  <Icon name="mouse-pointer-2" size={18} />
+                </span>
+              </span>
+            )}
+            {b.t === 'macros' && (
+              <span class="art-code">
+                <code>{'rows.filter(r => r.amount > 1000)'}</code>
+                <code>{'  .map(r => ({ ...r, flag: true }))'}</code>
+                <span class="spark">
+                  <Icon name="sparkles" size={14} />
+                  {t({ en: 'written by the AI', zh: 'AI 写的' })}
+                </span>
+              </span>
+            )}
+            {b.t === 'data' && (
+              <span class="art-data">
+                <span class="obj">
+                  <Icon name="file-text" size={14} />
+                  <code>obj:5f3a…c21</code>
+                </span>
+                <span class="obj">
+                  <Icon name="table" size={14} />
+                  <code>obj:9b07…e4d</code>
+                </span>
+                <span class="obj">
+                  <Icon name="image" size={14} />
+                  <code>obj:27cc…10a</code>
+                </span>
+              </span>
+            )}
+          </span>
+        </div>
+      ))}
+      <span class="sync sync--1">
+        <Icon name="arrow-up-down" size={18} />
+      </span>
+      <span class="sync sync--2">
+        <Icon name="arrow-up-down" size={18} />
+      </span>
+    </div>
+  )
+}
+
+<style>
+  .sc {
+    position: absolute;
+    inset: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #1b1b1a;
+  }
+
+  .sc--plain {
+    background: #eeeeec;
+  }
+
+  .muted {
+    color: #6b6b69;
+  }
+
+  /* ---------- Workspace shell ---------- */
+
+  .ws {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .ws-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    height: 52px;
+    padding: 0 16px;
+    background: #fdfdfc;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .crumb b {
+    font-weight: 600;
+  }
+
+  .slash {
+    color: #b0b0ad;
+  }
+
+  .ws-tile {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: linear-gradient(160deg, oklch(0.6 0.17 285), oklch(0.52 0.2 265));
+    color: #fff;
+  }
+
+  .top-r {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .stack {
+    display: flex;
+  }
+
+  .stack > :global(* + *) {
+    margin-left: -7px;
+  }
+
+  .tbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+    background: #f5f5f4;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .tbtn--dark {
+    background: #1b1b1a;
+    border-color: #1b1b1a;
+    color: #fdfdfc;
+  }
+
+  .tbtn--on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 12%, #fdfdfc);
+    border-color: color-mix(in srgb, oklch(0.553 0.171 265) 40%, transparent);
+    color: oklch(0.45 0.17 265);
+  }
+
+  .ws-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background-color: #f4f4f2;
+    background-image: radial-gradient(rgba(27, 27, 26, 0.13) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+  }
+
+  .ws-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ws-split--wide {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+
+  .blk {
+    position: absolute;
+    padding: 12px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    box-shadow: 0 1px 3px rgba(27, 27, 26, 0.06);
+  }
+
+  .blk--static {
+    position: static;
+  }
+
+  .b-h {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .b-h--wish {
+    color: oklch(0.5 0.17 265);
+  }
+
+  .b-title {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .b-text {
+    margin: 0;
+    font-size: 13px;
+    color: #4f4f4d;
+  }
+
+  .b-note {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: oklch(0.5 0.17 265);
+  }
+
+  .tb {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .tb th {
+    padding: 5px 6px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b6b69;
+    background: #f5f5f4;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .tb td {
+    padding: 5px 6px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+    white-space: nowrap;
+  }
+
+  .tb .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tb .hi {
+    background: color-mix(in srgb, oklch(0.74 0.13 65) 26%, #fdfdfc);
+    font-weight: 600;
+  }
+
+  .chip {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+
+  .chip--ok {
+    background: color-mix(in srgb, oklch(0.66 0.14 158) 16%, #fdfdfc);
+    color: oklch(0.45 0.12 158);
+  }
+
+  .chip--wait {
+    background: #f1f1f0;
+    color: #6b6b69;
+  }
+
+  .mini {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+    background: #fdfdfc;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .caret {
+    position: relative;
+    display: inline-block;
+    width: 2px;
+    height: 17px;
+    margin: 0 1px -3px;
+  }
+
+  .caret--green {
+    background: oklch(0.6 0.115 162);
+  }
+
+  .caret--amber {
+    background: oklch(0.65 0.13 60);
+  }
+
+  .caret--blue {
+    background: oklch(0.58 0.155 265);
+  }
+
+  .flag {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    padding: 1px 6px;
+    border-radius: 4px 4px 4px 0;
+    font-size: 11px;
+    line-height: 15px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .caret--green .flag {
+    background: oklch(0.6 0.115 162);
+  }
+
+  .caret--amber .flag {
+    background: oklch(0.65 0.13 60);
+  }
+
+  .caret--blue .flag {
+    background: oklch(0.58 0.155 265);
+  }
+
+  .typed--green {
+    background: color-mix(in srgb, oklch(0.6 0.115 162) 16%, transparent);
+    border-radius: 3px;
+  }
+
+  .by-agent {
+    position: absolute;
+    top: -11px;
+    left: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: oklch(0.58 0.13 292);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* ---------- ws-link ---------- */
+
+  .ws-body--paper {
+    background: #f4f4f2;
+  }
+
+  .paper {
+    position: absolute;
+    left: 40px;
+    top: 24px;
+    width: 500px;
+    bottom: 0;
+    padding: 30px 36px;
+    border-radius: 12px 12px 0 0;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    box-shadow: 0 1px 3px rgba(27, 27, 26, 0.06);
+  }
+
+  .p-title {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .p-meta {
+    margin: 0 0 20px;
+    font-size: 13px;
+    color: #6b6b69;
+  }
+
+  .p-day {
+    margin-bottom: 16px;
+  }
+
+  .p-h {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .p-p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 22px;
+    color: #3a3a39;
+  }
+
+  .pop {
+    position: absolute;
+    right: 20px;
+    top: 14px;
+    width: 380px;
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    border-radius: 16px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.08),
+      0 24px 60px rgba(30, 30, 30, 0.2);
+  }
+
+  .pop-h {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .pop-sub {
+    margin: -6px 0 0;
+    font-size: 13px;
+    color: #6b6b69;
+  }
+
+  .linkrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 7px 7px 12px;
+    border-radius: 10px;
+    border: 1px solid oklch(0.553 0.171 265);
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 6%, #fdfdfc);
+    font-size: 13px;
+  }
+
+  .linkrow > span:first-of-type {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .opts {
+    display: grid;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+
+  .opt + .opt {
+    border-top: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .opt em {
+    display: block;
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .sel {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: #f1f1f0;
+    font-size: 13px;
+  }
+
+  .toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: #d6d6d3;
+  }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  /* ---------- ws-canvas ---------- */
+
+  .seg {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    padding: 3px;
+    border-radius: 10px;
+    background: #f1f1f0;
+  }
+
+  .seg span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #4f4f4d;
+    white-space: nowrap;
+  }
+
+  .seg span.on {
+    background: #fdfdfc;
+    color: #1b1b1a;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .tools {
+    position: absolute;
+    left: 14px;
+    top: 16px;
+    display: grid;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    box-shadow: 0 4px 14px rgba(27, 27, 26, 0.08);
+  }
+
+  .tools span {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: #4f4f4d;
+  }
+
+  .tools span.on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 12%, #fdfdfc);
+    color: oklch(0.45 0.17 265);
+  }
+
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 104px;
+    padding-top: 4px;
+  }
+
+  .barcol {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+
+  .barcol i {
+    display: block;
+    width: 30px;
+    border-radius: 5px 5px 2px 2px;
+    background: oklch(0.62 0.14 265);
+  }
+
+  .barcol em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .stickies {
+    position: absolute;
+    display: flex;
+    gap: 14px;
+  }
+
+  .sticky {
+    display: block;
+    width: 140px;
+    min-height: 104px;
+    padding: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    box-shadow: 0 6px 14px rgba(27, 27, 26, 0.12);
+  }
+
+  .sticky--y {
+    background: #fbe7a1;
+    transform: rotate(-2deg);
+  }
+
+  .sticky--p {
+    background: #f8cfd6;
+    transform: rotate(2deg);
+  }
+
+  .mind {
+    padding: 0;
+  }
+
+  .mind-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: oklch(0.7 0.08 265);
+    stroke-width: 2;
+  }
+
+  .node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 5px 11px;
+    border-radius: 8px;
+    background: #f1f1f0;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .node--c {
+    background: oklch(0.553 0.171 265);
+    border-color: transparent;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .blk--img {
+    padding: 6px;
+  }
+
+  .blk--img :global(.photo) {
+    width: 100%;
+    height: 120px;
+    border-radius: 8px;
+  }
+
+  .cap {
+    display: block;
+    padding: 6px 4px 2px;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .todo {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  .todo li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .todo li.x {
+    color: #8a8a88;
+    text-decoration: line-through;
+  }
+
+  .box {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid #c9c9c6;
+    color: #fff;
+  }
+
+  .x .box {
+    background: oklch(0.553 0.171 265);
+    border-color: oklch(0.553 0.171 265);
+  }
+
+  .cal {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    font-size: 12px;
+    text-align: center;
+    color: #4f4f4d;
+  }
+
+  .cal span {
+    padding: 3px 0;
+    border-radius: 5px;
+  }
+
+  .cal .mk {
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .cal .mk2 {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 14%, #fdfdfc);
+  }
+
+  /* ---------- ws-switch ---------- */
+
+  .col-h {
+    position: absolute;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .olds {
+    position: absolute;
+    width: 360px;
+    display: grid;
+    gap: 14px;
+  }
+
+  .old {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    opacity: 0.92;
+  }
+
+  .old-i {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #e2e2df;
+    color: #6b6b69;
+  }
+
+  .old-t {
+    display: grid;
+  }
+
+  .old-t b {
+    font-size: 15px;
+  }
+
+  .old-t em,
+  .cap-bar em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .seatx {
+    padding: 3px 9px;
+    border-radius: 7px;
+    background: color-mix(in srgb, oklch(0.6 0.15 27) 12%, #fdfdfc);
+    color: oklch(0.5 0.15 27);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .cap-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cap-bar i {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, oklch(0.68 0.13 60) 88%, #e6e6e3 88%);
+  }
+
+  .arrow {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #fdfdfc;
+    color: oklch(0.553 0.171 265);
+    box-shadow: 0 4px 14px rgba(27, 27, 26, 0.1);
+  }
+
+  .mini-ws {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .mini-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    font-size: 14px;
+  }
+
+  .mini-body {
+    position: relative;
+    flex: 1;
+    background-color: #f4f4f2;
+    background-image: radial-gradient(rgba(27, 27, 26, 0.13) 1px, transparent 1.2px);
+    background-size: 16px 16px;
+  }
+
+  .mini-body > span {
+    position: absolute;
+  }
+
+  .m-doc {
+    left: 20px;
+    top: 20px;
+    width: 150px;
+    padding: 12px;
+    display: grid;
+    gap: 7px;
+    border-radius: 10px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+  }
+
+  .m-doc i {
+    height: 6px;
+    border-radius: 3px;
+    background: #dededb;
+  }
+
+  .m-doc i.l1 {
+    width: 70%;
+    height: 9px;
+    background: #bdbdba;
+  }
+
+  .m-doc i.l3 {
+    width: 55%;
+  }
+
+  .m-sticky {
+    width: 70px;
+    height: 64px;
+    box-shadow: 0 4px 10px rgba(27, 27, 26, 0.12);
+  }
+
+  .m-sticky--y {
+    left: 190px;
+    top: 22px;
+    background: #fbe7a1;
+    transform: rotate(-3deg);
+  }
+
+  .m-sticky--p {
+    left: 270px;
+    top: 30px;
+    background: #f8cfd6;
+    transform: rotate(3deg);
+  }
+
+  .m-table {
+    left: 20px;
+    top: 120px;
+    width: 190px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    padding: 1px;
+    border-radius: 8px;
+    background: rgba(27, 27, 26, 0.12);
+    overflow: hidden;
+  }
+
+  .m-table i {
+    height: 18px;
+    background: #fdfdfc;
+  }
+
+  .m-shape {
+    left: 240px;
+    top: 120px;
+    width: 120px;
+    height: 76px;
+    border-radius: 10px;
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 20%, #fdfdfc);
+    border: 2px solid oklch(0.553 0.171 265);
+  }
+
+  .m-circle {
+    left: 370px;
+    top: 138px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: oklch(0.6 0.115 162);
+  }
+
+  .m-tag {
+    left: 20px;
+    bottom: 14px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .disk {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+
+  .disk-i {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: color-mix(in srgb, oklch(0.6 0.115 162) 16%, #fdfdfc);
+    color: oklch(0.45 0.12 158);
+  }
+
+  .disk-t {
+    flex: 1;
+    display: grid;
+    gap: 6px;
+  }
+
+  .disk-t b {
+    font-size: 15px;
+  }
+
+  .disk-t em,
+  .noseat em {
+    font-style: normal;
+    font-size: 13px;
+    color: #6b6b69;
+  }
+
+  .meter {
+    height: 8px;
+    border-radius: 4px;
+    background: #ececea;
+    overflow: hidden;
+  }
+
+  .meter i {
+    display: block;
+    width: 9%;
+    height: 100%;
+    background: oklch(0.6 0.115 162);
+  }
+
+  .noseat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    color: oklch(0.45 0.17 265);
+  }
+
+  .noseat span {
+    display: grid;
+    color: #1b1b1a;
+  }
+
+  .noseat b {
+    font-size: 15px;
+  }
+
+  /* ---------- ws-notes ---------- */
+
+  .tablet {
+    padding: 16px;
+    border-radius: 34px;
+    background: #1b1b1c;
+    box-shadow:
+      inset 0 0 0 1.5px #3a3a3d,
+      0 24px 56px rgba(30, 30, 30, 0.28);
+    height: 582px;
+  }
+
+  .tab-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #fdfdfc;
+  }
+
+  .nt-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 18px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .pentools {
+    position: absolute;
+    left: 45%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    border-radius: 12px;
+    background: #f5f5f4;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .pentools > span:not(.dotc):not(.press) {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: #4f4f4d;
+  }
+
+  .pentools > span.on {
+    background: #1b1b1a;
+    color: #fff;
+  }
+
+  .press {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .press i {
+    display: block;
+    border-radius: 50%;
+    background: #1b1b1a;
+  }
+
+  .press i:nth-child(1) {
+    width: 4px;
+    height: 4px;
+  }
+
+  .press i:nth-child(2) {
+    width: 7px;
+    height: 7px;
+  }
+
+  .press i:nth-child(3) {
+    width: 10px;
+    height: 10px;
+  }
+
+  .dotc {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fdfdfc, 0 0 0 3px rgba(27, 27, 26, 0.15);
+  }
+
+  .offline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, oklch(0.66 0.14 158) 14%, #fdfdfc);
+    color: oklch(0.42 0.12 158);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .nt-body {
+    position: relative;
+    flex: 1;
+    background:
+      repeating-linear-gradient(transparent 0 41px, rgba(80, 110, 180, 0.12) 41px 42px),
+      #fdfdfc;
+  }
+
+  .ink {
+    position: absolute;
+    left: 20px;
+    top: 10px;
+    width: 440px;
+    height: 420px;
+    fill: none;
+    stroke: #23324f;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ink .hl {
+    stroke: oklch(0.553 0.171 265);
+  }
+
+  .ink .red {
+    stroke: oklch(0.6 0.15 27);
+  }
+
+  .stylus {
+    position: absolute;
+    left: 330px;
+    top: 300px;
+    width: 200px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    transform: rotate(-38deg);
+    transform-origin: 0 50%;
+  }
+
+  .stylus .tip {
+    width: 0;
+    height: 0;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+    border-right: 16px solid #9a9a98;
+  }
+
+  .stylus .body {
+    flex: 1;
+    height: 14px;
+    background: linear-gradient(#f2f2f0, #d4d4d1);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .stylus .end {
+    width: 18px;
+    height: 14px;
+    border-radius: 0 7px 7px 0;
+    background: #8a8a88;
+  }
+
+  .agent-say {
+    position: absolute;
+    right: 24px;
+    top: 22px;
+    width: 340px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 9%, #fdfdfc);
+    font-size: 13px;
+  }
+
+  .tidy {
+    position: absolute;
+    right: 24px;
+    top: 98px;
+    width: 340px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    box-shadow: 0 6px 20px rgba(27, 27, 26, 0.08);
+  }
+
+  .tidy ol {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* ---------- ws-wish ---------- */
+
+  .wish {
+    border-color: color-mix(in srgb, oklch(0.553 0.171 265) 40%, transparent);
+    box-shadow: 0 6px 20px rgba(60, 80, 160, 0.12);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .tabs span {
+    padding: 6px 10px;
+    font-size: 13px;
+    color: #6b6b69;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+
+  .tabs span.on {
+    color: #1b1b1a;
+    font-weight: 600;
+    border-bottom-color: oklch(0.553 0.171 265);
+  }
+
+  .wish-text {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f5f5f4;
+    font-size: 15px;
+    line-height: 23px;
+  }
+
+  .wish-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wish-foot em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .code pre {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #1e1f24;
+    color: #d8dbe6;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 18px;
+    white-space: pre;
+    overflow: hidden;
+  }
+
+  .code pre :global(i) {
+    font-style: normal;
+    color: #8b93a8;
+  }
+
+  /* ---------- ws-agent ---------- */
+
+  .built {
+    position: absolute;
+    left: 20px;
+    top: 24px;
+    right: 20px;
+    display: grid;
+    gap: 14px;
+    padding: 18px 14px 14px;
+    border-radius: 14px;
+    border: 2px dashed color-mix(in srgb, oklch(0.58 0.13 292) 55%, transparent);
+    background: color-mix(in srgb, oklch(0.58 0.13 292) 4%, transparent);
+  }
+
+  .kb-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .kb {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .kb-col {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 10px;
+    background: #ececea;
+  }
+
+  .kb-h {
+    margin: 0 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .kb-h em {
+    font-style: normal;
+    font-weight: 400;
+    color: #8a8a88;
+  }
+
+  .kb-card {
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    font-size: 13px;
+  }
+
+  .kb-card span {
+    color: #4f4f4d;
+  }
+
+  .kb-card em {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-left: 1px solid rgba(27, 27, 26, 0.08);
+    background: #fdfdfc;
+  }
+
+  .side-h {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .side-h > span {
+    display: grid;
+  }
+
+  .side-h em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .side-h--plain {
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .msgs {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 14px;
+    background: #f6f6f5;
+  }
+
+  .msg {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  .msg--me {
+    margin-left: 26px;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg--ag {
+    margin-right: 18px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    border-bottom-left-radius: 4px;
+  }
+
+  .act {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 12px;
+    color: oklch(0.45 0.12 158);
+  }
+
+  .compose {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 10px 12px 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.14);
+    font-size: 13px;
+    color: #8a8a88;
+  }
+
+  /* ---------- ws-import ---------- */
+
+  .ws--dim {
+    filter: saturate(0.6);
+    opacity: 0.55;
+  }
+
+  .imp {
+    position: absolute;
+    left: 110px;
+    top: 26px;
+    width: 540px;
+    display: grid;
+    gap: 16px;
+    padding: 22px 24px;
+    border-radius: 18px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.08),
+      0 28px 70px rgba(30, 30, 30, 0.24);
+  }
+
+  .imp-h {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .drop {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 2px dashed color-mix(in srgb, oklch(0.553 0.171 265) 50%, transparent);
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 5%, #fdfdfc);
+    color: oklch(0.5 0.17 265);
+  }
+
+  .drop span {
+    display: grid;
+    color: #1b1b1a;
+  }
+
+  .drop b {
+    font-size: 15px;
+  }
+
+  .drop em {
+    font-style: normal;
+    font-size: 13px;
+    color: #6b6b69;
+  }
+
+  .imp-list {
+    display: grid;
+    gap: 14px;
+  }
+
+  .imp-g {
+    display: grid;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #f7f7f6;
+  }
+
+  .imp-row {
+    display: grid;
+    grid-template-columns: 22px 1fr 18px 150px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+
+  .imp-f {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .imp-row > :global(svg) {
+    color: #8a8a88;
+  }
+
+  .imp-to {
+    padding: 3px 9px;
+    border-radius: 7px;
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 10%, #fdfdfc);
+    color: oklch(0.45 0.17 265);
+    font-size: 13px;
+    font-weight: 500;
+    justify-self: start;
+    white-space: nowrap;
+  }
+
+  /* ---------- ws-loop ---------- */
+
+  .plan {
+    position: absolute;
+    left: 20px;
+    top: 26px;
+    right: 20px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    padding: 18px 10px 12px;
+    border-radius: 14px;
+    border: 2px dashed color-mix(in srgb, oklch(0.58 0.13 292) 55%, transparent);
+    background: color-mix(in srgb, oklch(0.58 0.13 292) 4%, transparent);
+  }
+
+  .day {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    min-height: 120px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    font-size: 13px;
+  }
+
+  .day b {
+    font-size: 12px;
+    color: #6b6b69;
+    font-weight: 600;
+  }
+
+  .day span {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .day s {
+    font-size: 13px;
+    color: #9a9a98;
+  }
+
+  .day--edit {
+    background: color-mix(in srgb, oklch(0.58 0.155 265) 7%, #fdfdfc);
+    border-color: oklch(0.58 0.155 265);
+  }
+
+  .caret--card {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    height: 18px;
+  }
+
+  .caret--card .flag {
+    left: auto;
+    right: 0;
+    border-radius: 4px 4px 0 4px;
+  }
+
+  .wishmini .big {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .wishmini .b-note {
+    color: #6b6b69;
+    margin-top: 2px;
+  }
+
+  .note-card {
+    position: absolute;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid color-mix(in srgb, oklch(0.58 0.13 292) 40%, transparent);
+    box-shadow: 0 4px 14px rgba(27, 27, 26, 0.08);
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  .note-card b {
+    display: block;
+    font-size: 13px;
+  }
+
+  .note-card--maya {
+    border-color: rgba(27, 27, 26, 0.1);
+  }
+
+  .acts {
+    list-style: none;
+    margin: 0;
+    padding: 6px 14px;
+    display: grid;
+  }
+
+  .acts li {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    font-size: 13px;
+    line-height: 19px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .acts em {
+    display: block;
+    font-style: normal;
+    font-size: 12px;
+    color: #8a8a88;
+  }
+
+  /* ---------- ws-live ---------- */
+
+  .live {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #f4f4f2;
+  }
+
+  .live-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 16px;
+    background: #fdfdfc;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .onair {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: oklch(0.6 0.19 27);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .onair i,
+  .rec i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .rec {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-size: 12px;
+    color: oklch(0.55 0.17 27);
+  }
+
+  .count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: #4f4f4d;
+  }
+
+  .stage {
+    margin: 16px 16px 0;
+    height: 250px;
+    display: grid;
+    align-content: center;
+    gap: 6px;
+    padding: 0 36px;
+    border-radius: 14px;
+    background:
+      radial-gradient(120% 120% at 100% 100%, oklch(0.45 0.12 280) 0%, transparent 60%),
+      linear-gradient(140deg, #23253a, #121320);
+    color: #fff;
+  }
+
+  .st-kicker {
+    margin: 0;
+    font-size: 13px;
+    color: #b7bbd8;
+  }
+
+  .st-title {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+
+  .st-sub {
+    margin: 0;
+    font-size: 14px;
+    color: #c9cce0;
+  }
+
+  .live-row {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    align-items: start;
+    gap: 22px;
+    padding: 14px 16px 16px;
+  }
+
+  .speakers {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-content: start;
+    gap: 10px;
+  }
+
+  .spk {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 14px 6px 12px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    font-size: 13px;
+  }
+
+  .spk em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .spk--on :global(.av) {
+    box-shadow:
+      0 0 0 3px #fdfdfc,
+      0 0 0 5px oklch(0.66 0.14 158);
+  }
+
+  .spk--empty {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  .emp {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1.5px dashed #b8b8b5;
+    color: #8a8a88;
+  }
+
+  .links {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+  }
+
+  .lk {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 10px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .lk > span:first-of-type {
+    flex: 1;
+  }
+
+  .replay {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 4px;
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .ph-live {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    padding: 12px 14px 18px;
+    background: #f4f4f2;
+  }
+
+  .ph-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    align-self: stretch;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .onair--sm {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+
+  .ph-stage {
+    align-self: stretch;
+    height: 140px;
+    display: grid;
+    align-items: end;
+    padding: 14px;
+    border-radius: 12px;
+    background:
+      radial-gradient(120% 120% at 100% 100%, oklch(0.45 0.12 280) 0%, transparent 60%),
+      linear-gradient(140deg, #23253a, #121320);
+    color: #fff;
+  }
+
+  .ph-stage p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.25;
+    font-weight: 600;
+  }
+
+  .wave {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+  }
+
+  .wave i {
+    display: block;
+    width: 5px;
+    border-radius: 3px;
+    background: oklch(0.553 0.171 265);
+  }
+
+  .ph-who {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 0;
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .ph-who span {
+    margin-left: 8px;
+  }
+
+  .ph-who > :global(.av + .av) {
+    margin-left: -6px;
+  }
+
+  .ph-play {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #1b1b1a;
+    color: #fff;
+  }
+
+  .ph-foot {
+    margin: auto 0 0;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  /* ---------- ws-platform ---------- */
+
+  .layer {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    height: 182px;
+    display: grid;
+    grid-template-columns: 56px 380px 1fr;
+    align-items: center;
+    gap: 22px;
+    padding: 0 26px 0 20px;
+    border-radius: 18px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    box-shadow: 0 4px 16px rgba(27, 27, 26, 0.06);
+  }
+
+  .lay-tag {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 12%, #fdfdfc);
+    color: oklch(0.45 0.17 265);
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .lay-txt {
+    display: grid;
+    gap: 6px;
+  }
+
+  .lay-txt b {
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .lay-txt span {
+    font-size: 15px;
+    line-height: 22px;
+    color: #4f4f4d;
+  }
+
+  .lay-art {
+    position: relative;
+    height: 130px;
+  }
+
+  .art-blocks {
+    position: absolute;
+    inset: 0;
+  }
+
+  .ab {
+    position: absolute;
+    border-radius: 9px;
+    background: #f5f5f4;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+  }
+
+  .ab--table {
+    left: 0;
+    top: 10px;
+    width: 130px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    padding: 1px;
+    background: rgba(27, 27, 26, 0.14);
+    overflow: hidden;
+  }
+
+  .ab--table i {
+    height: 22px;
+    background: #fdfdfc;
+  }
+
+  .ab--chart {
+    left: 150px;
+    top: 10px;
+    width: 120px;
+    height: 72px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .ab--chart i {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    background: oklch(0.62 0.14 265);
+  }
+
+  .ab--text {
+    left: 0;
+    top: 90px;
+    width: 170px;
+    display: grid;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .ab--text i {
+    height: 6px;
+    border-radius: 3px;
+    background: #cfcfcc;
+  }
+
+  .ab--text i.s {
+    width: 60%;
+  }
+
+  .ab--btn {
+    left: 190px;
+    top: 96px;
+    padding: 6px 14px;
+    background: #1b1b1a;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .drag {
+    position: absolute;
+    left: 252px;
+    top: 52px;
+    color: #1b1b1a;
+  }
+
+  .art-code {
+    position: absolute;
+    inset: 8px 0;
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #1e1f24;
+  }
+
+  .art-code code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #d8dbe6;
+    white-space: pre;
+  }
+
+  .spark {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #b9c2ff;
+  }
+
+  .art-data {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    gap: 8px;
+  }
+
+  .obj {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: max-content;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: #f5f5f4;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    color: #4f4f4d;
+  }
+
+  .obj:nth-child(2) {
+    margin-left: 40px;
+  }
+
+  .obj:nth-child(3) {
+    margin-left: 80px;
+  }
+
+  .obj code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #1b1b1a;
+  }
+
+  .sync {
+    position: absolute;
+    right: 70px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    box-shadow: 0 0 0 4px #eeeeec;
+    z-index: 2;
+  }
+
+  .sync--1 {
+    top: 199px;
+  }
+
+  .sync--2 {
+    top: 407px;
+  }
+</style>

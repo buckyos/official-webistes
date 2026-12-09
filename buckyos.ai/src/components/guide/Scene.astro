@@ -1,0 +1,21 @@
+---
+// Picks a drawn scene by id: `<chapter>.<name>`. Each chapter keeps its scenes in one file under ./scenes.
+import type { Lang } from '../../i18n'
+import Agent from './scenes/Agent.astro'
+import Browser from './scenes/Browser.astro'
+import Desktop from './scenes/Desktop.astro'
+import Home from './scenes/Home.astro'
+import Workspace from './scenes/Workspace.astro'
+
+interface Props {
+  lang: Lang
+  id: string
+}
+const { lang, id } = Astro.props
+const [chapter, name] = id.split('.')
+const scenes = { desktop: Desktop, agent: Agent, workspace: Workspace, browser: Browser, home: Home } as const
+if (!(chapter in scenes)) throw new Error(`Unknown guide scene: ${id}`)
+const Chapter = scenes[chapter as keyof typeof scenes]
+---
+
+<Chapter lang={lang} name={name} />

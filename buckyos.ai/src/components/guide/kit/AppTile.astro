@@ -1,0 +1,90 @@
+---
+// A BuckyOS app icon as on the Desktop: a rounded tile in the app's color and its name under it.
+import { tr, type Copy, type Lang } from '../../../i18n'
+import Icon from '../../Icon.astro'
+
+export type AppId =
+  | 'files'
+  | 'messagehub'
+  | 'aiworkspace'
+  | 'agentbrowser'
+  | 'homestation'
+  | 'aicenter'
+  | 'settings'
+  | 'myagent'
+  | 'tasks'
+
+interface Props {
+  lang: Lang
+  app: AppId
+  size?: number
+  label?: boolean
+  t?: string
+}
+const { lang, app, size = 48, label = true, t } = Astro.props
+const apps: Record<AppId, { icon: string; tone: string; name: Copy }> = {
+  files: { icon: 'folder-open', tone: 'green', name: { en: 'Files', zh: '文件' } },
+  messagehub: { icon: 'message-square', tone: 'blue', name: 'MessageHub' },
+  aiworkspace: { icon: 'pen-line', tone: 'violet', name: { en: 'AI Workspace', zh: 'AI 工作区' } },
+  agentbrowser: { icon: 'globe', tone: 'blue', name: { en: 'Agent Browser', zh: 'Agent 浏览器' } },
+  homestation: { icon: 'waypoints', tone: 'blue', name: 'HomeStation' },
+  aicenter: { icon: 'brain', tone: 'blue', name: { en: 'AI Center', zh: 'AI 中心' } },
+  settings: { icon: 'settings', tone: 'slate', name: { en: 'Settings', zh: '设置' } },
+  myagent: { icon: 'sparkles', tone: 'violet', name: 'My Agent' },
+  tasks: { icon: 'clipboard-list', tone: 'amber', name: { en: 'Task Center', zh: '任务中心' } },
+}
+const a = apps[app]
+---
+
+<span class="app" data-t={t} style={`--s:${size}px`}>
+  <span class={`tile tile--${a.tone}`}><Icon name={a.icon} size={Math.round(size * 0.46)} /></span>
+  {label && <span class="name">{tr(a.name, lang)}</span>}
+</span>
+
+<style>
+  .app {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: calc(var(--s) * 1.7);
+  }
+
+  .tile {
+    display: grid;
+    place-items: center;
+    width: var(--s);
+    height: var(--s);
+    border-radius: calc(var(--s) * 0.26);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  .tile--blue {
+    background: oklch(0.58 0.155 265);
+  }
+
+  .tile--green {
+    background: oklch(0.6 0.115 162);
+  }
+
+  .tile--violet {
+    background: linear-gradient(160deg, oklch(0.6 0.17 285), oklch(0.52 0.2 265));
+  }
+
+  .tile--slate {
+    background: oklch(0.56 0.03 260);
+  }
+
+  .tile--amber {
+    background: oklch(0.68 0.13 60);
+  }
+
+  .name {
+    font-size: calc(var(--s) * 0.25);
+    line-height: 1.3;
+    color: #2a2a29;
+    text-align: center;
+    white-space: nowrap;
+  }
+</style>

@@ -1,0 +1,407 @@
+---
+// The "Get started" wizard (PRD "首屏和安装向导"): do you have a computer → Windows or Mac → the download with a
+// short illustrated guide whose last picture is your files in a browser. "No computer" goes to the hardware page.
+// `dialog` opens in place from any [data-start-wizard] link; `inline` is the /start/ page and the no-JS fallback.
+// /start/?os=windows|mac opens straight on that download, which is what "Copy link" on a phone hands over.
+import { href, tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { downloads } from '../data/downloads'
+import Icon from './Icon.astro'
+import Screen from './previews/Screen.astro'
+
+interface Props {
+  lang: Lang
+  mode: 'dialog' | 'inline'
+}
+const { lang, mode } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+
+const W = {
+  q1: { en: 'Do you have a computer you can install BuckyOS on?', zh: '你现在有一台可以安装 BuckyOS 的电脑吗？' },
+  q1hint: {
+    en: 'On your phone right now? That’s fine. You can install it on a computer at home later.',
+    zh: '现在用手机在看也没关系，之后可以装到家里的电脑上。',
+  },
+  yes: { en: 'Yes, I have a computer', zh: '有，我有电脑' },
+  yesHint: { en: 'A Windows PC or a Mac', zh: 'Windows 电脑或 Mac' },
+  no: { en: 'No, not right now', zh: '现在没有' },
+  noHint: { en: 'See devices that come with BuckyOS', zh: '看看预装 BuckyOS 的设备' },
+  q2: { en: 'Is it a Windows PC or a Mac?', zh: '你的电脑用 Windows 还是 macOS？' },
+  detected: { en: 'This device', zh: '当前设备' },
+  dlTitle: {
+    windows: { en: 'Install BuckyOS on your Windows PC', zh: '在 Windows 电脑上安装 BuckyOS' },
+    mac: { en: 'Install BuckyOS on your Mac', zh: '在 Mac 上安装 BuckyOS' },
+  },
+  onPhone: {
+    en: 'You’re on a phone. Copy this link and open it on the computer you want to install on.',
+    zh: '你正在用手机浏览。复制这个链接，到要安装的电脑上打开。',
+  },
+  fullGuide: { en: 'Full install guide', zh: '完整安装指引' },
+  notAvailable: { en: 'The download is not available yet', zh: '下载暂未开放' },
+}
+
+const guide = (os: 'windows' | 'mac') => [
+  {
+    stage: 'download' as const,
+    text:
+      os === 'windows'
+        ? { en: 'Download the installer and open it', zh: '下载安装程序并打开' }
+        : { en: 'Download the package and open it', zh: '下载安装包并打开' },
+  },
+  {
+    stage: 'setup' as const,
+    text: { en: 'Follow the installer. It takes a few minutes', zh: '按安装程序的提示操作，几分钟就好' },
+  },
+  {
+    stage: 'activate' as const,
+    text: { en: 'In the page that opens, choose a name and a password', zh: '在打开的页面里取一个名字、设一个密码' },
+  },
+  {
+    stage: 'open' as const,
+    text: {
+      en: 'Open your new address in a browser. These are the files on this computer',
+      zh: '在浏览器里打开你的新地址，看到的就是这台电脑上的文件',
+    },
+  },
+]
+
+const oses = [
+  { id: 'windows' as const, label: 'Windows', pkg: downloads.windows },
+  { id: 'mac' as const, label: 'Mac', pkg: downloads.mac },
+]
+const id = mode === 'dialog' ? 'start-dialog' : 'start-inline'
+---
+
+<div class:list={['wizard', `wizard--${mode}`]} data-wizard data-step="device" data-lang={lang} id={id}>
+  <div class="wz-top">
+    <button type="button" class="wz-back" data-wz-back hidden>
+      <Icon name="arrow-left" size={18} />
+      {t(ui.common.back)}
+    </button>
+    {
+      mode === 'dialog' && (
+        <button type="button" class="wz-close" data-wz-close>
+          <span class="sr-only">{t(ui.nav.close)}</span>
+          <Icon name="x" size={20} />
+        </button>
+      )
+    }
+  </div>
+
+  <section class="wz-step" data-for="device">
+    <h2 class="h2 wz-title" tabindex="-1">{t(W.q1)}</h2>
+    <p class="wz-hint">{t(W.q1hint)}</p>
+    <div class="choices">
+      <button type="button" class="choice" data-go="os">
+        <Icon name="laptop" size={22} />
+        <span><strong>{t(W.yes)}</strong><em>{t(W.yesHint)}</em></span>
+        <Icon name="chevron-right" size={18} class="chev" />
+      </button>
+      <a class="choice" href={href('/hardware/', lang)}>
+        <Icon name="package" size={22} />
+        <span><strong>{t(W.no)}</strong><em>{t(W.noHint)}</em></span>
+        <Icon name="chevron-right" size={18} class="chev" />
+      </a>
+    </div>
+  </section>
+
+  <section class="wz-step" data-for="os" hidden>
+    <h2 class="h2 wz-title" tabindex="-1">{t(W.q2)}</h2>
+    <div class="choices choices--2">
+      {
+        oses.map((o) => (
+          <button type="button" class="choice" data-go={`dl-${o.id}`} data-os={o.id}>
+            <Icon name={o.id} size={22} />
+            <span>
+              <strong>
+                {o.label}
+                <span class="detected" hidden>
+                  <span class="dot dot--on" />
+                  {t(W.detected)}
+                </span>
+              </strong>
+              <em>{t(o.pkg.requirements)}</em>
+            </span>
+            <Icon name="chevron-right" size={18} class="chev" />
+          </button>
+        ))
+      }
+    </div>
+  </section>
+
+  {
+    oses.map((o) => (
+      <section class="wz-step wz-dl" data-for={`dl-${o.id}`} hidden>
+        <h2 class="h2 wz-title" tabindex="-1">
+          {t(W.dlTitle[o.id])}
+        </h2>
+        <div class="dl-row">
+          {o.pkg.href ? (
+            <a class="btn btn--primary btn--lg" href={o.pkg.href} data-download={o.id}>
+              <Icon name={o.id} size={18} />
+              {t(o.pkg.label)}
+            </a>
+          ) : (
+            <span class="btn btn--secondary btn--lg" aria-disabled="true">
+              {t(W.notAvailable)}
+            </span>
+          )}
+          <span class="dl-meta">
+            <span class="mono">{o.pkg.file}</span>
+            <span>{t(o.pkg.requirements)}</span>
+          </span>
+        </div>
+        <div class="phone-note" data-phone-only hidden>
+          <Icon name="smartphone" size={18} />
+          <span>{t(W.onPhone)}</span>
+          <button type="button" class="btn btn--secondary btn--sm" data-copy={`${href('/start/', lang)}?os=${o.id}`}>
+            <Icon name="copy" size={16} />
+            <span data-copy-label>{t(ui.common.copyLink)}</span>
+          </button>
+        </div>
+        <ol class="guide">
+          {guide(o.id).map((g, i) => (
+            <li>
+              <div class="gshot">
+                <Screen lang={lang} screen={{ kind: 'install', os: o.id, stage: g.stage }} />
+              </div>
+              <span class="gtext">
+                <span class="gnum">{i + 1}</span>
+                {t(g.text)}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <a class="link" href={href(`/install/${o.id}/`, lang)}>
+          {t(W.fullGuide)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .wizard {
+    display: grid;
+    gap: 8px;
+    color: var(--text);
+  }
+
+  .wz-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .wz-back,
+  .wz-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px;
+    margin-left: -10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 15px;
+  }
+
+  .wz-close {
+    margin: 0 -10px 0 auto;
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .wz-back:hover,
+  .wz-close:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .wz-step {
+    display: grid;
+    gap: 16px;
+    animation: rise 320ms var(--ease) both;
+  }
+
+  .wz-title {
+    font-size: clamp(26px, 3vw, 34px);
+    outline: none;
+  }
+
+  .wz-hint {
+    margin: -4px 0 8px;
+    color: var(--text-2);
+  }
+
+  .choices {
+    display: grid;
+    gap: 12px;
+  }
+
+  .choices--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    min-height: 76px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    text-align: left;
+    text-decoration: none;
+    transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+  }
+
+  .choice:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  }
+
+  .choice > :global(svg:first-child) {
+    color: var(--text-2);
+  }
+
+  .choice span {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .choice strong {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .choice em {
+    font-style: normal;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .choice :global(.chev) {
+    color: var(--muted);
+  }
+
+  .detected {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .detected[hidden] {
+    display: none !important;
+  }
+
+  .dl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .dl-meta {
+    display: grid;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+
+  .phone-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .phone-note > span {
+    flex: 1 1 14rem;
+  }
+
+  .guide {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .guide li {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+
+  .gshot {
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #f3f3f2;
+  }
+
+  /* The guide pictures are drawn at 2x and scaled down, so they read as small screenshots. */
+  .gshot > :global(*) {
+    width: 200%;
+    height: 200%;
+    transform: scale(0.5);
+    transform-origin: 0 0;
+  }
+
+  .gtext {
+    display: flex;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-2);
+  }
+
+  .gnum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 720px) {
+    .choices--2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .guide {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,901 @@
+---
+// Web pages seen in a normal browser or in Agent Browser: the trip page the Agent built, its sign-in wall and publish
+// dialog, a mail sign-in and inbox, and a Japanese city-office form before, during and after the Agent's help.
+import { tr, type Copy, type Lang } from '../../i18n'
+import Icon from '../Icon.astro'
+import Frame from './Frame.astro'
+import Photo from './Photo.astro'
+
+type Page = 'trip' | 'login-wall' | 'publish' | 'mail-signin' | 'inbox' | 'jp-form' | 'jp-handoff' | 'jp-filling' | 'reflow'
+
+interface Props {
+  lang: Lang
+  url: string
+  chrome: 'plain' | 'agent'
+  page: Page
+  agent?: Copy
+  compact?: boolean
+}
+const { lang, url, chrome, page, agent, compact = false } = Astro.props
+const t = (c: Copy) => tr(c, lang)
+
+const trip = {
+  title: { en: 'Point Reyes day trip', zh: 'Point Reyes 一日游' },
+  date: { en: 'Saturday, December 12 · 4 people', zh: '12 月 12 日 周六 · 4 人' },
+  schedule: { en: 'Schedule', zh: '行程' },
+  rows: [
+    ['8:00', { en: 'Meet at Alice’s place', zh: '在 Alice 家集合' }],
+    ['9:30', { en: 'Bear Valley trailhead', zh: 'Bear Valley 步道入口' }],
+    ['12:30', { en: 'Lunch at Drakes Beach', zh: '在 Drakes Beach 吃午饭' }],
+    ['16:00', { en: 'Head home', zh: '返程' }],
+  ] as [string, Copy][],
+  carpool: { en: 'Carpool', zh: '拼车' },
+  cars: [
+    { en: 'Alice drives: Maya, Tom', zh: 'Alice 开车：Maya、Tom' },
+    { en: 'Sam drives on his own', zh: 'Sam 自己开车' },
+  ],
+  bring: { en: 'Bring', zh: '要带的' },
+  items: [
+    { en: 'Water', zh: '水' },
+    { en: 'Warm layers', zh: '保暖外套' },
+    { en: 'Lunch', zh: '午饭' },
+    { en: 'Binoculars', zh: '望远镜' },
+  ],
+}
+
+const L = {
+  wallTitle: { en: 'Sign in to see this page', zh: '登录后才能查看' },
+  wallBody: { en: 'Alice shared this page with people who sign in.', zh: 'Alice 把这个页面设为登录后可见。' },
+  signIn: { en: 'Sign in', zh: '登录' },
+  publish: { en: 'Publish site', zh: '发布网站' },
+  who: { en: 'Who can open it', zh: '谁能打开' },
+  anyone: { en: 'Anyone with the link', zh: '拿到链接的人' },
+  anyoneHint: { en: 'Visitors open the page directly', zh: '访客直接打开页面' },
+  signedIn: { en: 'Only people who sign in', zh: '登录后才能打开' },
+  signedInHint: { en: 'Visitors see a sign-in page first', zh: '访客会先看到登录页' },
+  publishBtn: { en: 'Publish', zh: '发布' },
+  mailSignIn: { en: 'Sign in', zh: '登录' },
+  mailContinue: { en: 'to continue to Gmail', zh: '以继续使用 Gmail' },
+  next: { en: 'Next', zh: '下一步' },
+  inbox: { en: 'Inbox', zh: '收件箱' },
+  handTitle: { en: 'Hand to Agent', zh: '交给 Agent' },
+  handText: {
+    en: 'Request one copy of my residence certificate by mail, sent to my home address. Use my details from my profile.',
+    zh: '帮我申请一份住民票，邮寄到我家。个人信息用我资料里的。',
+  },
+  start: { en: 'Start', zh: '开始' },
+  reflowTag: { en: 'Translated from Japanese · laid out for your phone', zh: '已从日文翻译 · 按手机重新排版' },
+  reflowTitle: { en: 'Request a copy of your residence record, by mail', zh: '邮寄申请住民票' },
+  reflowLead: { en: 'Three parts. It takes about five minutes.', zh: '共三部分，大约五分钟。' },
+  rAbout: { en: 'About you', zh: '你的信息' },
+  rName: { en: 'Full name', zh: '姓名' },
+  rBirth: { en: 'Date of birth', zh: '出生日期' },
+  rAddress: { en: 'Your address', zh: '你的住址' },
+  rMoved: { en: 'Date you moved in', zh: '迁入日期' },
+  rNeed: { en: 'What you need', zh: '要办理的' },
+  rCopies: { en: 'Copy of residence record × 1', zh: '住民票 × 1 份' },
+}
+
+const mails = [
+  { from: 'Harbor Inn', subject: { en: 'Your stay is confirmed', zh: '您的预订已确认' }, snippet: { en: 'Dec 12–14 · Confirmation 58213', zh: '12月12日至14日 · 确认号 58213' }, time: '7:48', on: true },
+  { from: 'Maya Chen', subject: { en: 'Re: Point Reyes', zh: '回复：Point Reyes' }, snippet: { en: 'I can bring the binoculars', zh: '我可以带望远镜' }, time: '7:10' },
+  { from: 'City Library', subject: { en: 'Your hold is ready', zh: '你预约的书到了' }, snippet: { en: 'Pick up by December 15', zh: '请在 12 月 15 日前取书' }, time: { en: 'Yesterday', zh: '昨天' } },
+  { from: 'Bay Credit Union', subject: { en: 'Your December statement', zh: '你的 12 月对账单' }, snippet: { en: 'Your statement is ready to view', zh: '对账单已可查看' }, time: { en: 'Yesterday', zh: '昨天' } },
+  { from: 'Trail Club', subject: { en: 'Winter hikes are open', zh: '冬季徒步开始报名' }, snippet: { en: 'Five new routes this season', zh: '本季新增五条路线' }, time: { en: 'Mon', zh: '周一' } },
+]
+
+const filled = page === 'jp-filling'
+const jpFields: { label: string; value: string; hot?: boolean }[] = [
+  { label: '氏名', value: 'ウォン　アリス' },
+  { label: 'フリガナ', value: 'ウォン　アリス' },
+  { label: '生年月日', value: '1990年5月12日' },
+  { label: '電話番号', value: '090-1234-5678' },
+  { label: '住所', value: '東京都渋谷区神南1-2-3' },
+  { label: '転入日', value: '2026年3月1日', hot: true },
+]
+---
+
+<Frame lang={lang} chrome={chrome === 'agent' ? 'agent' : 'browser'} url={url} agent={agent} compact={compact}>
+  <div class:list={['web', `web--${page}`]}>
+    {
+      (page === 'trip' || page === 'publish' || page === 'login-wall') && (
+        <div class:list={['trip', { dim: page !== 'trip' }]}>
+          <div class="hero">
+            <Photo photo="coast" />
+          </div>
+          <div class="tbody">
+            <h5>{t(trip.title)}</h5>
+            <p class="tdate">{t(trip.date)}</p>
+            <div class="tcols">
+              <section>
+                <h6>{t(trip.schedule)}</h6>
+                {trip.rows.map(([time, what]) => (
+                  <div class="trow">
+                    <span class="ttime">{time}</span>
+                    <span>{t(what)}</span>
+                  </div>
+                ))}
+              </section>
+              <section>
+                <h6>{t(trip.carpool)}</h6>
+                {trip.cars.map((c) => (
+                  <div class="trow">
+                    <Icon name="car" size={14} />
+                    <span>{t(c)}</span>
+                  </div>
+                ))}
+                <h6 class="mt">{t(trip.bring)}</h6>
+                <div class="chips">
+                  {trip.items.map((i) => (
+                    <span class="chip">{t(i)}</span>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      page === 'login-wall' && (
+        <div class="overlay overlay--solid">
+          <div class="dialog dialog--center">
+            <span class="lock">
+              <Icon name="lock" size={18} />
+            </span>
+            <strong>{t(L.wallTitle)}</strong>
+            <span class="muted">{t(L.wallBody)}</span>
+            <span class="btn-fake">{t(L.signIn)}</span>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      page === 'publish' && (
+        <div class="overlay">
+          <div class="dialog">
+            <strong>{t(L.publish)}</strong>
+            <span class="label">{t(L.who)}</span>
+            <span class="opt on">
+              <span class="radio" />
+              <span>
+                <b>{t(L.anyone)}</b>
+                <i>{t(L.anyoneHint)}</i>
+              </span>
+            </span>
+            <span class="opt">
+              <span class="radio" />
+              <span>
+                <b>{t(L.signedIn)}</b>
+                <i>{t(L.signedInHint)}</i>
+              </span>
+            </span>
+            <span class="linkrow">
+              <Icon name="link" size={13} />
+              {url}
+            </span>
+            <span class="btn-fake">{t(L.publishBtn)}</span>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      page === 'mail-signin' && (
+        <div class="signin">
+          <div class="dialog dialog--plain">
+            <span class="mail-mark">
+              <Icon name="mail" size={20} />
+            </span>
+            <strong class="big">{t(L.mailSignIn)}</strong>
+            <span class="muted">{t(L.mailContinue)}</span>
+            <span class="input-fake">alice.wong@gmail.com</span>
+            <span class="btn-fake btn-fake--right">{t(L.next)}</span>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      page === 'inbox' && (
+        <div class="inbox">
+          <div class="ibar">
+            <Icon name="inbox" size={15} />
+            <strong>{t(L.inbox)}</strong>
+            <span class="count">5</span>
+          </div>
+          {mails.map((m) => (
+            <div class:list={['mrow', { on: m.on && agent }, { unread: m.on }]}>
+              <span class="mfrom">{m.from}</span>
+              <span class="msub">
+                <b>{t(m.subject)}</b>
+                <span> — {t(m.snippet)}</span>
+              </span>
+              <span class="mtime">{typeof m.time === 'string' ? m.time : t(m.time)}</span>
+            </div>
+          ))}
+        </div>
+      )
+    }
+
+    {
+      (page === 'jp-form' || page === 'jp-handoff' || page === 'jp-filling') && (
+        <div class="jp-scroll">
+          <div class="jp" lang="ja">
+            <div class="jp-head">
+              <span class="jp-city">◯◯市 市民課</span>
+              <span class="jp-nav">
+                <span>くらし</span>
+                <span>手続き</span>
+                <span>子育て</span>
+                <span>English</span>
+              </span>
+            </div>
+            <h5>住民票の写し等の交付申請（郵送）</h5>
+            <p class="jp-note">※請求者本人の本人確認書類の写しを同封してください。代理人の場合は委任状が必要です。記入例をよく読んでから入力してください。</p>
+            <table>
+              <tbody>
+                {jpFields.map((f) => (
+                  <tr>
+                    <th>
+                      {f.label}
+                      <em>必須</em>
+                    </th>
+                    <td class:list={{ hot: filled && f.hot }}>{filled ? f.value : ''}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <th>
+                    請求するもの<em>必須</em>
+                  </th>
+                  <td>
+                    <span class="cb">{filled ? '■' : '□'} 住民票の写し</span>
+                    <span class="cb">□ 記載事項証明書</span>
+                    <span class="cb">通数 {filled ? '1' : '＿'} 通</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th>使用目的</th>
+                  <td>
+                    <span class="cb">□ 運転免許</span>
+                    <span class="cb">{filled ? '■' : '□'} 銀行</span>
+                    <span class="cb">□ その他</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <span class="jp-btn">確認画面へ進む</span>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      page === 'jp-handoff' && (
+        <div class="sheet">
+          <span class="grab" />
+          <strong>
+            <Icon name="bot" size={16} />
+            {t(L.handTitle)}
+          </strong>
+          <span class="sheet-text">{t(L.handText)}</span>
+          <span class="btn-fake">{t(L.start)}</span>
+        </div>
+      )
+    }
+
+    {
+      page === 'reflow' && (
+        <div class="reflow">
+          <span class="rtag">
+            <Icon name="languages" size={13} />
+            {t(L.reflowTag)}
+          </span>
+          <h5>{t(L.reflowTitle)}</h5>
+          <p class="muted">{t(L.reflowLead)}</p>
+          <div class="rsec">
+            <span class="rnum">1</span>
+            <strong>{t(L.rAbout)}</strong>
+          </div>
+          <span class="rlabel">{t(L.rName)}</span>
+          <span class="rinput">Alice Wong</span>
+          <span class="rlabel">{t(L.rBirth)}</span>
+          <span class="rinput">1990-05-12</span>
+          <div class="rsec">
+            <span class="rnum">2</span>
+            <strong>{t(L.rAddress)}</strong>
+          </div>
+          <span class="rlabel">{t(L.rMoved)}</span>
+          <span class="rinput">2026-03-01</span>
+          <div class="rsec">
+            <span class="rnum">3</span>
+            <strong>{t(L.rNeed)}</strong>
+          </div>
+          <span class="rcheck">
+            <Icon name="check" size={13} />
+            {t(L.rCopies)}
+          </span>
+        </div>
+      )
+    }
+  </div>
+</Frame>
+
+<style>
+  .web {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    background: #fff;
+    color: #1b1b1a;
+  }
+
+  h5,
+  h6 {
+    margin: 0;
+  }
+
+  .muted {
+    color: #6b6b69;
+  }
+
+  /* Trip page */
+  .trip {
+    height: 100%;
+    overflow: hidden;
+    background: #fbfaf7;
+  }
+
+  .hero {
+    height: 30%;
+    min-height: 88px;
+    overflow: hidden;
+  }
+
+  .tbody {
+    padding: 18px 22px;
+  }
+
+  .trip h5 {
+    font-size: 22px;
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .tdate {
+    margin: 4px 0 14px;
+    color: #6b6b69;
+  }
+
+  .tcols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  .trip h6 {
+    margin-bottom: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .trip h6.mt {
+    margin-top: 12px;
+  }
+
+  .trow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .trow :global(svg) {
+    color: #6b6b69;
+  }
+
+  .ttime {
+    width: 40px;
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: oklch(0.5 0.12 200);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #efece4;
+    font-size: 12px;
+  }
+
+  .dim {
+    filter: saturate(0.9);
+  }
+
+  /* Overlays and dialogs */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(20, 20, 21, 0.32);
+  }
+
+  .overlay--solid {
+    background: #f3f3f2;
+  }
+
+  .dialog {
+    display: grid;
+    gap: 10px;
+    width: min(320px, 100%);
+    padding: 20px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid rgba(27, 27, 26, 0.08);
+    box-shadow: 0 16px 40px rgba(51, 51, 51, 0.18);
+  }
+
+  .dialog--center {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .dialog--plain {
+    box-shadow: none;
+  }
+
+  .dialog strong {
+    font-size: 15px;
+  }
+
+  .dialog .big {
+    font-size: 20px;
+    font-weight: 500;
+  }
+
+  .lock,
+  .mail-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #f3f3f2;
+    color: #4f4f4d;
+  }
+
+  .label {
+    font-size: 11px;
+    color: #6b6b69;
+  }
+
+  .opt {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+  }
+
+  .opt.on {
+    border-color: oklch(0.553 0.171 265);
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 6%, #fff);
+  }
+
+  .opt b {
+    display: block;
+    font-weight: 600;
+  }
+
+  .opt i {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .radio {
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    flex: none;
+    border-radius: 50%;
+    border: 1.5px solid #b4b4b1;
+  }
+
+  .on .radio {
+    border: 4px solid oklch(0.553 0.171 265);
+  }
+
+  .linkrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f5f5f4;
+    font-size: 11px;
+    color: #4f4f4d;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .btn-fake {
+    justify-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 9px;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .btn-fake--right {
+    justify-self: end;
+  }
+
+  .input-fake {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 12px;
+    margin-top: 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(27, 27, 26, 0.2);
+  }
+
+  .signin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    background: #f5f5f4;
+    padding: 16px;
+  }
+
+  /* Inbox */
+  .inbox {
+    height: 100%;
+  }
+
+  .ibar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    color: #4f4f4d;
+  }
+
+  .ibar strong {
+    color: #1b1b1a;
+  }
+
+  .count {
+    font-size: 11px;
+    color: #6b6b69;
+  }
+
+  .mrow {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 64px;
+    gap: 12px;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.06);
+    color: #4f4f4d;
+  }
+
+  .mrow.unread .mfrom,
+  .mrow.unread b {
+    color: #1b1b1a;
+    font-weight: 600;
+  }
+
+  .mrow.on {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 9%, #fff);
+    box-shadow: inset 3px 0 0 oklch(0.553 0.171 265);
+  }
+
+  .mfrom {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .msub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .msub b {
+    font-weight: 500;
+  }
+
+  .msub span {
+    color: #8a8a87;
+  }
+
+  .mtime {
+    justify-self: end;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  /* Japanese form: a dense desktop page. On a phone it shows at desktop width, too small to read. */
+  .jp-scroll {
+    height: 100%;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .jp {
+    width: 620px;
+    padding: 14px 20px;
+    font-size: 12px;
+    line-height: 17px;
+    color: #222;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', var(--font-sans);
+  }
+
+  .jp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    margin: -14px -20px 12px;
+    background: #2f5d8a;
+    color: #fff;
+  }
+
+  .jp-nav {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+  }
+
+  .jp h5 {
+    margin-bottom: 6px;
+    font-size: 16px;
+    border-left: 4px solid #2f5d8a;
+    padding-left: 8px;
+  }
+
+  .jp-note {
+    margin: 0 0 10px;
+    font-size: 11px;
+    color: #a33;
+  }
+
+  .jp table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+  }
+
+  .jp th,
+  .jp td {
+    border: 1px solid #c9c9c9;
+    padding: 5px 8px;
+    height: 28px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .jp th {
+    width: 150px;
+    background: #eef2f6;
+    font-weight: 600;
+  }
+
+  .jp th em {
+    margin-left: 6px;
+    padding: 0 4px;
+    font-style: normal;
+    font-size: 10px;
+    background: #c33;
+    color: #fff;
+  }
+
+  .jp td.hot {
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 14%, #fff);
+    box-shadow: inset 0 0 0 2px oklch(0.553 0.171 265);
+  }
+
+  .cb {
+    margin-right: 12px;
+    white-space: nowrap;
+  }
+
+  .jp-btn {
+    display: inline-block;
+    padding: 6px 18px;
+    background: #2f5d8a;
+    color: #fff;
+  }
+
+  @container (max-width: 560px) {
+    .jp {
+      zoom: 0.52;
+    }
+
+    .tcols {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .tbody {
+      padding: 14px 16px;
+    }
+
+    .mrow {
+      grid-template-columns: minmax(0, 1fr) 48px;
+      grid-template-rows: auto auto;
+      height: auto;
+      padding: 8px 12px;
+      gap: 0 8px;
+    }
+
+    .mfrom {
+      grid-column: 1;
+    }
+
+    .mtime {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .msub {
+      grid-column: 1 / -1;
+    }
+
+    .msub span {
+      display: none;
+    }
+  }
+
+  /* Hand to Agent sheet */
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    gap: 10px;
+    padding: 10px 16px 16px;
+    border-radius: 18px 18px 0 0;
+    background: #fdfdfc;
+    box-shadow: 0 -12px 32px rgba(51, 51, 51, 0.18);
+  }
+
+  .grab {
+    justify-self: center;
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: #d6d6d3;
+  }
+
+  .sheet strong {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .sheet strong :global(svg) {
+    color: oklch(0.553 0.171 265);
+  }
+
+  .sheet-text {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.14);
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  /* Re-laid-out page */
+  .reflow {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    padding: 16px 18px;
+    background: #fdfdfc;
+    font-size: 14px;
+  }
+
+  .rtag {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 9%, #fff);
+    color: oklch(0.45 0.15 265);
+    font-size: 11px;
+  }
+
+  .reflow h5 {
+    margin-top: 6px;
+    font-size: 19px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  .reflow p {
+    margin: 0 0 4px;
+    font-size: 13px;
+  }
+
+  .rsec {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .rnum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #1b1b1a;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .rlabel {
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .rinput {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.16);
+    font-size: 15px;
+  }
+
+  .rcheck {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f5f5f4;
+  }
+
+  .rcheck :global(svg) {
+    color: oklch(0.6 0.115 162);
+  }
+</style>

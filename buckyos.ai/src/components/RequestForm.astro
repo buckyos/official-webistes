@@ -1,0 +1,102 @@
+---
+// A form that sends a request to the team (support, business inquiry, invite application, work submission). The
+// fields come from the slot; this wraps them with the submit button, the failure note and the "received" panel,
+// which links to the request's record page where replies show up.
+import { tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import Icon from './Icon.astro'
+
+interface Props {
+  lang: Lang
+  type: 'support' | 'uninstall' | 'enterprise' | 'waitlist' | 'work'
+  id: string
+  submit: { en: string; zh: string }
+  doneTitle: { en: string; zh: string }
+  doneBody: { en: string; zh: string }
+  /** Show the link to the record page in the "received" panel. */
+  recordLink?: boolean
+  /** Fill fields from the address (see wireForms), for the uninstaller's hand-over. */
+  prefill?: boolean
+  /** doneBody ends with "…to" and the email address follows it. */
+  echoEmail?: boolean
+}
+const { lang, type, id, submit, doneTitle, doneBody, recordLink = true, prefill = false, echoEmail = false } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const R = {
+  refused: {
+    en: 'Not sent. The form was not accepted and nothing was saved. Check the fields and try again.',
+    zh: '没有发送成功：表单未被接受，也没有保存任何内容。请检查填写内容后再试。',
+  },
+  unknown: {
+    en: 'We could not confirm it arrived. Try again: sending it again will not create a duplicate.',
+    zh: '无法确认是否已送达。请再试一次，重复发送不会产生重复的记录。',
+  },
+  open: { en: 'Open the record', zh: '打开这条记录' },
+  number: { en: 'Request number', zh: '记录编号' },
+}
+---
+
+<div class="rf">
+  <form class="form" data-request-form data-type={type} data-done={`${id}-done`} id={id} data-prefill={prefill ? '' : undefined}>
+    <slot />
+    <div class="form-note form-note--error" data-form-note data-refused={t(R.refused)} data-unknown={t(R.unknown)} role="alert" hidden>
+      <Icon name="circle-exclamation-point" size={18} />
+      <span data-text></span>
+    </div>
+    <div>
+      <button class="btn btn--primary btn--lg" type="submit" data-sending={t(ui.common.sending)}>{t(submit)}</button>
+    </div>
+  </form>
+  <div class="done panel" id={`${id}-done`} tabindex="-1" hidden>
+    <span class="done-icon"><Icon name="circle-check" size={22} /></span>
+    <h3 class="h3">{t(doneTitle)}</h3>
+    <p class="body">
+      {t(doneBody)}
+      {echoEmail && <>{' '}<span class="echo" data-echo-email /></>}
+    </p>
+    {
+      recordLink && (
+        <p class="small muted">
+          {t(R.number)}: <span class="mono" data-record-id />
+        </p>
+      )
+    }
+    {
+      recordLink && (
+        <a class="btn btn--secondary" data-record-link href="#">
+          {t(R.open)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      )
+    }
+  </div>
+</div>
+
+<script>
+  import { wireForms } from '../scripts/requests'
+  wireForms()
+</script>
+
+<style>
+  .done {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    padding: 28px;
+    border-radius: var(--radius-card);
+    outline: none;
+  }
+
+  .done-icon {
+    color: var(--success);
+  }
+
+  .echo:empty {
+    display: none;
+  }
+
+  .echo {
+    font-weight: 500;
+    color: var(--text);
+  }
+</style>

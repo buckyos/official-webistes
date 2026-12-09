@@ -1,0 +1,11 @@
+---
+import Install from '../../../views/Install.astro'
+
+export function getStaticPaths() {
+  return (['windows', 'mac'] as const).map((os) => ({ params: { os }, props: { os } }))
+}
+
+const { os } = Astro.props
+---
+
+<Install lang="zh" os={os} />

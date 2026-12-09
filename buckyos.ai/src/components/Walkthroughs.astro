@@ -1,0 +1,272 @@
+---
+// The short-video player behind each scenario's play button. A scenario with a recorded `video` plays it; until then
+// the player runs through the scenario's pictures with their captions, a few seconds each, ending on the result.
+// Each scenario's slides sit in an inert <template> until played, so the page does not lay them out up front.
+import { href, tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import type { Scenario } from '../data/scenarios'
+import Icon from './Icon.astro'
+import Screen from './previews/Screen.astro'
+
+interface Props {
+  lang: Lang
+  scenarios: Scenario[]
+}
+const { lang, scenarios } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const P = {
+  pause: { en: 'Pause', zh: '暂停' },
+  play: { en: 'Play', zh: '播放' },
+  steps: { en: 'See every step', zh: '看完整步骤' },
+  result: { en: 'The result', zh: '最后的结果' },
+}
+---
+
+<dialog class="player theme-dark" data-player aria-labelledby="player-title">
+  <div class="p-inner">
+    <div class="p-head">
+      <div class="p-bars" data-bars></div>
+      <div class="p-row">
+        <h2 class="p-title" id="player-title" data-title></h2>
+        <button type="button" class="p-icon" data-close>
+          <span class="sr-only">{t(ui.nav.close)}</span>
+          <Icon name="x" size={20} />
+        </button>
+      </div>
+    </div>
+    <div class="p-stage" data-stage></div>
+    <div class="p-foot">
+      <p class="p-caption" data-caption aria-live="polite"></p>
+      <div class="p-controls">
+        <button type="button" class="p-icon" data-prev>
+          <span class="sr-only">{t(ui.common.previous)}</span>
+          <Icon name="chevron-left" size={20} />
+        </button>
+        <button type="button" class="p-icon" data-toggle data-label-pause={t(P.pause)} data-label-play={t(P.play)}>
+          <span class="sr-only" data-toggle-label>{t(P.pause)}</span>
+          <Icon name="pause" size={18} class="i-pause" />
+          <Icon name="play" size={18} class="i-play" />
+        </button>
+        <button type="button" class="p-icon" data-next>
+          <span class="sr-only">{t(ui.common.next)}</span>
+          <Icon name="chevron-right" size={20} />
+        </button>
+        <a class="link p-more" data-more href="#">
+          {t(P.steps)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+{
+  scenarios.map((s) => (
+    <template data-walkthrough={s.slug} data-title={t(s.title)} data-href={href(`/scenarios/${s.slug}/`, lang)}>
+      {s.video ? (
+        <div class="slide" data-caption={t(s.summary)} data-video>
+          <video src={s.video} controls playsinline preload="metadata" />
+        </div>
+      ) : (
+        <>
+          {s.steps.map((step) => (
+            <div class="slide" data-caption={t(step.caption)}>
+              {step.image ? <img src={step.image} alt={t(step.caption)} /> : <Screen lang={lang} screen={step.screen} />}
+            </div>
+          ))}
+          <div class="slide" data-caption={`${t(P.result)}: ${t(s.result.title)}`}>
+            <Screen lang={lang} screen={s.result.screen} />
+          </div>
+        </>
+      )}
+    </template>
+  ))
+}
+
+<style is:global>
+  .player {
+    width: min(1040px, calc(100vw - 48px));
+    max-width: none;
+    max-height: calc(100dvh - 48px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: var(--surface);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  .player::backdrop {
+    background: rgba(10, 10, 11, 0.72);
+  }
+
+  .p-inner {
+    display: grid;
+    gap: 16px;
+    padding: 20px 24px 24px;
+  }
+
+  .p-bars {
+    display: flex;
+    gap: 4px;
+  }
+
+  .p-bars span {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .p-bars span i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--text);
+  }
+
+  .p-bars span.done i {
+    width: 100%;
+  }
+
+  .p-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 14px;
+  }
+
+  .p-title {
+    margin: 0;
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  .p-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .p-icon:hover {
+    background: var(--surface-3);
+  }
+
+  .p-icon .i-play {
+    display: none;
+  }
+
+  .player.paused .p-icon .i-play {
+    display: block;
+  }
+
+  .player.paused .p-icon .i-pause {
+    display: none;
+  }
+
+  .p-stage {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    max-height: calc(100dvh - 260px);
+    width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #e9e9e6;
+  }
+
+  .p-stage .slide {
+    position: absolute;
+    inset: 0;
+    animation: p-in 360ms var(--ease) both;
+  }
+
+  .p-stage .slide img,
+  .p-stage .slide video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+  }
+
+  @keyframes p-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .p-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .p-caption {
+    margin: 0;
+    font-size: 18px;
+    line-height: 26px;
+    color: var(--text);
+    min-height: 52px;
+    text-wrap: pretty;
+  }
+
+  .p-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .p-more {
+    margin-left: 12px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 720px) {
+    .player {
+      width: 100vw;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0;
+      border: 0;
+    }
+
+    .p-inner {
+      height: 100%;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+    }
+
+    .p-stage {
+      aspect-ratio: auto;
+      max-height: none;
+      height: 100%;
+    }
+
+    .p-foot {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .p-caption {
+      font-size: 17px;
+    }
+
+    .p-more {
+      margin-left: auto;
+    }
+  }
+</style>

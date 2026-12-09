@@ -1,0 +1,12 @@
+---
+import { scenarios } from '../../../data/scenarios'
+import Scenario from '../../../views/Scenario.astro'
+
+export function getStaticPaths() {
+  return scenarios.map((scenario) => ({ params: { slug: scenario.slug }, props: { scenario } }))
+}
+
+const { scenario } = Astro.props
+---
+
+<Scenario lang="zh" scenario={scenario} />

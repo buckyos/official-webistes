@@ -1,0 +1,226 @@
+---
+// Certified hardware (PRD "认证硬件页"): the same list the wizard's "no computer" answer opens.
+import { href, tr, type Lang } from '../i18n'
+import { devices, type DeviceStage } from '../data/hardware'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import PageTop from '../components/PageTop.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  title: { en: 'Devices that come with BuckyOS', zh: '预装 BuckyOS 的设备' },
+  lead: {
+    en: 'Hardware from our partners, with BuckyOS installed at the factory. Each card says how far along the device is.',
+    zh: '合作伙伴的硬件，出厂即预装 BuckyOS。每张卡片都标明设备目前的进度。',
+  },
+  empty: {
+    en: 'Partner hardware with BuckyOS preinstalled is in development. Stay tuned.',
+    zh: '合作伙伴预装 BuckyOS 的硬件正在开发中，敬请期待。',
+  },
+  stages: { en: 'How devices are listed here', zh: '设备在这里怎样展示' },
+  computer: { en: 'Have a Windows PC or a Mac?', zh: '手上有 Windows 电脑或 Mac？' },
+  computerBody: { en: 'You can install BuckyOS on it today.', zh: '现在就可以把 BuckyOS 装上去。' },
+  maker: { en: 'Make hardware?', zh: '你在做硬件？' },
+  makerBody: { en: 'Talk to us about shipping BuckyOS on your devices.', zh: '欢迎和我们聊聊在你的设备上预装 BuckyOS。' },
+  makerBtn: { en: 'Contact the team', zh: '联系团队' },
+  view: { en: 'See the Kickstarter project', zh: '查看 Kickstarter 项目' },
+  buy: { en: 'Buy from the partner', zh: '前往合作伙伴购买' },
+}
+const stageInfo: Record<DeviceStage, { label: { en: string; zh: string }; dot: string; body: { en: string; zh: string } }> = {
+  prototype: {
+    label: { en: 'Prototype', zh: '原型' },
+    dot: 'dot--warn',
+    body: { en: 'Photos and a description. Not for sale yet.', zh: '实物照片和介绍，尚未开售。' },
+  },
+  kickstarter: {
+    label: { en: 'On Kickstarter', zh: 'Kickstarter 众筹中' },
+    dot: 'dot--accent',
+    body: { en: 'Back the campaign on Kickstarter.', zh: '可以在 Kickstarter 上支持众筹。' },
+  },
+  'on-sale': {
+    label: { en: 'On sale', zh: '已开售' },
+    dot: 'dot--on',
+    body: { en: 'Price shown; buy from the partner’s store.', zh: '标明售价，到合作伙伴的商店购买。' },
+  },
+}
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.lead)}>
+  <PageTop title={t(C.title)} lead={t(C.lead)} />
+
+  <section class="band">
+    <div class="wrap">
+      {
+        devices.length === 0 ? (
+          <div class="empty panel">
+            <span class="status">
+              <span class="dot dot--warn" />
+            </span>
+            <p class="empty-text">{t(C.empty)}</p>
+          </div>
+        ) : (
+          <div class="grid grid--3">
+            {devices.map((d) => (
+              <article class="dev panel">
+                <img src={d.photo} alt={d.name} loading="lazy" />
+                <div class="dev-txt">
+                  <span class="status">
+                    <span class={`dot ${stageInfo[d.stage].dot}`} />
+                    {t(stageInfo[d.stage].label)}
+                    {d.stage === 'kickstarter' && d.campaign && ` · ${t(d.campaign)}`}
+                  </span>
+                  <h2 class="h3">{d.name}</h2>
+                  <p class="muted small">{d.partner}</p>
+                  <p class="body">{t(d.summary)}</p>
+                  {d.stage === 'on-sale' && d.price && <p class="price">{d.price}</p>}
+                  {d.stage === 'kickstarter' && d.url && (
+                    <a class="btn btn--secondary" href={d.url}>
+                      {t(C.view)}
+                      <Icon name="arrow-up-right" size={16} />
+                    </a>
+                  )}
+                  {d.stage === 'on-sale' && d.url && (
+                    <a class="btn btn--primary" href={d.url}>
+                      {t(C.buy)}
+                      <Icon name="arrow-up-right" size={16} />
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )
+      }
+
+      <div class="stages">
+        <h2 class="h3">{t(C.stages)}</h2>
+        <ul>
+          {
+            (Object.keys(stageInfo) as DeviceStage[]).map((k) => (
+              <li>
+                <span class="status">
+                  <span class={`dot ${stageInfo[k].dot}`} />
+                  <strong>{t(stageInfo[k].label)}</strong>
+                </span>
+                <span class="body small">{t(stageInfo[k].body)}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="grid grid--2 next">
+        <div class="card nextc">
+          <h2 class="h3">{t(C.computer)}</h2>
+          <p class="body">{t(C.computerBody)}</p>
+          <a class="btn btn--primary" href={href('/start/', lang)} data-start-wizard>{tr({ en: 'Get started', zh: '开始使用' }, lang)}</a>
+        </div>
+        <div class="card nextc">
+          <h2 class="h3">{t(C.maker)}</h2>
+          <p class="body">{t(C.makerBody)}</p>
+          <a class="btn btn--secondary" href={href('/business/?about=hardware#contact', lang)}>{t(C.makerBtn)}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .empty {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 40px;
+  }
+
+  .empty-text {
+    margin: 0;
+    font-size: clamp(18px, 2vw, 22px);
+    line-height: 1.45;
+    font-weight: 500;
+  }
+
+  .dev {
+    overflow: hidden;
+  }
+
+  .dev img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dev-txt {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    padding: 24px;
+  }
+
+  .dev-txt p {
+    margin: 0;
+  }
+
+  .price {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .stages {
+    margin-top: 56px;
+  }
+
+  .stages ul {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0;
+    max-width: 720px;
+  }
+
+  .stages li {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stages strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .next {
+    margin-top: 72px;
+  }
+
+  .nextc {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+    padding: 28px;
+  }
+
+  .nextc .btn {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .empty {
+      padding: 28px 24px;
+    }
+
+    .stages li {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+  }
+</style>

@@ -1,0 +1,302 @@
+---
+// One request's page (/support/record/?id=…&key=…): the original message and the team's replies. The link is the
+// credential, so the page is the same static file for everyone and loads the record in the browser.
+import { href, tr, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { typeLabels } from '../data/requests'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const C = {
+  title: { en: 'Your request', zh: '你的留言记录' },
+  desc: { en: 'Your message to the BuckyOS team and our replies.', zh: '你发给 BuckyOS 团队的留言，以及我们的回复。' },
+  back: { en: 'Support', zh: '支持' },
+  loading: { en: 'Loading your request…', zh: '正在载入…' },
+  missingTitle: { en: 'This link is incomplete', zh: '链接不完整' },
+  missingBody: {
+    en: 'A request link has a number and a key. Open the full link from your confirmation or email.',
+    zh: '留言记录的链接包含编号和密钥。请打开确认页或邮件里的完整链接。',
+  },
+  notFoundTitle: { en: 'We could not find this request', zh: '找不到这条记录' },
+  notFoundBody: {
+    en: 'The link may be cut off. Open the full link from your confirmation or email, or write to us again.',
+    zh: '链接可能被截断了。请打开确认页或邮件里的完整链接，或者重新给我们留言。',
+  },
+  errorTitle: { en: 'Could not load it right now', zh: '暂时无法载入' },
+  errorBody: {
+    en: 'Your request is not lost. Check your connection and try again in a moment.',
+    zh: '你的留言没有丢失。请检查网络，稍后再试。',
+  },
+  retry: { en: 'Try again', zh: '重试' },
+  write: { en: 'Write to us', zh: '给我们留言' },
+  sent: { en: 'Sent', zh: '发送于' },
+  you: { en: 'You', zh: '你' },
+  noMessage: { en: 'No message, only the uninstall.', zh: '没有留言，只记录了卸载。' },
+  waiting: {
+    en: 'No reply yet. Bookmark this page or keep the link; our reply will appear here.',
+    zh: '还没有回复。请收藏本页或保留链接，我们的回复会显示在这里。',
+  },
+  copy: { en: 'Copy link to this page', zh: '复制本页链接' },
+  another: { en: 'Write another message', zh: '再写一条留言' },
+}
+const status = {
+  received: { en: 'Received, waiting for a reply', zh: '已收到，等待回复' },
+  answered: { en: 'Answered', zh: '已回复' },
+  closed: { en: 'Closed', zh: '已关闭' },
+}
+const labels = Object.fromEntries(Object.entries(typeLabels).map(([k, v]) => [k, t(v)]))
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.desc)} noindex>
+  <section class="band rec-band">
+    <div class="wrap wrap--narrow">
+      <a class="link back" href={href('/support/', lang)}>
+        <Icon name="arrow-left" size={16} />
+        {t(C.back)}
+      </a>
+
+      <div
+        class="rec"
+        data-record
+        data-labels={JSON.stringify(labels)}
+        data-status={JSON.stringify({ received: t(status.received), answered: t(status.answered), closed: t(status.closed) })}
+        data-you={t(C.you)}
+        data-no-message={t(C.noMessage)}
+        data-copied={t(ui.common.copied)}
+      >
+        <div class="state" data-state="loading">
+          <p class="muted">{t(C.loading)}</p>
+        </div>
+
+        <div class="state" data-state="missing" hidden>
+          <h1 class="h2">{t(C.missingTitle)}</h1>
+          <p class="body">{t(C.missingBody)}</p>
+          <a class="btn btn--secondary" href={href('/support/#contact', lang)}>{t(C.write)}</a>
+        </div>
+
+        <div class="state" data-state="not-found" hidden>
+          <h1 class="h2">{t(C.notFoundTitle)}</h1>
+          <p class="body">{t(C.notFoundBody)}</p>
+          <a class="btn btn--secondary" href={href('/support/#contact', lang)}>{t(C.write)}</a>
+        </div>
+
+        <div class="state" data-state="error" hidden>
+          <h1 class="h2">{t(C.errorTitle)}</h1>
+          <p class="body">{t(C.errorBody)}</p>
+          <button class="btn btn--secondary" type="button" data-retry>
+            <Icon name="refresh-cw" size={16} />
+            {t(C.retry)}
+          </button>
+        </div>
+
+        <div class="state" data-state="loaded" hidden>
+          <header class="rec-head">
+            <span class="muted" data-type></span>
+            <h1 class="h1 mono rec-id" data-id></h1>
+            <span class="status" data-status-line><span class="dot"></span><span data-status-text></span></span>
+          </header>
+
+          <ol class="thread" data-thread></ol>
+
+          <p class="waiting form-note" data-waiting hidden>
+            <Icon name="clock" size={18} />
+            <span>{t(C.waiting)}</span>
+          </p>
+
+          <div class="actions rec-actions">
+            <button class="btn btn--secondary" type="button" data-copy>
+              <Icon name="copy" size={16} />
+              <span data-copy-label>{t(C.copy)}</span>
+            </button>
+            <a class="link" href={href('/support/#contact', lang)}>
+              {t(C.another)}
+              <Icon name="arrow-right" size={16} />
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { fetchRecord, remember } from '../scripts/requests'
+
+  const root = document.querySelector<HTMLElement>('[data-record]')!
+  const lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'
+  const fmt = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+  const when = (iso: string) => {
+    const d = new Date(iso)
+    return Number.isNaN(d.getTime()) ? '' : fmt.format(d)
+  }
+  const show = (state: string) => {
+    for (const el of root.querySelectorAll<HTMLElement>('[data-state]')) el.hidden = el.dataset.state !== state
+  }
+  const q = new URLSearchParams(location.search)
+  const id = q.get('id') ?? ''
+  const key = q.get('key') ?? ''
+
+  const entry = (author: string, time: string, body: string, team: boolean) => {
+    const li = document.createElement('li')
+    li.className = team ? 'msg msg--team' : 'msg'
+    const head = document.createElement('div')
+    head.className = 'msg-head'
+    const who = document.createElement('strong')
+    who.textContent = author
+    const at = document.createElement('span')
+    at.className = 'muted small'
+    at.textContent = when(time)
+    head.append(who, at)
+    const text = document.createElement('p')
+    text.className = 'msg-body'
+    text.textContent = body
+    li.append(head, text)
+    return li
+  }
+
+  async function load() {
+    if (!id || !key) return show('missing')
+    show('loading')
+    const r = await fetchRecord(id, key)
+    if (r === 'not-found') return show('not-found')
+    if (r === 'error') return show('error')
+
+    remember({ id: r.id, key, type: r.type, created_at: r.created_at })
+    const labels = JSON.parse(root.dataset.labels || '{}') as Record<string, string>
+    const status = JSON.parse(root.dataset.status || '{}') as Record<string, string>
+    root.querySelector('[data-type]')!.textContent = labels[r.type] ?? r.type
+    root.querySelector('[data-id]')!.textContent = r.id
+    const dot = root.querySelector<HTMLElement>('[data-status-line] .dot')!
+    dot.className = `dot ${r.status === 'answered' ? 'dot--on' : r.status === 'closed' ? 'dot--off' : 'dot--warn'}`
+    root.querySelector('[data-status-text]')!.textContent = status[r.status] ?? r.status
+
+    const thread = root.querySelector<HTMLOListElement>('[data-thread]')!
+    thread.replaceChildren(
+      entry(root.dataset.you || 'You', r.created_at, r.message.trim() || root.dataset.noMessage || '', false),
+      ...r.replies.map((x) => entry(x.author, x.created_at, x.body, true)),
+    )
+    root.querySelector<HTMLElement>('[data-waiting]')!.hidden = r.replies.length > 0 || r.status === 'closed'
+    document.title = `${r.id} · ${document.title}`
+    show('loaded')
+  }
+
+  root.querySelector('[data-retry]')?.addEventListener('click', load)
+  root.querySelector('[data-copy]')?.addEventListener('click', async () => {
+    const label = root.querySelector<HTMLElement>('[data-copy-label]')!
+    const before = label.textContent
+    try {
+      await navigator.clipboard.writeText(location.href)
+      label.textContent = root.dataset.copied || before
+      setTimeout(() => (label.textContent = before), 2000)
+    } catch {
+      window.prompt('', location.href)
+    }
+  })
+  load()
+</script>
+
+<style>
+  .rec-band {
+    padding-block: 48px 112px;
+    min-height: 70vh;
+  }
+
+  .back {
+    margin-bottom: 32px;
+  }
+
+  .state {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+  }
+
+  .state p {
+    margin: 0;
+  }
+
+  .rec-head {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+    width: 100%;
+  }
+
+  .rec-id {
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+
+  .thread {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .thread :global(.msg) {
+    display: grid;
+    gap: 8px;
+    padding: 20px 24px;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .thread :global(.msg--team) {
+    background: var(--surface-2);
+    border-color: transparent;
+    margin-left: 32px;
+  }
+
+  .thread :global(.msg-head) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+
+  .thread :global(.msg-head strong) {
+    font-weight: 600;
+  }
+
+  .thread :global(.msg-body) {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 16px;
+    line-height: 26px;
+  }
+
+  .waiting {
+    width: 100%;
+  }
+
+  .rec-actions {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 720px) {
+    .rec-band {
+      padding-block: 32px 80px;
+    }
+
+    .thread :global(.msg) {
+      padding: 16px 18px;
+    }
+
+    .thread :global(.msg--team) {
+      margin-left: 16px;
+    }
+  }
+</style>

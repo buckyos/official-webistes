@@ -1,0 +1,203 @@
+---
+// The illustrated install guide for one platform. Its last picture is the user's own files in a browser, which is
+// where a visit to the site turns into using BuckyOS (PRD "产品定位与目标").
+import { href, tr, type Lang } from '../i18n'
+import { downloads } from '../data/downloads'
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+import PageTop from '../components/PageTop.astro'
+import Screen from '../components/previews/Screen.astro'
+
+interface Props {
+  lang: Lang
+  os: 'windows' | 'mac'
+}
+const { lang, os } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+const pkg = os === 'windows' ? downloads.windows : downloads.mac
+const name = os === 'windows' ? 'Windows' : 'Mac'
+const C = {
+  title: { en: `Install BuckyOS on ${name}`, zh: `在 ${name} 上安装 BuckyOS` },
+  lead: {
+    en: 'Four steps, about ten minutes. At the end you will open this computer’s files in a browser.',
+    zh: '四步，大约十分钟。最后你会在浏览器里打开这台电脑上的文件。',
+  },
+  needs: { en: 'You need', zh: '需要' },
+  other: os === 'windows' ? { en: 'Installing on a Mac instead?', zh: '要装在 Mac 上？' } : { en: 'Installing on Windows instead?', zh: '要装在 Windows 上？' },
+  stuck: { en: 'Stuck on a step?', zh: '卡在某一步？' },
+  stuckBody: {
+    en: 'Check the common questions, or send us a note. Every request gets a page where you can see our reply.',
+    zh: '先看看常见问题，也可以直接给我们留言。每条留言都有一个页面，可以回来查看我们的回复。',
+  },
+  faq: { en: 'Common questions', zh: '常见问题' },
+  contact: { en: 'Contact support', zh: '联系支持' },
+}
+const steps = [
+  {
+    stage: 'download' as const,
+    title: { en: 'Download and open the installer', zh: '下载并打开安装程序' },
+    body:
+      os === 'windows'
+        ? { en: `Download ${pkg.file} and open it from your Downloads folder.`, zh: `下载 ${pkg.file}，在「下载」文件夹里打开它。` }
+        : { en: `Download ${pkg.file} and open it from your Downloads folder.`, zh: `下载 ${pkg.file}，在「下载」文件夹里打开它。` },
+  },
+  {
+    stage: 'setup' as const,
+    title: { en: 'Follow the installer', zh: '按安装程序的提示操作' },
+    body:
+      os === 'windows'
+        ? {
+            en: 'Windows asks whether to let the installer make changes to your computer. Choose Yes, then follow the installer to the end.',
+            zh: 'Windows 会询问是否允许安装程序更改你的电脑，选择「是」，然后按提示装完。',
+          }
+        : {
+            en: 'macOS asks for your Mac’s password to install. Enter it, then follow the installer to the end.',
+            zh: 'macOS 会要求输入这台 Mac 的密码，输入后按提示装完。',
+          },
+  },
+  {
+    stage: 'activate' as const,
+    title: { en: 'Choose a name and a password', zh: '取一个名字，设一个密码' },
+    body: {
+      en: 'When the installer finishes, a setup page opens in your browser. The name you choose becomes your address, such as alice.web3.buckyos.ai.',
+      zh: '安装完成后，浏览器会打开一个设置页面。你取的名字会成为你的地址，比如 alice.web3.buckyos.ai。',
+    },
+  },
+  {
+    stage: 'open' as const,
+    title: { en: 'Open your files in a browser', zh: '在浏览器里打开你的文件' },
+    body: {
+      en: 'Open your address in any browser, on this computer or on your phone, and sign in. In Files you will find the folders on this computer.',
+      zh: '在任意浏览器里打开你的地址并登录，这台电脑或手机都可以。在「文件」里能找到这台电脑上的文件夹。',
+    },
+  },
+]
+---
+
+<Base lang={lang} title={t(C.title)} description={t(C.lead)}>
+  <PageTop title={t(C.title)} lead={t(C.lead)}>
+    <div class="actions">
+      <a class="btn btn--primary btn--lg" href={pkg.href}>
+        <Icon name={os} size={18} />
+        {t(pkg.label)}
+      </a>
+      <span class="status"><span class="dot dot--on"></span>{t(C.needs)}: {t(pkg.requirements)}</span>
+    </div>
+  </PageTop>
+
+  <section class="band">
+    <div class="wrap">
+      <ol class="isteps">
+        {
+          steps.map((s, i) => (
+            <li class="istep">
+              <div class="itxt">
+                <span class="num">{i + 1}</span>
+                <h2 class="h3">{t(s.title)}</h2>
+                <p class="body">{t(s.body)}</p>
+              </div>
+              <figure class="shot">
+                <Screen lang={lang} screen={{ kind: 'install', os, stage: s.stage }} />
+              </figure>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="after">
+        <div class="panel help">
+          <h2 class="h3">{t(C.stuck)}</h2>
+          <p class="body">{t(C.stuckBody)}</p>
+          <div class="actions">
+            <a class="btn btn--secondary" href={href('/support/#faq', lang)}>{t(C.faq)}</a>
+            <a class="link" href={href('/support/#contact', lang)}>
+              {t(C.contact)}
+              <Icon name="arrow-right" size={16} />
+            </a>
+          </div>
+        </div>
+        <a class="link other" href={href(`/install/${os === 'windows' ? 'mac' : 'windows'}/`, lang)}>
+          {t(C.other)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .isteps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 72px;
+  }
+
+  .istep {
+    display: grid;
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+    gap: 48px;
+    align-items: center;
+  }
+
+  .itxt {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .itxt .h3 {
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
+  .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .shot {
+    margin: 0;
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+  }
+
+  .after {
+    display: grid;
+    gap: 24px;
+    margin-top: 96px;
+    max-width: 720px;
+  }
+
+  .help {
+    display: grid;
+    gap: 12px;
+    padding: 32px;
+  }
+
+  .help .actions {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 860px) {
+    .istep {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .shot {
+      aspect-ratio: 4 / 3.4;
+    }
+  }
+</style>

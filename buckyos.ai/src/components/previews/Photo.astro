@@ -1,0 +1,108 @@
+---
+// Stand-ins for the user's own photos in the product views: flat scenes in muted colors, drawn so a thumbnail reads
+// as "a photo" without pretending to be a real one.
+interface Props {
+  photo: 'temple' | 'coast' | 'family' | 'city'
+  class?: string
+}
+const { photo, class: className } = Astro.props
+---
+
+<svg class:list={['photo', className]} viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  {
+    photo === 'temple' && (
+      <g>
+        <rect width="160" height="120" fill="#e9c9a8" />
+        <rect y="58" width="160" height="62" fill="#d9a57f" />
+        <circle cx="118" cy="40" r="13" fill="#f4dfc4" />
+        <path d="M0 78 30 62 52 70 80 54 110 70 160 58V120H0Z" fill="#8c6a5a" opacity=".55" />
+        <g fill="#5b3a33">
+          <rect x="66" y="30" width="2" height="10" />
+          <path d="M52 42h30l-4 5H56Z" />
+          <rect x="58" y="47" width="18" height="8" />
+          <path d="M48 55h38l-5 6H53Z" />
+          <rect x="55" y="61" width="24" height="9" />
+          <path d="M44 70h46l-6 6H50Z" />
+          <rect x="52" y="76" width="30" height="24" />
+        </g>
+        <path d="M0 100h160v20H0Z" fill="#4a3330" />
+        <path d="M0 96c20-4 34 2 52-1s30-6 54-2 36 2 54-1v8H0Z" fill="#6e4b42" />
+      </g>
+    )
+  }
+  {
+    photo === 'coast' && (
+      <g>
+        <rect width="160" height="120" fill="#cfdde6" />
+        <rect y="62" width="160" height="58" fill="#6f93a8" />
+        <path d="M0 62h160v6H0Z" fill="#9fbccb" />
+        <path d="M96 30c14 2 24 12 30 26l34 8v56H74c4-26 10-58 22-90Z" fill="#7d8a6e" />
+        <path d="M110 44c10 6 18 16 22 28l28 8v40H92c4-28 10-52 18-76Z" fill="#5f6d52" />
+        <path d="M0 98c26-6 46 2 70-2v24H0Z" fill="#c8b79a" />
+        <path d="M18 70h30M60 76h20M8 84h18" stroke="#e6eef3" stroke-width="1.5" stroke-linecap="round" opacity=".8" />
+      </g>
+    )
+  }
+  {
+    photo === 'family' && (
+      <g>
+        <rect width="160" height="120" fill="#efe2cf" />
+        <rect y="78" width="160" height="42" fill="#c9a98a" />
+        <rect x="46" y="62" width="68" height="26" rx="3" fill="#f7efe4" />
+        <rect x="46" y="62" width="68" height="7" rx="3" fill="#e7b7b0" />
+        <rect x="40" y="86" width="80" height="5" rx="2.5" fill="#f2e8da" />
+        <g fill="#8c6a5a">
+          <rect x="62" y="48" width="3" height="14" rx="1" />
+          <rect x="79" y="46" width="3" height="16" rx="1" />
+          <rect x="96" y="48" width="3" height="14" rx="1" />
+        </g>
+        <g fill="#f0b45c">
+          <ellipse cx="63.5" cy="44" rx="2.6" ry="4" />
+          <ellipse cx="80.5" cy="42" rx="2.6" ry="4" />
+          <ellipse cx="97.5" cy="44" rx="2.6" ry="4" />
+        </g>
+        <circle cx="22" cy="30" r="18" fill="#f6d9a6" opacity=".55" />
+        <circle cx="140" cy="22" r="14" fill="#f6d9a6" opacity=".45" />
+      </g>
+    )
+  }
+  {
+    photo === 'city' && (
+      <g>
+        <rect width="160" height="120" fill="#2a3346" />
+        <circle cx="128" cy="24" r="8" fill="#e8dcc0" />
+        <g fill="#3d4760">
+          <rect x="6" y="54" width="22" height="66" />
+          <rect x="30" y="40" width="18" height="80" />
+          <rect x="52" y="60" width="26" height="60" />
+          <rect x="82" y="34" width="16" height="86" />
+          <rect x="102" y="50" width="24" height="70" />
+          <rect x="130" y="62" width="26" height="58" />
+        </g>
+        <g fill="#e9c47c">
+          <rect x="11" y="62" width="4" height="4" />
+          <rect x="19" y="74" width="4" height="4" />
+          <rect x="35" y="50" width="4" height="4" />
+          <rect x="35" y="70" width="4" height="4" />
+          <rect x="58" y="68" width="4" height="4" />
+          <rect x="68" y="80" width="4" height="4" />
+          <rect x="87" y="44" width="4" height="4" />
+          <rect x="87" y="64" width="4" height="4" />
+          <rect x="108" y="58" width="4" height="4" />
+          <rect x="116" y="76" width="4" height="4" />
+          <rect x="136" y="70" width="4" height="4" />
+        </g>
+        <path d="M0 104h160v16H0Z" fill="#1d2433" />
+        <path d="M12 110h22M50 112h30M98 109h18M128 113h20" stroke="#e9c47c" stroke-width="1.5" opacity=".6" />
+      </g>
+    )
+  }
+</svg>
+
+<style>
+  .photo {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+</style>

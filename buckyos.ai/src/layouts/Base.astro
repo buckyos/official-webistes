@@ -1,0 +1,110 @@
+---
+import '../styles/global.css'
+import { langMeta, langs, switchLang, type Lang } from '../i18n'
+import { ui } from '../i18n/ui'
+import { tr } from '../i18n'
+import { site } from '../data/site'
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+import StartWizard from '../components/StartWizard.astro'
+
+interface Props {
+  lang: Lang
+  title: string
+  description: string
+  /** The /start/ page shows the wizard inline, so it does not also need the dialog. */
+  wizardDialog?: boolean
+  noindex?: boolean
+}
+const { lang, title, description, wizardDialog = true, noindex = false } = Astro.props
+const path = Astro.url.pathname
+const fullTitle = title === 'BuckyOS' ? title : `${title} · BuckyOS`
+const canonical = new URL(path, site.url).toString()
+---
+
+<!doctype html>
+<html lang={langMeta[lang].html}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={canonical} />
+    {langs.map((l) => <link rel="alternate" hreflang={langMeta[l].html} href={new URL(switchLang(path, l), site.url).toString()} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(switchLang(path, 'en'), site.url).toString()} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BuckyOS" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={langMeta[lang].og} />
+    <meta name="theme-color" content="#141415" />
+    {noindex && <meta name="robots" content="noindex" />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{tr(ui.skip, lang)}</a>
+    <Header lang={lang} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    {
+      wizardDialog && (
+        <dialog class="wz-dialog" data-start-dialog aria-label={tr(ui.nav.start, lang)}>
+          <StartWizard lang={lang} mode="dialog" />
+        </dialog>
+      )
+    }
+    <slot name="end" />
+    <script>
+      import '../scripts/wizard'
+      import '../scripts/player'
+
+      // The language switch keeps the query (a request record's id and key, a preselected system) and the anchor.
+      if (location.search || location.hash)
+        for (const a of document.querySelectorAll<HTMLAnchorElement>('a[hreflang]'))
+          a.href = a.getAttribute('href')!.split(/[?#]/)[0] + location.search + location.hash
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .wz-dialog {
+    width: min(880px, calc(100vw - 48px));
+    max-width: none;
+    max-height: calc(100dvh - 48px);
+    padding: 16px 32px 32px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .wz-dialog::backdrop {
+    background: rgba(20, 20, 21, 0.56);
+  }
+
+  .wz-dialog[open] {
+    animation: rise 320ms var(--ease) both;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 720px) {
+    .wz-dialog {
+      width: 100vw;
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      padding: 12px 20px max(24px, env(safe-area-inset-bottom));
+      border: 0;
+      border-radius: 0;
+    }
+  }
+</style>

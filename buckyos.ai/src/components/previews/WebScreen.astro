@@ -1,12 +1,13 @@
 ---
 // Web pages seen in a normal browser or in Agent Browser: the trip page the Agent built, its sign-in wall and publish
-// dialog, a mail sign-in and inbox, and a Japanese city-office form before, during and after the Agent's help.
+// dialog, a mail sign-in and inbox, a Japanese city-office form before, during and after the Agent's help, a Japanese
+// restaurant's booking form the Agent fills in, and a school class stream (an LMS such as Google Classroom, no logo).
 import { tr, type Copy, type Lang } from '../../i18n'
 import Icon from '../Icon.astro'
 import Frame from './Frame.astro'
 import Photo from './Photo.astro'
 
-type Page = 'trip' | 'login-wall' | 'publish' | 'mail-signin' | 'inbox' | 'jp-form' | 'jp-handoff' | 'jp-filling' | 'reflow'
+type Page = 'trip' | 'login-wall' | 'publish' | 'mail-signin' | 'inbox' | 'jp-form' | 'jp-handoff' | 'jp-filling' | 'jp-reserve' | 'classroom'
 
 interface Props {
   lang: Lang
@@ -58,22 +59,12 @@ const L = {
   mailContinue: { en: 'to continue to Gmail', zh: '以继续使用 Gmail' },
   next: { en: 'Next', zh: '下一步' },
   inbox: { en: 'Inbox', zh: '收件箱' },
-  handTitle: { en: 'Hand to Agent', zh: '交给 Agent' },
+  handTitle: { en: 'Have the Agent do something on this site', zh: '让 Agent 在这个网站上办一件事' },
   handText: {
     en: 'Request one copy of my residence certificate by mail, sent to my home address. Use my details from my profile.',
     zh: '帮我申请一份住民票，邮寄到我家。个人信息用我资料里的。',
   },
   start: { en: 'Start', zh: '开始' },
-  reflowTag: { en: 'Translated from Japanese · laid out for your phone', zh: '已从日文翻译 · 按手机重新排版' },
-  reflowTitle: { en: 'Request a copy of your residence record, by mail', zh: '邮寄申请住民票' },
-  reflowLead: { en: 'Three parts. It takes about five minutes.', zh: '共三部分，大约五分钟。' },
-  rAbout: { en: 'About you', zh: '你的信息' },
-  rName: { en: 'Full name', zh: '姓名' },
-  rBirth: { en: 'Date of birth', zh: '出生日期' },
-  rAddress: { en: 'Your address', zh: '你的住址' },
-  rMoved: { en: 'Date you moved in', zh: '迁入日期' },
-  rNeed: { en: 'What you need', zh: '要办理的' },
-  rCopies: { en: 'Copy of residence record × 1', zh: '住民票 × 1 份' },
 }
 
 const mails = [
@@ -83,6 +74,35 @@ const mails = [
   { from: 'Bay Credit Union', subject: { en: 'Your December statement', zh: '你的 12 月对账单' }, snippet: { en: 'Your statement is ready to view', zh: '对账单已可查看' }, time: { en: 'Yesterday', zh: '昨天' } },
   { from: 'Trail Club', subject: { en: 'Winter hikes are open', zh: '冬季徒步开始报名' }, snippet: { en: 'Five new routes this season', zh: '本季新增五条路线' }, time: { en: 'Mon', zh: '周一' } },
 ]
+
+// A restaurant's own booking form, in Japanese, as the Agent fills it in. The allergy line comes from what the group
+// told the Agent earlier (Tom: peanuts).
+const reserve: { label: string; value: string; hot?: boolean }[] = [
+  { label: 'ご来店日', value: '2027年4月13日（火）' },
+  { label: '時間', value: '18:30' },
+  { label: '人数', value: '4名' },
+  { label: 'コース', value: '春の京会席　8,800円（税込）' },
+  { label: 'お名前', value: 'ウォン　アリス' },
+  { label: 'アレルギー', value: '落花生（1名）', hot: true },
+]
+
+// A class stream in a school LMS (shown with Google Classroom's address, drawn without its logo).
+const cls = {
+  name: 'Grade 7 Math',
+  teacher: 'Mr. Okafor',
+  tabs: ['Stream', 'Classwork', 'Grades'],
+  posts: [
+    {
+      icon: 'clipboard-check',
+      title: 'Unit 4 quiz: Linear equations',
+      meta: 'Returned · 14/20',
+      comment: 'Good setup on most problems. Watch the sign when you move a term across the equals sign (Q3, Q7).',
+      hot: true,
+    },
+    { icon: 'clipboard-list', title: 'Ratio word problems, set B', meta: 'Due Friday · Not turned in' },
+    { icon: 'megaphone', title: 'Unit 5 test next Thursday: ratios and rates. Review pages 112–131.', meta: 'Apr 12' },
+  ],
+}
 
 const filled = page === 'jp-filling'
 const jpFields: { label: string; value: string; hot?: boolean }[] = [
@@ -287,36 +307,69 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
     }
 
     {
-      page === 'reflow' && (
-        <div class="reflow">
-          <span class="rtag">
-            <Icon name="languages" size={13} />
-            {t(L.reflowTag)}
-          </span>
-          <h5>{t(L.reflowTitle)}</h5>
-          <p class="muted">{t(L.reflowLead)}</p>
-          <div class="rsec">
-            <span class="rnum">1</span>
-            <strong>{t(L.rAbout)}</strong>
+      page === 'jp-reserve' && (
+        <div class="jp-scroll">
+          <div class="jp jp--rest" lang="ja">
+            <div class="jp-head">
+              <span class="jp-city">祇園 いしだ</span>
+              <span class="jp-nav">
+                <span>お品書き</span>
+                <span>ご予約</span>
+                <span>アクセス</span>
+              </span>
+            </div>
+            <h5>ご予約フォーム</h5>
+            <p class="jp-note">※キャンセルは前日までにご連絡ください。アレルギーのある方は必ずご記入ください。</p>
+            <table>
+              <tbody>
+                {reserve.map((f) => (
+                  <tr>
+                    <th>
+                      {f.label}
+                      <em>必須</em>
+                    </th>
+                    <td class:list={{ hot: f.hot }}>{f.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <span class="jp-btn">予約内容を確認する</span>
           </div>
-          <span class="rlabel">{t(L.rName)}</span>
-          <span class="rinput">Alice Wong</span>
-          <span class="rlabel">{t(L.rBirth)}</span>
-          <span class="rinput">1990-05-12</span>
-          <div class="rsec">
-            <span class="rnum">2</span>
-            <strong>{t(L.rAddress)}</strong>
+        </div>
+      )
+    }
+
+    {
+      page === 'classroom' && (
+        <div class="cls" lang="en">
+          <div class="cls-top">
+            <span class="cls-ic">
+              <Icon name="graduation-cap" size={15} />
+            </span>
+            <span>
+              <b>{cls.name}</b>
+              <i>{cls.teacher}</i>
+            </span>
           </div>
-          <span class="rlabel">{t(L.rMoved)}</span>
-          <span class="rinput">2026-03-01</span>
-          <div class="rsec">
-            <span class="rnum">3</span>
-            <strong>{t(L.rNeed)}</strong>
+          <div class="cls-tabs">
+            {cls.tabs.map((tab, i) => (
+              <span class:list={{ on: i === 0 }}>{tab}</span>
+            ))}
           </div>
-          <span class="rcheck">
-            <Icon name="check" size={13} />
-            {t(L.rCopies)}
-          </span>
+          <div class="cls-feed">
+            {cls.posts.map((p) => (
+              <div class:list={['cpost', { hot: p.hot && agent }]}>
+                <span class="cp-ic">
+                  <Icon name={p.icon} size={15} />
+                </span>
+                <span class="cp-txt">
+                  <b>{p.title}</b>
+                  <i>{p.meta}</i>
+                  {p.comment && <span class="cp-com">{p.comment}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )
     }
@@ -652,6 +705,7 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
 
   .jp {
     width: 620px;
+    margin-inline: auto;
     padding: 14px 20px;
     font-size: 12px;
     line-height: 17px;
@@ -735,9 +789,17 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
     color: #fff;
   }
 
+  /* A wide window shows the fixed-width page at a readable size, centred like the real thing. */
+  @container (min-width: 900px) {
+    .jp {
+      zoom: 1.3;
+    }
+  }
+
   @container (max-width: 560px) {
     .jp {
       zoom: 0.52;
+      margin-inline: 0;
     }
 
     .tcols {
@@ -775,7 +837,7 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
     }
   }
 
-  /* Hand to Agent sheet */
+  /* "Have the Agent do something on this site" sheet */
   .sheet {
     position: absolute;
     left: 0;
@@ -816,86 +878,142 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
     line-height: 19px;
   }
 
-  /* Re-laid-out page */
-  .reflow {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  /* Restaurant booking: the same dense Japanese form, in the restaurant's colors. */
+  .jp--rest .jp-head {
+    background: #5b2b2b;
+  }
+
+  .jp--rest h5 {
+    border-left-color: #5b2b2b;
+  }
+
+  .jp--rest .jp-btn {
+    background: #5b2b2b;
+  }
+
+  /* Class stream */
+  .cls {
     height: 100%;
-    padding: 16px 18px;
-    background: #fdfdfc;
-    font-size: 14px;
+    overflow: hidden;
+    background: #fff;
+    font-size: 13px;
+    line-height: 18px;
   }
 
-  .rtag {
-    align-self: flex-start;
-    display: inline-flex;
+  .cls-top {
+    display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: color-mix(in srgb, oklch(0.553 0.171 265) 9%, #fff);
-    color: oklch(0.45 0.15 265);
-    font-size: 11px;
+    gap: 10px;
+    padding: 12px 18px;
+    background: oklch(0.52 0.1 160);
+    color: #fff;
   }
 
-  .reflow h5 {
-    margin-top: 6px;
-    font-size: 19px;
-    line-height: 24px;
+  .cls-top b {
+    display: block;
+    font-size: 16px;
+    line-height: 20px;
     font-weight: 600;
   }
 
-  .reflow p {
-    margin: 0 0 4px;
-    font-size: 13px;
+  .cls-top i {
+    font-style: normal;
+    font-size: 12px;
+    opacity: 0.85;
   }
 
-  .rsec {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 10px;
-  }
-
-  .rnum {
+  .cls-ic {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    background: #1b1b1a;
-    color: #fff;
-    font-size: 11px;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .cls-tabs {
+    display: flex;
+    gap: 18px;
+    padding: 0 18px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.1);
+    color: #6b6b69;
+  }
+
+  .cls-tabs span {
+    padding: 9px 0 7px;
+    border-bottom: 2px solid transparent;
+  }
+
+  .cls-tabs .on {
+    color: oklch(0.45 0.1 160);
+    border-bottom-color: oklch(0.52 0.1 160);
     font-weight: 600;
   }
 
-  .rlabel {
+  .cls-feed {
+    display: grid;
+    gap: 10px;
+    padding: 14px 18px;
+  }
+
+  .cpost {
+    display: flex;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+  }
+
+  .cpost.hot {
+    border-color: oklch(0.553 0.171 265);
+    box-shadow: 0 0 0 2px color-mix(in srgb, oklch(0.553 0.171 265) 22%, transparent);
+  }
+
+  .cp-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: oklch(0.95 0.03 160);
+    color: oklch(0.45 0.1 160);
+  }
+
+  .cp-txt {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .cp-txt b {
+    font-weight: 600;
+  }
+
+  .cp-txt i {
+    font-style: normal;
     font-size: 12px;
     color: #6b6b69;
   }
 
-  .rinput {
-    display: flex;
-    align-items: center;
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(27, 27, 26, 0.16);
-    font-size: 15px;
-  }
-
-  .rcheck {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 10px;
+  .cp-com {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
     background: #f5f5f4;
+    font-size: 12px;
+    line-height: 17px;
   }
 
-  .rcheck :global(svg) {
-    color: oklch(0.6 0.115 162);
+  @container (max-width: 560px) {
+    .cls-feed {
+      padding: 12px;
+    }
+
+    .cpost {
+      padding: 10px 12px;
+    }
   }
 </style>

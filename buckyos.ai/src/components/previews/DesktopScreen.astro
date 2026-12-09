@@ -1,26 +1,30 @@
 ---
-// The BuckyOS desktop in a browser: the system status card and the app grid, with the icon colors the Desktop uses.
+// The BuckyOS desktop in a browser: the system status card and the app grid, with the icons and colors the Desktop
+// uses (buckyos src/frame/desktop/src/components/appIcons.ts; AI Workspace has its own logo). `widgets` adds the
+// Desktop's clock and a sticky note (desktop/widgets: ClockWidget, NotepadWidget) under the status card.
 import { tr, type Copy, type Lang } from '../../i18n'
 import Icon from '../Icon.astro'
 import Frame from './Frame.astro'
 
-type AppId = 'messagehub' | 'files' | 'aiworkspace' | 'agentbrowser' | 'settings' | 'aicenter'
+type AppId = 'messagehub' | 'files' | 'aiworkspace' | 'agentbrowser' | 'settings' | 'aicenter' | 'homestation'
 
 interface Props {
   lang: Lang
   host: string
   device: Copy
   apps: AppId[]
+  widgets?: { clock: { time: string; day: Copy }; note?: Copy }
 }
-const { lang, host, device, apps } = Astro.props
+const { lang, host, device, apps, widgets } = Astro.props
 
 const catalog: Record<AppId, { icon: string; tone: string; label: Copy }> = {
   messagehub: { icon: 'message-square', tone: 'blue', label: 'Message Hub' },
   files: { icon: 'folder-open', tone: 'green', label: { en: 'Files', zh: '文件' } },
-  aiworkspace: { icon: 'pen-line', tone: 'violet', label: 'AI Workspace' },
+  aiworkspace: { icon: 'notebook-tabs', tone: 'logo', label: 'AI Workspace' },
   agentbrowser: { icon: 'globe', tone: 'blue', label: { en: 'Agent Browser', zh: 'Agent 浏览器' } },
-  aicenter: { icon: 'cpu', tone: 'blue', label: 'AI Center' },
+  aicenter: { icon: 'brain-circuit', tone: 'violet', label: 'AI Center' },
   settings: { icon: 'settings', tone: 'slate', label: { en: 'Settings', zh: '设置' } },
+  homestation: { icon: 'waypoints', tone: 'green', label: 'HomeStation' },
 }
 const L = {
   info: { en: 'System', zh: '系统' },
@@ -35,6 +39,7 @@ const L = {
 
 <Frame lang={lang} chrome="browser" url={host} device={device}>
   <div class="desk">
+    <div class="side">
     <div class="info">
       <strong>{tr(L.info, lang)}</strong>
       <dl>
@@ -48,12 +53,26 @@ const L = {
         <dd class="host">{host}</dd>
       </dl>
     </div>
+    {
+      widgets && (
+        <div class="clock">
+          <span class="c-time">{widgets.clock.time}</span>
+          <span class="c-day">{tr(widgets.clock.day, lang)}</span>
+        </div>
+      )
+    }
+    {widgets?.note && <p class="note">{tr(widgets.note, lang)}</p>}
+    </div>
     <div class="apps">
       {
         apps.map((id) => (
           <div class="app">
             <span class={`tile tile--${catalog[id].tone}`}>
-              <Icon name={catalog[id].icon} size={22} />
+              {catalog[id].tone === 'logo' ? (
+                <img src="/media/home/aiworkspace.svg" alt="" width="48" height="48" />
+              ) : (
+                <Icon name={catalog[id].icon} size={22} />
+              )}
             </span>
             <span class="label">{tr(catalog[id].label, lang)}</span>
           </div>
@@ -73,8 +92,48 @@ const L = {
     background: #f3f3f2;
   }
 
+  .side {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+
+  .clock {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-radius: 15px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .c-time {
+    font-size: 30px;
+    line-height: 34px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .c-day {
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .note {
+    margin: 0;
+    min-height: 110px;
+    padding: 14px 16px;
+    border-radius: 15px;
+    background: #fbf3c9;
+    color: #3d3a2a;
+    font-size: 13px;
+    line-height: 20px;
+    white-space: pre-line;
+  }
+
   .info {
-    align-self: start;
     padding: 16px;
     border-radius: 16px;
     background: #fdfdfc;
@@ -157,6 +216,16 @@ const L = {
     background: oklch(0.58 0.13 292);
   }
 
+  .tile--logo {
+    background: none;
+    box-shadow: none;
+  }
+
+  .tile--logo img {
+    width: 100%;
+    height: 100%;
+  }
+
   .tile--slate {
     background: oklch(0.56 0.03 260);
   }
@@ -175,6 +244,11 @@ const L = {
 
     .apps {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .clock,
+    .note {
+      display: none;
     }
   }
 </style>

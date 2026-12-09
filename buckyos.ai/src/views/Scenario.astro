@@ -1,9 +1,10 @@
 ---
 // A scenario's detail page (PRD "感兴趣就能跟着做"): what you end up with first, then one picture per step with one
-// line each, the finished picture at the end, and how to try it yourself.
+// line each, the finished picture at the end, the story's closing frame if it has one, plain facts on how it works,
+// and how to try it yourself. A scenario that is still being finished says so under its title.
 import { href, tr, type Lang } from '../i18n'
 import { ui } from '../i18n/ui'
-import { scenarios, walkthroughSeconds, type Scenario } from '../data/scenarios'
+import { endGame, scenarios, walkthroughSeconds, type Scenario } from '../data/scenarios'
 import Base from '../layouts/Base.astro'
 import BillCalculator from '../components/BillCalculator.astro'
 import Icon from '../components/Icon.astro'
@@ -19,7 +20,9 @@ const { lang, scenario: s } = Astro.props
 const t = (c: { en: string; zh: string }) => tr(c, lang)
 const secs = walkthroughSeconds(s)
 const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
-const others = scenarios.filter((o) => o.slug !== s.slug).slice(0, 3)
+// The next three in the list, wrapping around, so every page leads somewhere different.
+const at = scenarios.findIndex((o) => o.slug === s.slug)
+const others = [1, 2, 3].map((k) => scenarios[(at + k) % scenarios.length])
 const ex = new Set(s.extra ?? [])
 
 const C = {
@@ -31,6 +34,7 @@ const C = {
   notYet: { en: 'Not installed yet?', zh: '还没安装？' },
   more: { en: 'More things to try', zh: '还可以试试' },
   watch: { en: 'Watch', zh: '播放' },
+  preview: { en: 'Still being finished', zh: '还在打磨' },
 }
 
 const whyAgent = {
@@ -163,16 +167,6 @@ const longTerm = {
     { en: 'List the newsletters I never open', zh: '列出我从来不看的订阅邮件' },
   ],
 }
-
-const readYourself = {
-  title: { en: 'Rather read it yourself?', zh: '我想自己看' },
-  lead: {
-    en: 'Ask the Agent to re-lay out the page. The next time you open it, it is in your language and fits a phone screen.',
-    zh: '让 Agent 把这个页面重新排一遍。再次打开时，内容就是你熟悉的语言，布局也适合手机阅读和操作。',
-  },
-  before: { en: 'The original page', zh: '原来的页面' },
-  after: { en: 'Re-laid out for you', zh: '为你重排之后' },
-}
 ---
 
 <Base lang={lang} title={t(s.short)} description={t(s.summary)}>
@@ -195,6 +189,14 @@ const readYourself = {
         <a class="btn btn--secondary btn--lg" href={href('/start/', lang)} data-start-wizard>{tr(ui.nav.start, lang)}</a>
       </div>
       <p class="status needs"><span class="dot dot--on"></span>{t(s.needs)}</p>
+      {
+        s.preview && (
+          <p class="pv">
+            <span class="status"><span class="dot dot--warn"></span>{t(C.preview)}</span>
+            <span>{t(s.preview)}</span>
+          </p>
+        )
+      }
     </div>
   </section>
 
@@ -233,7 +235,7 @@ const readYourself = {
         {!ex.has('bills') && (<li class="step step--done">
           <p class="step-cap">
             <span class="num num--done"><Icon name="check" size={14} /></span>
-            <span>{t(C.done)}: {t(s.result.title)}</span>
+            <span>{t(C.done)}{lang === 'zh' ? '：' : ': '}{t(s.result.title)}</span>
           </p>
           <figure class="shot">
             <Screen lang={lang} screen={s.result.screen} />
@@ -242,6 +244,44 @@ const readYourself = {
       </ol>
     </div>
   </section>
+
+  {
+    s.coda && (
+      <section class="band theme-dark coda" id="coda">
+        <div class="wrap">
+          <div class="section-head">
+            {s.coda.screen.kind === 'choice' && <p class="eyebrow">{t(endGame.eyebrow)}</p>}
+            <h2 class="h1">{s.coda.screen.kind === 'choice' ? t(endGame.title) : t(s.coda.caption)}</h2>
+            {s.coda.screen.kind === 'choice' && <p class="lead">{t(endGame.lead)}</p>}
+          </div>
+          <figure class="shot shot--coda">
+            {s.coda.image ? <img src={s.coda.image} alt={t(s.coda.caption)} loading="lazy" /> : <Screen lang={lang} screen={s.coda.screen} />}
+          </figure>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    s.facts && (
+      <section class="band band--raised">
+        <div class="wrap wrap--narrow">
+          <h2 class="h2">{t(s.facts.title)}</h2>
+          {s.facts.lead && <p class="lead lt-lead">{t(s.facts.lead)}</p>}
+          <table class="tbl">
+            <tbody>
+              {s.facts.rows.map((r) => (
+                <tr>
+                  <th scope="row">{t(r.label)}</th>
+                  <td>{t(r.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  }
 
   {
     ex.has('why-agent') && (
@@ -405,37 +445,6 @@ const readYourself = {
     )
   }
 
-  {
-    ex.has('read-yourself') && (
-      <section class="band band--raised">
-        <div class="wrap">
-          <div class="section-head">
-            <h2 class="h2">{t(readYourself.title)}</h2>
-            <p class="lead">{t(readYourself.lead)}</p>
-          </div>
-          <div class="pair">
-            <figure>
-              <div class="pair-shot">
-                <Screen lang={lang} screen={{ kind: 'phone', screen: { kind: 'web', url: 'city.example.jp/juminhyo', chrome: 'agent', page: 'jp-form' } }} />
-              </div>
-              <figcaption>
-                <strong>{t(readYourself.before)}</strong>
-              </figcaption>
-            </figure>
-            <figure>
-              <div class="pair-shot">
-                <Screen lang={lang} screen={{ kind: 'phone', screen: { kind: 'web', url: 'city.example.jp/juminhyo', chrome: 'agent', page: 'reflow' } }} />
-              </div>
-              <figcaption>
-                <strong>{t(readYourself.after)}</strong>
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </section>
-    )
-  }
-
   <section class="band try-band">
     <div class="wrap">
       <div class="try panel">
@@ -516,6 +525,25 @@ const readYourself = {
 
   .needs {
     margin: 0;
+  }
+
+  .pv {
+    display: grid;
+    gap: 4px;
+    max-width: 40rem;
+    margin: -4px 0 0;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--text-2);
+  }
+
+  .coda .section-head {
+    max-width: 44rem;
+  }
+
+  .shot--coda {
+    aspect-ratio: 16 / 9;
+    max-width: 1080px;
   }
 
   .result {
@@ -749,6 +777,11 @@ const readYourself = {
 
     .shot {
       aspect-ratio: 3 / 4;
+    }
+
+    .shot--coda {
+      aspect-ratio: auto;
+      height: 640px;
     }
 
     .steps {

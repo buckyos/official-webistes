@@ -16,7 +16,7 @@ interface Props {
   name: string
 }
 const { lang, name } = Astro.props
-const known = ['create', 'messagehub', 'weather', 'reminder', 'analyze', 'lan', 'website', 'computer', 'travel']
+const known = ['create', 'messagehub', 'mhhow', 'friend', 'recent', 'weather', 'reminder', 'analyze', 'lan', 'website', 'computer', 'travel']
 if (!known.includes(name)) throw new Error(`Unknown agent scene: ${name}`)
 const t = (c: Copy) => tr(c, lang)
 const zone = 'alice.web3.buckyos.ai'
@@ -51,6 +51,67 @@ const L = {
   hold: { en: 'Hold to talk', zh: '按住 说话' },
   voiceText: { en: '“Remind me to bring my passport tomorrow at 8.”', zh: '「明早 8 点提醒我带护照」' },
   voiceReply: { en: 'Got it. I’ll remind you at 8:00 tomorrow morning.', zh: '好的，明早 8:00 提醒你带护照。' },
+  // mhhow: how messages are stored (msg_center: a SENT copy on the sender's Zone, an INBOX copy on the recipient's;
+  // a group lives on its owner's Zone and members keep what they fetched)
+  oneToOne: { en: 'One to one', zh: '一对一' },
+  groupH: { en: 'A group', zh: '群聊' },
+  alicePc: { en: 'Alice’s PC', zh: 'Alice 的电脑' },
+  mayaPc: { en: 'Maya’s PC', zh: 'Maya 的电脑' },
+  sent: { en: 'Sent', zh: '已发送' },
+  inbox: { en: 'Inbox', zh: '收件箱' },
+  toMaya: { en: 'to Maya', zh: '发给 Maya' },
+  fromAlice: { en: 'from Alice', zh: '来自 Alice' },
+  hikeMsg: { en: 'Hiking on Sunday?', zh: '周日一起去徒步？' },
+  direct: { en: 'Straight to Maya’s computer, like email', zh: '直接送到 Maya 的电脑，和 email 一样' },
+  retry: { en: 'If it is off, Alice’s PC keeps trying', zh: 'Maya 的电脑关着时，Alice 这边会一直重试' },
+  hosted: { en: 'Hosted on Alice’s PC · she created it', zh: '存在 Alice 的电脑上 · 她建的群' },
+  g1: { en: 'Mom: Got the photos!', zh: '妈妈：照片收到啦' },
+  g2: { en: 'Tom: Dinner at 7?', zh: 'Tom：7 点吃饭？' },
+  g3: { en: 'Alice: See you there', zh: 'Alice：到时见' },
+  momPc: { en: 'Mom’s PC', zh: '妈妈的电脑' },
+  tomPc: { en: 'Tom’s PC', zh: 'Tom 的电脑' },
+  fetched: { en: 'Keeps the messages it fetched', zh: '保存它取到的消息' },
+  // friend: the Add Friend dialog (Desktop network.addFriend.*) and how did:bns resolves (doc/protocol-open-internet)
+  addTitle: { en: 'Add Friend / Contact', zh: '加好友 / 联系人' },
+  view: { en: 'View', zh: '查看' },
+  verified: { en: 'Verified', zh: '已验证' },
+  msgOpt: { en: 'Message (optional)', zh: '附言（可选）' },
+  msgV: { en: 'It’s Alice, from the hiking club', zh: '我是徒步群的 Alice' },
+  addBtn: { en: 'Add friend', zh: '加好友' },
+  saveOnly: { en: 'Only save as contact', zh: '仅保存为联系人' },
+  myLink: { en: 'Copy my share link', zh: '复制我的分享链接' },
+  step1: { en: 'Who owns the name?', zh: '这个名字归谁？' },
+  contract: { en: 'BNS smart contract', zh: 'BNS 智能合约' },
+  cName: { en: 'Name', zh: '名字' },
+  cOwner: { en: 'Owner', zh: '持有者' },
+  cOwnerV: { en: 'Maya’s key', zh: 'Maya 的私钥' },
+  cDocs: { en: 'Documents', zh: '文档' },
+  cOnly: { en: 'Only that key can change it', zh: '只有这把私钥能修改' },
+  step2: { en: 'Where is it?', zh: '它在哪？' },
+  dnsH: { en: 'Ordinary DNS', zh: '普通的 DNS' },
+  step3: { en: 'Is it really Maya?', zh: '真的是 Maya 吗？' },
+  signed: { en: 'Signed with Maya’s key · checked', zh: '用 Maya 的私钥签名 · 已核对' },
+  // recent: ask for the file you were just using
+  rf1: { en: 'Send me the slides I was working on at my computer this afternoon.', zh: '把我下午在电脑上改的那份 PPT 发给我' },
+  rf2: { en: 'This one? You last saved it at 3:42 pm, in Documents › Work.', zh: '是这份吧？你下午 3:42 最后保存的，在「文档 › 工作」里。' },
+  rfFile: { en: 'Q4 plan.pptx', zh: '四季度计划.pptx' },
+  rfMeta: { en: '24 slides · 8.4 MB', zh: '24 页 · 8.4 MB' },
+  rf3: { en: 'Thanks! Forwarding it to Tom.', zh: '就是它，转给 Tom' },
+  work: { en: 'Work', zh: '工作' },
+  modified: { en: 'Modified', zh: '修改时间' },
+  today342: { en: 'Today 3:42 PM', zh: '今天 15:42' },
+  today1105: { en: 'Today 11:05 AM', zh: '今天 11:05' },
+  yest: { en: 'Yesterday', zh: '昨天' },
+  dec2: { en: 'Dec 2', zh: '12月2日' },
+  budgetX: { en: 'Budget 2027.xlsx', zh: '2027 预算.xlsx' },
+  notesD: { en: 'Team notes.docx', zh: '团队周记.docx' },
+  oldDeck: { en: 'Q3 review.pptx', zh: '三季度复盘.pptx' },
+  // travel: the quick phrases MessageHub is getting (planned)
+  quick: { en: 'Quick phrases', zh: '快速话术' },
+  qWs: { en: 'Lay it out in AI Workspace', zh: '在 AI 工作区里做' },
+  qWeb: { en: 'Look it up on the web first', zh: '先上网查一查' },
+  qList: { en: 'Make it a checklist', zh: '做成清单' },
+  soon: { en: 'Coming', zh: '即将推出' },
   // weather
   w1: { en: 'I live in Cupertino. What’s the weather in SF today?', zh: '我住在 Cupertino，SF 今天天气怎么样？' },
   w2: {
@@ -153,7 +214,10 @@ const L = {
   cuAll: { en: 'Screenshots and input', zh: '截图和输入' },
   cuHint: { en: 'Desktop access for your Agents', zh: '让 Agent 使用这台电脑的桌面' },
   // travel
-  tr1: { en: 'Plan a 5-day trip to Kyoto next month for me and my parents.', zh: '下个月带爸妈去京都玩 5 天，帮我排个行程' },
+  tr1: {
+    en: 'Plan a 5-day trip to Kyoto next month for me and my parents. Lay it out in AI Workspace.',
+    zh: '下个月带爸妈去京都玩 5 天，帮我排个行程，在 AI 工作区里做',
+  },
   tr2: {
     en: 'Here it is, in AI Workspace. Edit it directly, or share it with your parents:',
     zh: '排好了，放在 AI 工作区里。你可以直接改，也可以发给爸妈一起看：',
@@ -229,7 +293,7 @@ const waves = [6, 10, 16, 9, 14, 20, 12, 7, 15, 18, 11, 6, 13, 17, 9, 12, 7, 5]
             </div>
             <div class="ai-card" data-t="model">
               <span class="ai-h">
-                <Icon name="brain" size={15} />
+                <Icon name="brain-circuit" size={15} />
                 {t(L.aiCenter)}
               </span>
               <span class="ai-row">
@@ -379,6 +443,292 @@ const waves = [6, 10, 16, 9, 14, 20, 12, 7, 15, 18, 11, 6, 13, 17, 9, 12, 7, 5]
                 <Icon name="mic" size={15} />
                 {t(L.hold)}
               </span>
+            </div>
+          </div>
+        </PhoneFrame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'mhhow' && (
+    <div class="sc sc--plain">
+      <p class="hw-col-h" style="left:40px">{t(L.oneToOne)}</p>
+      <Place x={40} y={56} w={440} kind="card">
+        <div class="zc">
+          <span class="zc-h">
+            <Icon name="monitor" size={16} />
+            <b>{t(L.alicePc)}</b>
+            <em>alice.web3.buckyos.ai</em>
+          </span>
+          <div class="box" data-t="sent">
+            <span class="box-h">
+              <Icon name="send" size={13} />
+              {t(L.sent)}
+            </span>
+            <span class="mrow">
+              <Avatar name="Maya" color="green" size={24} />
+              <span>
+                <b>{t(L.hikeMsg)}</b>
+                <em>{t(L.toMaya)}</em>
+              </span>
+            </span>
+          </div>
+        </div>
+      </Place>
+      <div class="hw-arrow" style="left:240px;top:250px;height:116px">
+        <i data-t="deliver" />
+        <span>
+          <Icon name="mail" size={14} />
+          <b>{t(L.direct)}</b>
+          <em>{t(L.retry)}</em>
+        </span>
+      </div>
+      <Place x={40} y={376} w={440} kind="card">
+        <div class="zc">
+          <span class="zc-h">
+            <Icon name="monitor" size={16} />
+            <b>{t(L.mayaPc)}</b>
+            <em>maya.web3.buckyos.ai</em>
+          </span>
+          <div class="box" data-t="inbox">
+            <span class="box-h">
+              <Icon name="inbox" size={13} />
+              {t(L.inbox)}
+            </span>
+            <span class="mrow">
+              <Avatar name="Alice" color="blue" size={24} />
+              <span>
+                <b>{t(L.hikeMsg)}</b>
+                <em>{t(L.fromAlice)}</em>
+              </span>
+            </span>
+          </div>
+        </div>
+      </Place>
+
+      <p class="hw-col-h" style="left:560px">{t(L.groupH)}</p>
+      <Place x={560} y={56} w={440} kind="card">
+        <div class="zc" data-t="host">
+          <span class="zc-h">
+            <Avatar kind="group" color="amber" size={26} />
+            <b>{t(L.family)}</b>
+            <em>{t(L.hosted)}</em>
+          </span>
+          <div class="box">
+            <span class="gline">{t(L.g1)}</span>
+            <span class="gline">{t(L.g2)}</span>
+            <span class="gline">{t(L.g3)}</span>
+          </div>
+        </div>
+      </Place>
+      <div class="hw-fan" style="left:560px;top:270px;width:440px;height:96px">
+        <i style="left:110px" />
+        <i style="left:330px" />
+      </div>
+      <div class="hw-members" style="left:560px;top:376px;width:440px" data-t="members">
+        {[L.momPc, L.tomPc].map((m) => (
+          <div class="mcard">
+            <span class="zc-h">
+              <Icon name="monitor" size={15} />
+              <b>{t(m)}</b>
+            </span>
+            <span class="gline gline--copy">{t(L.g1)}</span>
+            <span class="gline gline--copy">{t(L.g2)}</span>
+            <em>{t(L.fetched)}</em>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+{
+  name === 'friend' && (
+    <div class="sc sc--plain">
+      <Place x={10} y={30} w={270}>
+        <PhoneFrame width={270}>
+          <div class="af">
+            <div class="af-head">
+              <Icon name="x" size={16} />
+              <b>{t(L.addTitle)}</b>
+            </div>
+            <div class="af-in" data-t="did">
+              <span class="inp">did:bns:maya</span>
+              <span class="btnx btnx--sm">{t(L.view)}</span>
+            </div>
+            <div class="af-card">
+              <Avatar name="Maya" color="green" size={44} />
+              <span>
+                <b>Maya</b>
+                <em>did:bns:maya</em>
+                <em>Zone maya.web3.buckyos.ai</em>
+              </span>
+              <span class="af-ok" data-t="verified">
+                <Icon name="badge-check" size={13} />
+                {t(L.verified)}
+              </span>
+            </div>
+            <label class="af-f">
+              <span>{t(L.msgOpt)}</span>
+              <span class="inp inp--area">{t(L.msgV)}</span>
+            </label>
+            <span class="btnx btnx--accent btnx--wide">{t(L.addBtn)}</span>
+            <span class="af-link">{t(L.saveOnly)}</span>
+            <span class="af-link">
+              <Icon name="link" size={12} />
+              {t(L.myLink)}
+            </span>
+          </div>
+        </PhoneFrame>
+      </Place>
+      <div class="rs-chain">
+        <span class="did-chip">
+          <Icon name="at-sign" size={15} />
+          did:bns:maya
+        </span>
+        <span class="ch-q">{t(L.step1)}</span>
+        <div class="ch-card" data-t="contract">
+          <span class="ch-h">
+            <Icon name="file-lock" size={16} />
+            {t(L.contract)}
+          </span>
+          <span class="kv">
+            <em>{t(L.cName)}</em>
+            <b>maya</b>
+          </span>
+          <span class="kv">
+            <em>{t(L.cOwner)}</em>
+            <b>
+              0x8f3a…c21e <small>· {t(L.cOwnerV)}</small>
+            </b>
+          </span>
+          <span class="kv">
+            <em>{t(L.cDocs)}</em>
+            <b>zone · ood1 · owner</b>
+          </span>
+          <span class="ch-note">
+            <Icon name="key-round" size={13} />
+            {t(L.cOnly)}
+          </span>
+        </div>
+        <span class="ch-q ch-q--long">{t(L.step2)}</span>
+        <div class="ch-card ch-card--row" data-t="dns">
+          <span class="ch-h">
+            <Icon name="globe" size={16} />
+            {t(L.dnsH)}
+          </span>
+          <span class="mono">maya.web3.buckyos.ai</span>
+          <Icon name="arrow-right" size={14} />
+          <span class="ch-pc">
+            <Icon name="monitor" size={14} />
+            {t(L.mayaPc)}
+          </span>
+        </div>
+        <span class="ch-q ch-q--long">{t(L.step3)}</span>
+        <div class="ch-card ch-card--row ch-card--ok">
+          <Icon name="shield-check" size={16} />
+          <span>{t(L.signed)}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  name === 'recent' && (
+    <div class="sc">
+      <Place x={24} y={110} w={460} h={430} kind="window">
+        <Frame lang={lang} chrome="window" title={L.alicePc}>
+          <div class="pick">
+            <p class="crumbs">
+              {t(L.pc)}
+              <Icon name="chevron-right" size={13} />
+              {t(L.docs)}
+              <Icon name="chevron-right" size={13} />
+              <b>{t(L.work)}</b>
+            </p>
+            <ul class="pick-list rf-list">
+              <li class="rf-colh">
+                <span />
+                <span />
+                <em>
+                  {t(L.modified)}
+                  <Icon name="arrow-down" size={11} />
+                </em>
+              </li>
+              <li class="sel" data-t="found">
+                <FileIcon kind="doc" size={28} />
+                <span>
+                  <b>{t(L.rfFile)}</b>
+                  <em>{t(L.rfMeta)}</em>
+                </span>
+                <em class="rf-when">{t(L.today342)}</em>
+              </li>
+              <li>
+                <FileIcon kind="sheet" size={28} />
+                <span>
+                  <b>{t(L.budgetX)}</b>
+                  <em>96 KB</em>
+                </span>
+                <em class="rf-when">{t(L.today1105)}</em>
+              </li>
+              <li>
+                <FileIcon kind="doc" size={28} />
+                <span>
+                  <b>{t(L.notesD)}</b>
+                  <em>48 KB</em>
+                </span>
+                <em class="rf-when">{t(L.yest)}</em>
+              </li>
+              <li>
+                <FileIcon kind="doc" size={28} />
+                <span>
+                  <b>{t(L.oldDeck)}</b>
+                  <em>6.1 MB</em>
+                </span>
+                <em class="rf-when">{t(L.dec2)}</em>
+              </li>
+            </ul>
+          </div>
+        </Frame>
+      </Place>
+      <Place x={660} y={18} w={290}>
+        <PhoneFrame width={290}>
+          <div class="pc">
+            <div class="pc-head">
+              <Icon name="chevron-left" size={18} />
+              <Avatar kind="agent" size={30} />
+              <span class="pc-ht">
+                <strong>Jarvis</strong>
+                <span>{t(L.agentSub)}</span>
+              </span>
+            </div>
+            <div class="pc-msgs">
+              <div class="row me" data-t="ask">
+                <div class="bub">{t(L.rf1)}</div>
+              </div>
+              <div class="row them">
+                <div class="bub">{t(L.rf2)}</div>
+              </div>
+              <div class="row them">
+                <div class="fcard" data-t="file">
+                  <FileIcon kind="doc" size={26} />
+                  <span>
+                    <b>{t(L.rfFile)}</b>
+                    <em>{t(L.rfMeta)}</em>
+                  </span>
+                </div>
+              </div>
+              <div class="row me">
+                <div class="bub">{t(L.rf3)}</div>
+              </div>
+            </div>
+            <div class="pc-compose">
+              <Icon name="plus" size={18} />
+              <span class="field">{t(L.compose)}</span>
+              <Icon name="mic" size={17} />
             </div>
           </div>
         </PhoneFrame>
@@ -893,10 +1243,31 @@ const waves = [6, 10, 16, 9, 14, 20, 12, 7, 15, 18, 11, 6, 13, 17, 9, 12, 7, 5]
 {
   name === 'travel' && (
     <div class="sc">
-      <Place x={20} y={60} w={226}>
-        <div class="float-me">{t(L.tr1)}</div>
+      <Place x={20} y={24} w={236}>
+        <div class="qp" data-t="phrases">
+          <span class="qp-h">
+            <Icon name="zap" size={13} />
+            {t(L.quick)}
+            <em>{t(L.soon)}</em>
+          </span>
+          <span class="qp-i on">
+            <Icon name="pen-line" size={13} />
+            {t(L.qWs)}
+          </span>
+          <span class="qp-i">
+            <Icon name="search" size={13} />
+            {t(L.qWeb)}
+          </span>
+          <span class="qp-i">
+            <Icon name="list-checks" size={13} />
+            {t(L.qList)}
+          </span>
+        </div>
       </Place>
-      <Place x={20} y={150} w={236} z={3}>
+      <Place x={30} y={200} w={226}>
+        <div class="float-me" data-t="ask">{t(L.tr1)}</div>
+      </Place>
+      <Place x={20} y={318} w={236} z={3}>
         <div class="float-them">
           <span class="ft-who">
             <Avatar kind="agent" size={22} />
@@ -905,7 +1276,7 @@ const waves = [6, 10, 16, 9, 14, 20, 12, 7, 15, 18, 11, 6, 13, 17, 9, 12, 7, 5]
           {t(L.tr2)}
           <span class="lcard" data-t="card">
             <span class="lc-ic lc-ic--ws">
-              <Icon name="pen-line" size={16} />
+              <img src="/media/guide/aiworkspace.svg" alt="" />
             </span>
             <span>
               <b>{t(L.plan)}</b>
@@ -914,7 +1285,7 @@ const waves = [6, 10, 16, 9, 14, 20, 12, 7, 15, 18, 11, 6, 13, 17, 9, 12, 7, 5]
           </span>
         </div>
       </Place>
-      <Place x={276} y={40} w={590} h={540} kind="window">
+      <Place x={276} y={96} w={590} h={520} kind="window">
         <Frame lang={lang} chrome="browser" url={`aiws-trips.${zone}`}>
           <div class="cv">
             <div class="cv-top">
@@ -1258,8 +1629,15 @@ const waves = [6, 10, 16, 9, 14, 20, 12, 7, 15, 18, 11, 6, 13, 17, 9, 12, 7, 5]
     color: #fff;
   }
 
+  /* AI Workspace's own logo. */
   .lc-ic--ws {
-    background: linear-gradient(160deg, oklch(0.6 0.17 285), oklch(0.52 0.2 265));
+    background: none;
+  }
+
+  .lc-ic--ws img {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .status-chip {
@@ -2435,5 +2813,499 @@ const waves = [6, 10, 16, 9, 14, 20, 12, 7, 15, 18, 11, 6, 13, 17, 9, 12, 7, 5]
     font-size: 12px;
     font-weight: 600;
     color: #6b5a1a;
+  }
+
+  /* ---------- How MessageHub stores messages ---------- */
+
+  .sc--plain {
+    background: #efefec;
+  }
+
+  .hw-col-h {
+    position: absolute;
+    top: 18px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .zc {
+    display: grid;
+    gap: 12px;
+    padding: 16px 18px 18px;
+  }
+
+  .zc-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .zc-h b {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .zc-h em {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .box {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f5f5f4;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .box-h {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .mrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #fdfdfc;
+  }
+
+  .mrow > span:last-child {
+    display: grid;
+  }
+
+  .mrow b {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .mrow em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .hw-arrow {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .hw-arrow i {
+    position: relative;
+    width: 2px;
+    height: 100%;
+    background: oklch(0.553 0.171 265);
+  }
+
+  .hw-arrow i::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    bottom: -2px;
+    border: 7px solid transparent;
+    border-top: 9px solid oklch(0.553 0.171 265);
+    border-bottom: 0;
+  }
+
+  .hw-arrow span {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 6px;
+    align-items: center;
+    color: oklch(0.45 0.16 265);
+  }
+
+  .hw-arrow b {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .hw-arrow em {
+    grid-column: 2;
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+    white-space: nowrap;
+  }
+
+  .gline {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #fdfdfc;
+    font-size: 13px;
+  }
+
+  .gline--copy {
+    padding: 4px 8px;
+    font-size: 12px;
+    color: #4f4f4d;
+    background: #f5f5f4;
+  }
+
+  .hw-fan {
+    position: absolute;
+    height: 80px;
+  }
+
+  .hw-fan i {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background: oklch(0.66 0.17 45);
+  }
+
+  .hw-fan i::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    bottom: -2px;
+    border: 7px solid transparent;
+    border-top: 9px solid oklch(0.66 0.17 45);
+    border-bottom: 0;
+  }
+
+  .hw-members {
+    position: absolute;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .mcard {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px 14px;
+    border-radius: 16px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.06),
+      0 10px 30px rgba(40, 40, 40, 0.12);
+  }
+
+  .mcard em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  /* ---------- Add a friend by DID ---------- */
+
+  .af {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    height: 100%;
+    padding: 0 14px 14px;
+    background: #fdfdfc;
+  }
+
+  .af-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -14px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+    color: #6b6b69;
+  }
+
+  .af-head b {
+    font-size: 15px;
+    color: #1b1b1a;
+  }
+
+  .af-in {
+    display: flex;
+    gap: 8px;
+  }
+
+  .af-in .inp {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .btnx--sm {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .af-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    align-items: center;
+    padding: 12px;
+    border-radius: 12px;
+    background: #f5f5f4;
+  }
+
+  .af-card > span:nth-child(2) {
+    display: grid;
+    min-width: 0;
+  }
+
+  .af-card b {
+    font-size: 15px;
+  }
+
+  .af-card em {
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .af-ok {
+    grid-column: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: max-content;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: oklch(0.95 0.04 158);
+    color: oklch(0.42 0.1 158);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .af-f {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .inp--area {
+    height: 56px;
+    align-items: flex-start;
+    padding-top: 8px;
+    font-size: 13px;
+  }
+
+  .af-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 13px;
+    color: oklch(0.5 0.17 265);
+  }
+
+  .rs-chain {
+    position: absolute;
+    left: 520px;
+    top: 30px;
+    width: 490px;
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+  }
+
+  .did-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-family: var(--font-mono);
+    font-size: 15px;
+  }
+
+  .ch-q {
+    padding-left: 14px;
+    border-left: 2px solid #c9c9c6;
+    font-size: 13px;
+    line-height: 26px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .ch-q--long {
+    padding-top: 64px;
+  }
+
+  .ch-card {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.06),
+      0 10px 30px rgba(40, 40, 40, 0.1);
+  }
+
+  .ch-card--row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  .ch-card--ok {
+    color: oklch(0.42 0.1 158);
+    font-weight: 600;
+  }
+
+  .ch-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .ch-card--row .ch-h {
+    margin-right: 8px;
+  }
+
+  .kv {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    font-size: 13px;
+  }
+
+  .kv em {
+    font-style: normal;
+    color: #6b6b69;
+  }
+
+  .kv b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  .kv small {
+    font-family: var(--font-sans, inherit);
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .ch-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: oklch(0.45 0.16 265);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .ch-pc {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ---------- The file you were just using ---------- */
+
+  .rf-list li {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .rf-colh {
+    padding-top: 0 !important;
+    padding-bottom: 4px !important;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .rf-colh em {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .rf-when {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 12px;
+    color: #4f4f4d;
+    white-space: nowrap;
+  }
+
+  /* ---------- Quick phrases (planned) ---------- */
+
+  .qp {
+    display: grid;
+    gap: 4px;
+    padding: 10px;
+    border-radius: 14px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.06),
+      0 10px 30px rgba(40, 40, 40, 0.12);
+  }
+
+  .qp-h {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .qp-h em {
+    margin-left: auto;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: oklch(0.95 0.05 85);
+    color: oklch(0.45 0.09 70);
+    font-style: normal;
+    font-size: 11px;
+  }
+
+  .qp-i {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+
+  .qp-i.on {
+    background: oklch(0.95 0.03 265);
+    color: oklch(0.45 0.16 265);
+    font-weight: 600;
   }
 </style>

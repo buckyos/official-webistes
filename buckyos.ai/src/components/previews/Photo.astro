@@ -1,8 +1,10 @@
 ---
 // Stand-ins for the user's own photos in the product views: flat scenes in muted colors, drawn so a thumbnail reads
 // as "a photo" without pretending to be a real one.
+import type { PhotoName } from '../../data/screens'
+
 interface Props {
-  photo: 'temple' | 'coast' | 'family' | 'city'
+  photo: PhotoName
   class?: string
 }
 const { photo, class: className } = Astro.props
@@ -94,6 +96,75 @@ const { photo, class: className } = Astro.props
         </g>
         <path d="M0 104h160v16H0Z" fill="#1d2433" />
         <path d="M12 110h22M50 112h30M98 109h18M128 113h20" stroke="#e9c47c" stroke-width="1.5" opacity=".6" />
+      </g>
+    )
+  }
+  {
+    photo === 'torii' && (
+      <g>
+        <rect width="160" height="120" fill="#e7d7bf" />
+        <path d="M0 0h160v120H0Z" fill="#6f8a5c" opacity=".35" />
+        <g fill="#c4472f">
+          <rect x="18" y="14" width="124" height="7" rx="2" />
+          <rect x="24" y="26" width="112" height="5" />
+          <rect x="34" y="21" width="7" height="99" />
+          <rect x="119" y="21" width="7" height="99" />
+        </g>
+        <g fill="#b13e29">
+          <rect x="50" y="40" width="60" height="5" />
+          <rect x="56" y="45" width="5" height="75" />
+          <rect x="99" y="45" width="5" height="75" />
+        </g>
+        <g fill="#9c3524" opacity=".9">
+          <rect x="68" y="58" width="24" height="3" />
+          <rect x="71" y="61" width="3" height="59" />
+          <rect x="86" y="61" width="3" height="59" />
+        </g>
+        <path d="M0 108h160v12H0Z" fill="#8a7a62" />
+        <path d="M74 66h12v54H74Z" fill="#f4ead8" opacity=".55" />
+      </g>
+    )
+  }
+  {
+    photo === 'bamboo' && (
+      <g>
+        <rect width="160" height="120" fill="#d9e5c6" />
+        <g fill="#7fa25f">
+          <rect x="8" width="7" height="120" />
+          <rect x="30" width="9" height="120" />
+          <rect x="58" width="6" height="120" />
+          <rect x="96" width="8" height="120" />
+          <rect x="122" width="10" height="120" />
+          <rect x="148" width="6" height="120" />
+        </g>
+        <g fill="#5d8344">
+          <rect x="20" width="6" height="120" />
+          <rect x="44" width="8" height="120" />
+          <rect x="78" width="10" height="120" />
+          <rect x="110" width="6" height="120" />
+          <rect x="138" width="7" height="120" />
+        </g>
+        <g stroke="#d9e5c6" stroke-width="1.2" opacity=".7">
+          <path d="M8 30h7M30 52h9M58 22h6M96 40h8M122 64h10M20 76h6M44 34h8M78 58h10M110 28h6M138 46h7" />
+        </g>
+        <path d="M64 120c6-30 10-44 16-60 6 16 10 30 16 60Z" fill="#c9b38c" opacity=".85" />
+      </g>
+    )
+  }
+  {
+    photo === 'ramen' && (
+      <g>
+        <rect width="160" height="120" fill="#5a3b2e" />
+        <rect y="70" width="160" height="50" fill="#7b5442" />
+        <ellipse cx="80" cy="64" rx="56" ry="26" fill="#1f1a18" />
+        <ellipse cx="80" cy="60" rx="50" ry="20" fill="#e5b874" />
+        <path d="M44 58c10-6 20 6 30 0s20 6 30 0 14 4 20 0" stroke="#f6e2b0" stroke-width="3" fill="none" />
+        <path d="M48 64c10-6 20 6 30 0s20 6 30 0" stroke="#f6e2b0" stroke-width="3" fill="none" />
+        <circle cx="64" cy="52" r="8" fill="#fbf3e2" />
+        <circle cx="64" cy="52" r="4" fill="#f1a83a" />
+        <rect x="88" y="46" width="22" height="12" rx="3" fill="#a5523a" />
+        <g fill="#3f7d3a"><circle cx="82" cy="48" r="2.4" /><circle cx="86" cy="52" r="2" /><circle cx="78" cy="54" r="2" /></g>
+        <path d="M118 22 70 44M124 26 76 46" stroke="#d8c3a0" stroke-width="2.5" stroke-linecap="round" />
       </g>
     )
   }

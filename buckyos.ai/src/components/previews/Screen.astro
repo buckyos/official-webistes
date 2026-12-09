@@ -5,7 +5,9 @@
 import type { Lang } from '../../i18n'
 import type { Screen } from '../../data/screens'
 import Bills from './Bills.astro'
+import CanvasScreen from './CanvasScreen.astro'
 import ChatScreen from './ChatScreen.astro'
+import ChoiceScreen from './ChoiceScreen.astro'
 import DesktopScreen from './DesktopScreen.astro'
 import DocScreen from './DocScreen.astro'
 import FilesScreen from './FilesScreen.astro'
@@ -43,6 +45,8 @@ const { screen: s, lang, fit = 'fill', compact = false } = Astro.props
         {s.kind === 'web' && <WebScreen lang={lang} compact={compact} {...s} />}
         {s.kind === 'desktop' && <DesktopScreen lang={lang} {...s} />}
         {s.kind === 'install' && <InstallScreen lang={lang} {...s} />}
+        {s.kind === 'canvas' && <CanvasScreen lang={lang} compact={compact} {...s} />}
+        {s.kind === 'choice' && <ChoiceScreen lang={lang} />}
       </div>
     </div>
   )

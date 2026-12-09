@@ -2,8 +2,9 @@ import type { Chapter } from './types'
 
 // Chapter 3: AI Workspace, office software upgraded for the AI era. One slide per kind of reader (never used online
 // docs, used them but not Notion or Miro, Notion/Miro/Figma users, note takers), then what is new: wish blocks,
-// building with the Agent, import, the Agent-human loop and live sessions. The platform idea is the last slide, for
-// those who want it. UI names follow the Desktop's AI Workspace strings.
+// building with the Agent, import, the Agent-human loop, a workflow with permissions by role (UI names from the
+// Desktop's aiworkspace/permissions strings) and live sessions. The platform idea is the last slide, for those who
+// want it. UI names follow the Desktop's AI Workspace strings.
 
 export const workspace: Chapter = {
   id: 'workspace',
@@ -111,6 +112,10 @@ export const workspace: Chapter = {
           en: 'Documents, boards, tables and drawings live in the same workspace, so you stop copying things between apps.',
           zh: '文档、白板、表格、图形都在同一个工作区里，不用在几个软件之间来回复制。',
         },
+        {
+          en: 'And it is open to extension. When a feature is missing, you do not have to wait for the platform to add it: ask a wish block or your Agent to build the control you need, or install one someone else made and shared in Plaza.',
+          zh: '它还允许扩展。缺一个功能，不用等平台来加：让许愿格或 Agent 把你要的控件做出来，或者装一个别人做好、分享在广场上的控件。',
+        },
       ],
       visual: { scene: 'workspace.switch', crop: [530, 30, 480, 600] },
       marks: [
@@ -137,6 +142,15 @@ export const workspace: Chapter = {
           text: { en: 'What it costs is running this one computer.', zh: '成本就是这台电脑的运行费用。' },
           side: 'left',
         },
+        {
+          t: 'extend',
+          label: { en: 'Extend it yourself', zh: '自己扩展' },
+          text: {
+            en: 'Controls are small HTML apps. Build one with a wish block or your Agent, or install one from Plaza.',
+            zh: '控件就是小小的 HTML 应用。用许愿格或 Agent 做一个，或者从广场装一个。',
+          },
+          side: 'bottom',
+        },
       ],
     },
     {
@@ -144,12 +158,16 @@ export const workspace: Chapter = {
       title: { en: 'Notes you just write down', zh: '记笔记，只管记' },
       body: [
         {
-          en: 'Used OneNote or Evernote? Write by hand on a tablet: the pen feels pressure, and turning the pen around erases, like a pencil.',
-          zh: '用过 OneNote、印象笔记？在平板上直接手写：笔有压感，把笔倒过来就是橡皮擦，和铅笔一样。',
+          en: 'Used OneNote or Evernote? We have not forgotten people who think with a pen. Write by hand on a tablet: the pen feels pressure, and turning the pen around erases, like a pencil.',
+          zh: '用过 OneNote、印象笔记？我们没有忘记习惯用笔思考的人。在平板上直接手写：笔有压感，把笔倒过来就是橡皮擦，和铅笔一样。',
         },
         {
-          en: 'Just keep writing. Afterwards ask your Agent to tidy the page into points you can search and share.',
-          zh: '你只管记，记完让 Agent 把这一页整理成要点，之后能搜、能分享。',
+          en: 'Just keep writing; nothing pops up to pull you out. Afterwards ask your Agent to tidy the page into points you can search and share.',
+          zh: '你只管记，中间没有什么会跳出来打断你。记完让 Agent 把这一页整理成要点，之后能搜、能分享。',
+        },
+        {
+          en: 'Handwriting is something we will keep improving, toward a quiet space where you can think in flow without interruptions.',
+          zh: '手写体验我们会持续打磨，目标是一个不被打扰、能沉浸在心流里思考的空间。',
         },
       ],
       visual: { scene: 'workspace.notes', crop: [60, 34, 560, 560] },
@@ -346,6 +364,58 @@ export const workspace: Chapter = {
           t: 'activity',
           label: { en: 'Who changed what', zh: '谁改了什么' },
           side: 'top',
+        },
+      ],
+    },
+    {
+      id: 'ws-roles',
+      title: { en: 'A workflow, with permissions by role', zh: '一个工作流：按角色分组设权限' },
+      body: [
+        {
+          en: 'A workflow is people taking turns on the same data. Take expense claims: employees submit, a manager approves, finance pays. In AI Workspace that is one table on one canvas, and permissions decide who can do which step.',
+          zh: '工作流，就是几拨人轮流处理同一份数据。拿报销来说：员工提交，主管审批，财务付款。在 AI 工作区里，这就是一张画布上的一张表，由权限决定谁能做哪一步。',
+        },
+        {
+          en: 'Make a group for each role and add people, or Agents, to it. Then give each group its rules: employees may add claims, managers may approve, finance may pay and export. The fixed group Creator lets everyone change only what they made themselves.',
+          zh: '每个角色建一个组，把人（或者 Agent）加进去，再给每个组定规则：员工能新增报销单，主管能审批，财务能付款和导出。固定组「创建者」可以让每个人只能改自己提交的那份。',
+        },
+      ],
+      note: {
+        en: 'Rules can cover the whole workspace or a single canvas, table or folder. Check permissions shows what someone may do, and which rule decided it.',
+        zh: '规则可以针对整个工作区，也可以只针对一张画布、一张表或一个文件夹。「检查权限」能看到某个人能做什么、是哪条规则决定的。',
+      },
+      visual: { scene: 'workspace.roles', crop: [600, 70, 416, 560] },
+      marks: [
+        {
+          t: 'flow',
+          label: { en: 'Three steps, three roles', zh: '三步，三个角色' },
+          side: 'bottom',
+        },
+        {
+          t: 'groups',
+          label: { en: 'One group per role', zh: '每个角色一个组' },
+          text: { en: 'Groups of this workspace, with their members.', zh: '「本工作区的组」，各有自己的成员。' },
+          side: 'left',
+        },
+        {
+          t: 'rules',
+          label: { en: 'What each group may do', zh: '每个组能做什么' },
+          text: {
+            en: 'Read, edit, comment, delete, export and more: allow, refuse or leave unset.',
+            zh: '读取、修改、评论、删除、导出等，每项可以允许、拒绝或不设置。',
+          },
+          side: 'left',
+        },
+        {
+          t: 'creator',
+          label: { en: 'Only your own', zh: '只改自己的' },
+          text: { en: 'Creator: for each item, the person who made it.', zh: '「创建者」：每一项的创建人。' },
+          side: 'left',
+        },
+        {
+          t: 'check',
+          label: { en: 'Check permissions', zh: '检查权限' },
+          side: 'bottom',
         },
       ],
     },

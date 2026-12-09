@@ -1,7 +1,8 @@
 ---
-// Window chrome around a product view: a browser with its address bar, Agent Browser (the same plus the Agent
-// control and a status strip), or a plain app window. The device chip with a status dot says which computer the
-// page comes from.
+// Window chrome around a product view: a browser with its address bar, Agent Browser (Home, the address bar with
+// its ＋ at the end, and the Agent's avatar, ringed blue while it works in the page, after the 12-02 Agent Browser
+// design; plus a status strip that narrates what it is doing), or a plain app window. The device chip with a status
+// dot says which computer the page comes from.
 import { tr, type Copy, type Lang } from '../../i18n'
 import Icon from '../Icon.astro'
 
@@ -17,7 +18,6 @@ interface Props {
 const { lang, chrome, url, title, device, agent, compact = false } = Astro.props
 const [hostPart, ...rest] = (url ?? '').split('/')
 const pathPart = rest.length ? `/${rest.join('/')}` : ''
-const handLabel = { en: 'Hand to Agent', zh: '交给 Agent' }
 ---
 
 <div class:list={['frame', `frame--${chrome}`, { 'frame--compact': compact }]}>
@@ -40,10 +40,20 @@ const handLabel = { en: 'Hand to Agent', zh: '交给 Agent' }
             <i />
           </span>
         )}
+        {chrome === 'agent' && (
+          <span class="home" aria-hidden="true">
+            <Icon name="house" size={15} />
+          </span>
+        )}
         <span class="address">
           <Icon name="lock" size={12} />
           <span class="host">{hostPart}</span>
           <span class="path">{pathPart}</span>
+          {chrome === 'agent' && (
+            <span class="plus" aria-hidden="true">
+              <Icon name="plus" size={13} />
+            </span>
+          )}
         </span>
         {device && !compact && (
           <span class="device">
@@ -52,9 +62,8 @@ const handLabel = { en: 'Hand to Agent', zh: '交给 Agent' }
           </span>
         )}
         {chrome === 'agent' && (
-          <span class="hand">
+          <span class:list={['agent-av', { working: !!agent }]} aria-hidden="true">
             <Icon name="bot" size={14} />
-            {!compact && tr(handLabel, lang)}
           </span>
         )}
       </div>
@@ -155,24 +164,41 @@ const handLabel = { en: 'Hand to Agent', zh: '交给 Agent' }
     font-size: 12px;
   }
 
-  .hand {
+  .home {
     display: inline-flex;
-    align-items: center;
-    gap: 6px;
     flex: none;
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 8px;
-    background: oklch(0.553 0.171 265);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 500;
+    color: #6b6b69;
   }
 
-  .frame--compact .hand {
-    width: 28px;
-    padding: 0;
+  .plus {
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    border-radius: 6px;
+    background: #f1f1f0;
+    color: #4f4f4d;
+  }
+
+  /* The Agent's avatar: a blue ring while it works in the page (the page is view-only then). */
+  .agent-av {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #2f3033;
+    color: #fff;
+    box-shadow: 0 0 0 2px #f1f1f0, 0 0 0 3.5px rgba(27, 27, 26, 0.16);
+  }
+
+  .agent-av.working {
+    box-shadow: 0 0 0 2px #f1f1f0, 0 0 0 4px oklch(0.6 0.17 262);
   }
 
   .bar--window {

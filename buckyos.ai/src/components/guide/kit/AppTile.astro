@@ -1,5 +1,7 @@
 ---
-// A BuckyOS app icon as on the Desktop: a rounded tile in the app's color and its name under it.
+// A BuckyOS app icon as on the Desktop: a rounded tile in the app's color and its name under it. Icons and colors
+// follow the Desktop's app list (buckyos src/frame/desktop: mock/data.ts and shared/tokens.css, --cp-app-*);
+// AI Workspace uses its own logo, copied to public/media/guide/aiworkspace.svg.
 import { tr, type Copy, type Lang } from '../../../i18n'
 import Icon from '../../Icon.astro'
 
@@ -13,6 +15,8 @@ export type AppId =
   | 'settings'
   | 'myagent'
   | 'tasks'
+  | 'workflow'
+  | 'mycontent'
 
 interface Props {
   lang: Lang
@@ -24,20 +28,32 @@ interface Props {
 const { lang, app, size = 48, label = true, t } = Astro.props
 const apps: Record<AppId, { icon: string; tone: string; name: Copy }> = {
   files: { icon: 'folder-open', tone: 'green', name: { en: 'Files', zh: '文件' } },
-  messagehub: { icon: 'message-square', tone: 'blue', name: 'MessageHub' },
-  aiworkspace: { icon: 'pen-line', tone: 'violet', name: { en: 'AI Workspace', zh: 'AI 工作区' } },
-  agentbrowser: { icon: 'globe', tone: 'blue', name: { en: 'Agent Browser', zh: 'Agent 浏览器' } },
-  homestation: { icon: 'waypoints', tone: 'blue', name: 'HomeStation' },
-  aicenter: { icon: 'brain', tone: 'blue', name: { en: 'AI Center', zh: 'AI 中心' } },
-  settings: { icon: 'settings', tone: 'slate', name: { en: 'Settings', zh: '设置' } },
-  myagent: { icon: 'sparkles', tone: 'violet', name: 'My Agent' },
-  tasks: { icon: 'clipboard-list', tone: 'amber', name: { en: 'Task Center', zh: '任务中心' } },
+  messagehub: { icon: 'message-square', tone: 'green', name: 'MessageHub' },
+  aiworkspace: { icon: 'logo', tone: 'logo', name: { en: 'AI Workspace', zh: 'AI 工作区' } },
+  agentbrowser: { icon: 'globe', tone: 'crimson', name: { en: 'Agent Browser', zh: 'Agent 浏览器' } },
+  homestation: { icon: 'waypoints', tone: 'orange', name: 'HomeStation' },
+  aicenter: { icon: 'brain-circuit', tone: 'violet', name: { en: 'AI Center', zh: 'AI 中心' } },
+  settings: { icon: 'settings', tone: 'blue', name: { en: 'Settings', zh: '设置' } },
+  myagent: { icon: 'sparkles', tone: 'blue', name: 'My Agent' },
+  tasks: { icon: 'clipboard-list', tone: 'blue', name: { en: 'Task Center', zh: '任务中心' } },
+  workflow: { icon: 'workflow', tone: 'blue', name: { en: 'Workflow', zh: '工作流' } },
+  mycontent: { icon: 'share-2', tone: 'blue', name: { en: 'My Content', zh: '我的内容' } },
 }
 const a = apps[app]
 ---
 
 <span class="app" data-t={t} style={`--s:${size}px`}>
-  <span class={`tile tile--${a.tone}`}><Icon name={a.icon} size={Math.round(size * 0.46)} /></span>
+  {
+    a.tone === 'logo' ? (
+      <span class="tile tile--logo">
+        <img src="/media/guide/aiworkspace.svg" alt="" width={size} height={size} />
+      </span>
+    ) : (
+      <span class={`tile tile--${a.tone}`}>
+        <Icon name={a.icon} size={Math.round(size * 0.46)} />
+      </span>
+    )
+  }
   {label && <span class="name">{tr(a.name, lang)}</span>}
 </span>
 
@@ -60,24 +76,39 @@ const a = apps[app]
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   }
 
+  /* The Desktop's tile: the app color, a touch lighter at the top. */
   .tile--blue {
-    background: oklch(0.58 0.155 265);
+    --a: oklch(0.58 0.155 265);
   }
 
   .tile--green {
-    background: oklch(0.6 0.115 162);
+    --a: oklch(0.6 0.115 162);
+  }
+
+  .tile--orange {
+    --a: oklch(0.66 0.17 45);
+  }
+
+  .tile--crimson {
+    --a: oklch(0.48 0.16 22);
   }
 
   .tile--violet {
-    background: linear-gradient(160deg, oklch(0.6 0.17 285), oklch(0.52 0.2 265));
+    --a: oklch(0.58 0.13 292);
   }
 
-  .tile--slate {
-    background: oklch(0.56 0.03 260);
+  .tile:not(.tile--logo) {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--a) 90%, white), var(--a));
   }
 
-  .tile--amber {
-    background: oklch(0.68 0.13 60);
+  .tile--logo {
+    box-shadow: none;
+  }
+
+  .tile--logo img {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .name {

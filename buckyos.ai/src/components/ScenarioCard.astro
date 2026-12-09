@@ -16,6 +16,7 @@ const { scenario: s, lang, wide = false } = Astro.props
 const secs = walkthroughSeconds(s)
 const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
 const detail = href(`/scenarios/${s.slug}/`, lang)
+const previewLabel = { en: 'Still being finished', zh: '还在打磨' }
 ---
 
 <article class:list={['sc', { 'sc--wide': wide }]}>
@@ -34,7 +35,11 @@ const detail = href(`/scenarios/${s.slug}/`, lang)
     <h3 class="h3"><a href={detail}>{tr(s.title, lang)}</a></h3>
     <p class="body">{tr(s.summary, lang)}</p>
     <div class="meta">
-      <span class="status"><span class="dot dot--on"></span>{tr(s.needs, lang)}</span>
+      {s.preview ? (
+        <span class="status"><span class="dot dot--warn"></span>{tr(previewLabel, lang)}</span>
+      ) : (
+        <span class="status"><span class="dot dot--on"></span>{tr(s.needs, lang)}</span>
+      )}
       <a class="link" href={detail} aria-hidden="true" tabindex="-1">
         {tr(ui.common.details, lang)}
         <Icon name="arrow-right" size={16} />

@@ -5,6 +5,9 @@ import type { Copy } from '../i18n'
 
 export type FileKind = 'folder' | 'image' | 'pdf' | 'doc' | 'sheet' | 'video' | 'audio'
 
+/** The drawn stand-ins for the user's own photos (Photo.astro). */
+export type PhotoName = 'temple' | 'coast' | 'family' | 'city' | 'torii' | 'bamboo' | 'ramen'
+
 export interface FileItem {
   name: Copy
   kind: FileKind
@@ -12,7 +15,7 @@ export interface FileItem {
   meta?: Copy
   modified?: Copy
   /** Which drawn photo to use for an image thumbnail. */
-  photo?: 'temple' | 'coast' | 'family' | 'city'
+  photo?: PhotoName
 }
 
 export interface Message {
@@ -20,8 +23,16 @@ export interface Message {
   name?: Copy
   text: Copy
   time?: string
-  /** A link preview card under the text. */
-  card?: { title: Copy; url: string }
+  /** The sender is an Agent: drawn with the Agent mark and its badge in a group. */
+  agent?: boolean
+  /** The sender's avatar color in a group, to match the same person elsewhere. */
+  color?: Person['color']
+  /** A line from the conversation itself ("Priya joined"), centred, not a bubble. */
+  system?: boolean
+  /** A preview card under the text: a web link (default), a file on your computer, a workspace, or a quote to confirm. */
+  card?: { title: Copy; url: Copy; kind?: 'link' | 'file' | 'workspace' | 'quote' }
+  /** What the Agent wrote down as a memory, shown as a small chip under the bubble. */
+  memory?: Copy
 }
 
 export interface DocBlock {
@@ -39,6 +50,20 @@ export interface Person {
   /** One of the Desktop app colors, so avatars match the product. */
   color: 'blue' | 'green' | 'amber' | 'red' | 'violet' | 'slate'
 }
+
+/** A block on an AI Workspace canvas (CanvasScreen). `w` is how many of the canvas's six columns it spans. */
+export type CanvasBlock = { w?: 1 | 2 | 3 | 4 | 5 | 6; title?: Copy; icon?: string; hot?: boolean } & (
+  | { type: 'day'; items: { time?: string; text: Copy; nav?: boolean; booked?: boolean }[] }
+  | { type: 'points'; items: { text: Copy; ref?: Copy }[] }
+  | { type: 'photos'; photos: PhotoName[]; more?: number; by?: Person[]; upload?: boolean }
+  | { type: 'video'; photos: PhotoName[]; length: string; caption?: Copy }
+  | { type: 'table'; head: Copy[]; rows: Copy[][]; hotRow?: number }
+  | { type: 'quiz'; items: { q: Copy; a?: Copy; mark?: 'right' | 'wrong' }[]; note?: Copy }
+  | { type: 'tool'; fields: { label: Copy; value: Copy }[]; total: { label: Copy; value: Copy }; action: Copy }
+  | { type: 'code'; lines: string[] }
+  | { type: 'ink'; lines: Copy[] }
+  | { type: 'note'; text: Copy }
+)
 
 export type Screen =
   | {
@@ -81,16 +106,52 @@ export type Screen =
       draft?: Copy
       /** A system notification shown over the top of the screen. */
       notice?: { app: Copy; text: Copy }
+      /** A group extension's panel beside the conversation (a self-hosted group's own page), on wide screens. */
+      panel?: { title: Copy; rows: { label: Copy; value: Copy }[]; action?: Copy; status?: Copy }
     }
   | {
       kind: 'web'
       url: string
       chrome: 'plain' | 'agent'
-      page: 'trip' | 'login-wall' | 'publish' | 'mail-signin' | 'inbox' | 'jp-form' | 'jp-handoff' | 'jp-filling' | 'reflow'
+      page:
+        | 'trip'
+        | 'login-wall'
+        | 'publish'
+        | 'mail-signin'
+        | 'inbox'
+        | 'jp-form'
+        | 'jp-handoff'
+        | 'jp-filling'
+        | 'jp-reserve'
+        | 'classroom'
       /** Agent Browser status line, when the Agent is working in the page. */
       agent?: Copy
     }
-  | { kind: 'desktop'; host: string; device: Copy; apps: ('messagehub' | 'files' | 'aiworkspace' | 'agentbrowser' | 'settings' | 'aicenter')[] }
+  | {
+      kind: 'canvas'
+      /** Zone address of the workspace; Alice's by default. */
+      host?: string
+      /** The workspace's own origin is `aiws-<id>.<zone>`. */
+      id?: string
+      /** The workspace, then the canvas, as in the workspace's top bar. */
+      workspace: Copy
+      title: Copy
+      people?: Person[]
+      blocks: CanvasBlock[]
+      /** The "Talk to your Agent" pane beside the canvas, on wide screens. */
+      side?: { title: Copy; messages: Message[] }
+      /** A paper-like page (a learning paper, a pictorial) instead of the dotted board. */
+      paper?: { masthead: Copy; issue: Copy }
+    }
+  | { kind: 'choice' }
+  | {
+      kind: 'desktop'
+      host: string
+      device: Copy
+      apps: ('messagehub' | 'files' | 'aiworkspace' | 'agentbrowser' | 'settings' | 'aicenter' | 'homestation')[]
+      /** The Desktop's clock and sticky-note widgets, under the status card. */
+      widgets?: { clock: { time: string; day: Copy }; note?: Copy }
+    }
   | { kind: 'bills' }
   | { kind: 'install'; os: 'windows' | 'mac'; stage: 'download' | 'setup' | 'activate' | 'open' }
   | { kind: 'phone'; screen: Screen }

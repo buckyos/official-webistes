@@ -14,7 +14,7 @@ interface Props {
   name: string
 }
 const { lang, name } = Astro.props
-const known = ['intro', 'share', 'network', 'homepage', 'daily']
+const known = ['intro', 'share', 'network', 'homepage', 'daily', 'rights', 'roles']
 if (!known.includes(name)) throw new Error(`Unknown home scene: ${name}`)
 const t = (c: Copy) => tr(c, lang)
 const zone = 'alice.web3.buckyos.ai'
@@ -91,6 +91,14 @@ const L = {
 }
 const rail = ['house', 'search', 'plus', 'layers', 'user-round']
 const toolbar = (n: number) => rail.map((i, k) => ({ i, on: k === n }))
+// rights: what travels with a post (doc/protocol-content-network: a signed Feed Object, its object ID from the
+// content, versions through signed Heads; for now the Zone's device key signs on the user's behalf).
+const postJson: [string, string][] = [
+  ['owner', 'did:bns:alice'],
+  ['content', lang === 'zh' ? '今早步道上结了第一层霜……' : 'First frost on the trail this morning…'],
+  ['signed_by', lang === 'zh' ? 'alice 的 Zone，代她签名' : 'alice’s Zone, on her behalf'],
+  ['base_on', lang === 'zh' ? '（第 1 版的 ID）' : '(the ID of version 1)'],
+]
 const agentJson = [
   ['type', 'experience'],
   ['task', lang === 'zh' ? '预约日归温泉' : 'book a day pass'],
@@ -443,6 +451,146 @@ const agentJson = [
           </div>
         </PhoneFrame>
       </Place>
+    </div>
+  )
+}
+
+{
+  name === 'rights' && (
+    <div class="sc sc--plain">
+      <p class="cap" style="left:40px;top:28px">{t({ en: 'What you see', zh: '你看到的' })}</p>
+      <Place x={30} y={58} w={250} kind="card">
+        <article class="note note--flat">
+          <p class="note-by">
+            <Avatar name="Alice" color="blue" size={28} />
+            <b>Alice</b>
+            <em>{t({ en: 'Published · edited once', zh: '已发布 · 改过一次' })}</em>
+          </p>
+          <p class="note-b">{t({ en: 'First frost on the trail this morning. Worth the 6 a.m. start.', zh: '今早步道上结了第一层霜，六点出门值了。' })}</p>
+          <div class="rt-photo">
+            <Photo photo="coast" />
+          </div>
+        </article>
+      </Place>
+      <p class="cap" style="left:550px;top:28px">{t({ en: 'What travels with it', zh: '跟着它一起走的' })}</p>
+      <Place x={540} y={58} w={470} kind="card">
+        <div class="json">
+          <span class="j-brace">{'{'}</span>
+          {postJson.map(([k, v]) => (
+            <span class="j-line" data-t={k === 'base_on' ? 'version' : k === 'owner' ? 'signed' : undefined}>
+              <span class="j-k">"{k}"</span>: <span class="j-v">"{v}"</span>
+            </span>
+          ))}
+          <span class="j-brace">{'}'}</span>
+        </div>
+      </Place>
+      <Place x={540} y={286} w={470} kind="card" t="objid">
+        <div class="rt-id">
+          <Icon name="fingerprint-pattern" size={20} />
+          <span>
+            <b>{t({ en: 'Object ID', zh: '对象 ID' })}</b>
+            <code>7f3a9c…e91c</code>
+            <em>{t({ en: 'Computed from the content: change a letter and it changes', zh: '由内容算出来：改一个字，它就变' })}</em>
+          </span>
+        </div>
+      </Place>
+      <Place x={30} y={392} w={250} kind="card" t="quote">
+        <article class="note note--flat">
+          <p class="note-by">
+            <Avatar name="Maya" color="green" size={28} />
+            <b>Maya</b>
+            <em>{t({ en: 'Quote repost', zh: '引用转发' })}</em>
+          </p>
+          <p class="note-b">{t({ en: 'Alice’s photo made me get up early too.', zh: 'Alice 这张照片，让我明早也想早起。' })}</p>
+          <span class="rt-ref">
+            <Icon name="link" size={12} />
+            {t({ en: 'Alice · v2 · 7f3a9c…e91c', zh: 'Alice 第 2 版 · 7f3a9c…e91c' })}
+          </span>
+        </article>
+      </Place>
+      <Place x={540} y={420} w={470} kind="card" t="check">
+        <div class="rt-ok">
+          <Icon name="shield-check" size={20} />
+          <span>
+            <b>{t({ en: 'Anyone can check it', zh: '谁都能核对' })}</b>
+            <em>
+              {t({
+                en: 'Signature against alice’s DID, content against the ID. No platform needed.',
+                zh: '签名对照 alice 的 DID，内容对照 ID，不需要经过任何平台。',
+              })}
+            </em>
+          </span>
+        </div>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'roles' && (
+    <div class="sc sc--plain">
+      <p class="cap" style="left:40px;top:24px">{t({ en: 'Today', zh: '现在' })}</p>
+      <div class="ro-col" style="left:30px;width:320px">
+        <div class="ro-row">
+          {['M', 'T', 'D', 'L'].map((n, i) => (
+            <Avatar name={n} color={(['green', 'amber', 'violet', 'red'] as const)[i]} size={34} />
+          ))}
+          <em>{t({ en: 'Creators', zh: '创作者' })}</em>
+        </div>
+        <span class="ro-down" />
+        <div class="ro-platform" data-t="platform">
+          <b>{t({ en: 'The platform', zh: '平台' })}</b>
+          <span>{t({ en: 'Its algorithm decides who sees what', zh: '算法决定谁看到什么' })}</span>
+          <span>{t({ en: 'Keeps the audience and the data', zh: '受众和数据都留在平台' })}</span>
+          <span>{t({ en: 'Keeps most of the ad money', zh: '广告收入大头归平台' })}</span>
+        </div>
+        <span class="ro-down ro-down--long" />
+        <div class="ro-row">
+          {['A', 'B', 'C', 'E', 'F'].map((n) => (
+            <Avatar name={n} color="slate" size={30} />
+          ))}
+          <em>{t({ en: 'Readers', zh: '读者' })}</em>
+        </div>
+        <p class="ro-foot">{t({ en: 'Leave the platform and you start again from zero.', zh: '离开平台，一切从零开始。' })}</p>
+      </div>
+
+      <p class="cap" style="left:550px;top:24px">{t({ en: 'With HomeStation', zh: '有了 HomeStation' })}</p>
+      <div class="ro-col" style="left:540px;width:470px">
+        <div class="ro-card" data-t="creator">
+          <Avatar name="Alice" color="blue" size={36} />
+          <span>
+            <b>{t({ en: 'Creators', zh: '创作者' })}</b>
+            <em>{t({ en: 'Publish from their own Zone; the work and the followers stay theirs', zh: '在自己的 Zone 上发表；作品和关注者都留在自己手里' })}</em>
+          </span>
+        </div>
+        <span class="ro-down ro-down--blue" />
+        <div class="ro-card" data-t="curator">
+          <span class="ro-ic">
+            <Icon name="list-filter" size={18} />
+          </span>
+          <span>
+            <b>{t({ en: 'Curators, people or Agents', zh: '收录者（人或 Agent）' })}</b>
+            <em>{t({ en: 'Pick, rank and vouch for what is worth reading, and are credited for it', zh: '挑选、排序、为好内容背书，这份功劳被记下来' })}</em>
+          </span>
+        </div>
+        <span class="ro-down ro-down--blue" />
+        <div class="ro-card" data-t="reader">
+          <Avatar kind="agent" size={36} />
+          <span>
+            <b>{t({ en: 'Readers and their Agents', zh: '读者和他们的 Agent' })}</b>
+            <em>{t({ en: 'Choose for themselves; real reading is the feedback that counts', zh: '自己决定读什么；真实的阅读才是有效的反馈' })}</em>
+          </span>
+        </div>
+        <div class="ro-value" data-t="value">
+          <Icon name="hand-coins" size={18} />
+          <span>
+            {t({
+              en: 'Every step leaves a signed record, so value can be shared by open rules (planned)',
+              zh: '每一步都留下签名记录，收益可以按公开的规则分配（规划中）',
+            })}
+          </span>
+        </div>
+      </div>
     </div>
   )
 }
@@ -1211,5 +1359,218 @@ const agentJson = [
   .bn-text {
     font-size: 13px;
     line-height: 18px;
+  }
+
+  /* ---------- rights: publishing is proof ---------- */
+
+  .sc--plain {
+    background: #efefec;
+  }
+
+  .rt-photo :global(.photo) {
+    width: 100%;
+    height: 120px;
+    border-radius: 10px;
+  }
+
+  .rt-id,
+  .rt-ok {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 18px;
+  }
+
+  .rt-id > span,
+  .rt-ok > span {
+    display: grid;
+    gap: 3px;
+  }
+
+  .rt-id :global(svg),
+  .rt-ok :global(svg) {
+    flex: none;
+    margin-top: 2px;
+  }
+
+  .rt-id b,
+  .rt-ok b {
+    font-size: 15px;
+  }
+
+  .rt-id code {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: oklch(0.45 0.16 265);
+  }
+
+  .rt-id em,
+  .rt-ok em {
+    font-size: 13px;
+    color: #4f4f4d;
+  }
+
+  .rt-ok {
+    color: oklch(0.42 0.1 158);
+  }
+
+  .rt-ok b {
+    color: oklch(0.38 0.1 158);
+  }
+
+  .rt-ref {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: #f1f1f0;
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  /* ---------- roles: creators, curators, readers ---------- */
+
+  .ro-col {
+    position: absolute;
+    top: 60px;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+  }
+
+  .ro-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: #fdfdfc;
+    box-shadow: 0 0 0 1px rgba(27, 27, 26, 0.06);
+  }
+
+  .ro-row em {
+    margin-left: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .ro-down {
+    position: relative;
+    width: 2px;
+    height: 34px;
+    background: #9a9a97;
+  }
+
+  .ro-down::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    bottom: -2px;
+    border: 7px solid transparent;
+    border-top: 9px solid #9a9a97;
+    border-bottom: 0;
+  }
+
+  .ro-down--long {
+    height: 92px;
+  }
+
+  .ro-down--blue {
+    height: 26px;
+    background: oklch(0.553 0.171 265);
+  }
+
+  .ro-down--blue::after {
+    border-top-color: oklch(0.553 0.171 265);
+  }
+
+  .ro-platform {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+    padding: 18px 22px;
+    border-radius: 16px;
+    background: #2a2a2c;
+    color: #e6e6e6;
+    text-align: center;
+  }
+
+  .ro-platform b {
+    font-size: 18px;
+    color: #fff;
+  }
+
+  .ro-platform span {
+    font-size: 14px;
+  }
+
+  .ro-foot {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px dashed rgba(27, 27, 26, 0.2);
+    font-size: 14px;
+    color: #2a2a29;
+  }
+
+  .ro-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #fdfdfc;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.06),
+      0 10px 30px rgba(40, 40, 40, 0.1);
+  }
+
+  .ro-card > span:last-child {
+    display: grid;
+    gap: 2px;
+  }
+
+  .ro-card b {
+    font-size: 15px;
+  }
+
+  .ro-card em {
+    font-size: 13px;
+    line-height: 18px;
+    color: #4f4f4d;
+  }
+
+  .ro-ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: oklch(0.66 0.17 45);
+    color: #fff;
+  }
+
+  .ro-value {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px dashed color-mix(in srgb, oklch(0.66 0.17 45) 60%, transparent);
+    background: color-mix(in srgb, oklch(0.66 0.17 45) 8%, #fdfdfc);
+    font-size: 14px;
+    color: oklch(0.45 0.13 45);
+  }
+
+  .ro-value :global(svg) {
+    flex: none;
   }
 </style>

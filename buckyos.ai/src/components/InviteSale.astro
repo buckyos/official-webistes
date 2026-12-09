@@ -1,6 +1,7 @@
 ---
-// Buying an invite code from the monthly batch. The stock state (in stock, almost gone, sold out) is rendered from
-// data/invite.ts and then replaced by the live state from the site API; see scripts/invite-sale.ts.
+// Buying an invite code from the monthly batch. The stock state (in stock, almost gone, sold out, not on sale) and the
+// price are rendered from data/invite.ts and then replaced by the live values from the site API, which the admin
+// pages set; see scripts/invite-sale.ts. Back from PayPal, the page reads the order and shows the code.
 import { tr, type Lang } from '../i18n'
 import { ui } from '../i18n/ui'
 import { invite, saleDot, saleLabels, usdPrice, type SaleState } from '../data/invite'
@@ -15,27 +16,51 @@ const price = usdPrice(invite.priceUsd)
 const credits = usdPrice(invite.creditsUsd)
 const C = {
   title: { en: 'Buy a code', zh: '购买邀请码' },
-  includes: { en: `An account with ${credits} of AI credits`, zh: `账号附带 ${credits} 的 AI 额度` },
+  includes: { en: 'An account with {credits} of AI credits', zh: '账号附带 {credits} 的 AI 额度' },
   body: {
-    en: `A code costs us ${credits} in AI credits, so we cannot sell them freely. A limited number go on sale each month for ${price}.`,
-    zh: `每个邀请码的 AI 额度要花掉我们 ${credits}，所以不能放开卖。每月放出有限的一批，${price} 一个。`,
+    en: 'A code costs us {credits} in AI credits, so we cannot sell them freely. A limited number go on sale each month for {price}.',
+    zh: '每个邀请码的 AI 额度要花掉我们 {credits}，所以不能放开卖。每月放出有限的一批，{price} 一个。',
   },
   email: { en: 'Email', zh: '邮箱' },
   emailHint: { en: 'Your code is sent here once you have paid.', zh: '付款后，邀请码会发到这个邮箱。' },
-  buy: { en: `Buy for ${price}`, zh: `${price} 购买` },
+  buy: { en: 'Buy for {price}', zh: '{price} 购买' },
   soldOut: {
     en: 'This month’s codes are gone. Join the waiting list, or ask a friend who uses BuckyOS.',
     zh: '本月的邀请码已经卖完。可以加入等候名单，或者向正在使用 BuckyOS 的朋友要一个。',
   },
   nextBatch: { en: ' Next batch: ', zh: '下一批：' },
+  paused: {
+    en: 'Codes are not on sale right now. Join the waiting list, or ask a friend who uses BuckyOS.',
+    zh: '现在暂不出售邀请码。可以加入等候名单，或者向正在使用 BuckyOS 的朋友要一个。',
+  },
   paid: {
     en: 'Payment received. Your code is on its way to your email.',
     zh: '已收到付款，邀请码正在发往你的邮箱。',
+  },
+  yourCode: { en: 'Your invite code:', zh: '你的邀请码：' },
+  alsoMailed: { en: 'We have also emailed it to you. Keep it until you activate BuckyOS.', zh: '我们也把它发到了你的邮箱。请保存好，激活 BuckyOS 时要用。' },
+  copy: { en: 'Copy', zh: '复制' },
+  copied: { en: 'Copied', zh: '已复制' },
+  confirming: {
+    en: 'PayPal is still confirming the payment. This page updates by itself, and the code is emailed to you once it is through.',
+    zh: 'PayPal 还在确认这笔付款。本页会自动更新；付款完成后，邀请码也会发到你的邮箱。',
+  },
+  unfilled: {
+    en: 'Your payment went through, but the last code was taken a moment before it did. We will refund you in full within a few days; you do not need to do anything.',
+    zh: '付款已经成功，但最后一个邀请码在那之前刚被买走。我们会在几天内全额退款，你不需要做任何事。',
+  },
+  failed: {
+    en: 'The payment did not go through, and you were not charged. You can try again.',
+    zh: '付款没有完成，没有产生扣款。可以再试一次。',
   },
   cancelled: { en: 'Payment cancelled. You were not charged.', zh: '已取消付款，没有扣款。' },
   refused: {
     en: 'Could not start the payment. Check your email address and try again.',
     zh: '无法开始付款，请检查邮箱地址后再试。',
+  },
+  tooMany: {
+    en: 'This email already has unpaid checkouts open. Finish one of them, or try again in half an hour.',
+    zh: '这个邮箱已经有几笔未完成的付款。请先完成其中一笔，或半小时后再试。',
   },
   unknown: {
     en: 'Could not reach the checkout. You were not charged; try again in a moment.',
@@ -43,6 +68,8 @@ const C = {
   },
 }
 const labels = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((k) => [k, t(saleLabels[k])]))
+// `{price}` and `{credits}` become spans the script updates with the live values.
+const parts = (s: string) => s.split(/(\{price\}|\{credits\})/).filter(Boolean)
 ---
 
 <div class="sale" data-sale data-state={invite.state} data-labels={JSON.stringify(labels)} data-dots={JSON.stringify(saleDot)}>
@@ -50,12 +77,38 @@ const labels = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((
     <h3 class="h3">{t(C.title)}</h3>
     <span class="status"><span class={`dot ${saleDot[invite.state]}`} data-sale-dot></span><span data-sale-label>{labels[invite.state]}</span></span>
   </div>
-  <p class="sale-price"><strong class="mono">{price}</strong><span class="muted">{t(C.includes)}</span></p>
-  <p class="body">{t(C.body)}</p>
+  <p class="sale-price">
+    <strong class="mono" data-price>{price}</strong><span class="muted"
+      >{parts(t(C.includes)).map((p) => (p === '{credits}' ? <span data-credits>{credits}</span> : p === '{price}' ? <span data-price>{price}</span> : p))}</span
+    >
+  </p>
+  <p class="body">
+    {parts(t(C.body)).map((p) => (p === '{credits}' ? <span data-credits>{credits}</span> : p === '{price}' ? <span data-price>{price}</span> : p))}
+  </p>
 
-  <p class="form-note form-note--ok" data-purchase="done" hidden>
+  <div class="form-note form-note--ok" data-purchase="done" hidden>
     <Icon name="circle-check" size={18} />
-    <span>{t(C.paid)}</span>
+    <div class="bought">
+      <span data-paid-text>{t(C.paid)}</span>
+      <div class="bought-code" data-code-line hidden>
+        <span>{t(C.yourCode)}</span>
+        <strong class="mono" data-code></strong>
+        <button type="button" class="btn btn--secondary btn--sm" data-copy-code data-copied={t(C.copied)}>{t(C.copy)}</button>
+      </div>
+      <span data-code-line hidden>{t(C.alsoMailed)}</span>
+    </div>
+  </div>
+  <p class="form-note" data-purchase="pending" hidden>
+    <Icon name="hourglass" size={18} />
+    <span>{t(C.confirming)}</span>
+  </p>
+  <p class="form-note form-note--error" data-purchase="unfilled" hidden>
+    <Icon name="circle-exclamation-point" size={18} />
+    <span>{t(C.unfilled)}</span>
+  </p>
+  <p class="form-note" data-purchase="failed" hidden>
+    <Icon name="circle-x" size={18} />
+    <span>{t(C.failed)}</span>
   </p>
   <p class="form-note" data-purchase="cancelled" hidden>
     <Icon name="circle-x" size={18} />
@@ -68,12 +121,14 @@ const labels = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((
       <input class="input" id="buy-email" name="email" type="email" autocomplete="email" required aria-describedby="buy-email-hint" />
       <span class="hint" id="buy-email-hint">{t(C.emailHint)}</span>
     </div>
-    <div class="form-note form-note--error" data-buy-note data-refused={t(C.refused)} data-unknown={t(C.unknown)} role="alert" hidden>
+    <div class="form-note form-note--error" data-buy-note data-refused={t(C.refused)} data-too-many={t(C.tooMany)} data-unknown={t(C.unknown)} role="alert" hidden>
       <Icon name="circle-exclamation-point" size={18} />
       <span data-text></span>
     </div>
     <div>
-      <button class="btn btn--primary btn--lg" type="submit" disabled data-buy data-sending={t(ui.common.sending)}>{t(C.buy)}</button>
+      <button class="btn btn--primary btn--lg" type="submit" disabled data-buy data-sending={t(ui.common.sending)}
+        >{parts(t(C.buy)).map((p) => (p === '{price}' ? <span data-price>{price}</span> : p))}</button
+      >
     </div>
   </form>
 
@@ -83,6 +138,11 @@ const labels = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((
       {t(C.soldOut)}
       <span data-next-batch hidden>{t(C.nextBatch)}<strong data-next-date></strong></span>
     </span>
+  </p>
+
+  <p class="form-note sold-note" data-paused-note hidden>
+    <Icon name="circle-pause" size={18} />
+    <span>{t(C.paused)}</span>
   </p>
 </div>
 
@@ -127,7 +187,26 @@ const labels = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((
     margin-top: 4px;
   }
 
-  .sale[data-state='sold-out'] .sale-form {
+  .sale[data-state='sold-out'] .sale-form,
+  .sale[data-state='paused'] .sale-form {
     display: none;
+  }
+
+  .bought {
+    display: grid;
+    gap: 8px;
+  }
+
+  .bought-code {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .bought-code strong {
+    font-size: 18px;
+    letter-spacing: 0.02em;
+    user-select: all;
   }
 </style>

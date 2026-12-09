@@ -1,7 +1,7 @@
 ---
 import { href, tr, type Lang } from '../i18n'
 import { ui } from '../i18n/ui'
-import { groups, scenarios } from '../data/scenarios'
+import { endGame, groups, scenarioBySlug, scenarios, scenariosIn, walkthroughSeconds, type GroupId } from '../data/scenarios'
 import { works } from '../data/works'
 import { version } from '../data/downloads'
 import Base from '../layouts/Base.astro'
@@ -11,6 +11,8 @@ import Walkthroughs from '../components/Walkthroughs.astro'
 import { invite, saleDot, saleLabels, usdPrice, type SaleState } from '../data/invite'
 import WorkCard from '../components/WorkCard.astro'
 import Screen from '../components/previews/Screen.astro'
+import TravelStory from '../components/home/TravelStory.astro'
+import MoreCard from '../components/home/MoreCard.astro'
 
 interface Props {
   lang: Lang
@@ -22,22 +24,23 @@ const saleLabelsT = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).
 const C = {
   metaTitle: { en: 'BuckyOS — turn your computer into a personal server', zh: 'BuckyOS — 把你的电脑变成个人服务器' },
   metaDesc: {
-    en: 'Install BuckyOS on the Windows PC or Mac you already have. Open its files from any browser, and run your personal AI agent on it.',
-    zh: '在你已有的 Windows 电脑或 Mac 上安装 BuckyOS。用任何浏览器打开它上面的文件，并在上面运行你的个人 AI 助手。',
+    en: 'Install BuckyOS on the Windows PC or Mac you already have, and it becomes your Personal AI Server: open its files from any browser, and run an Agent of your own on it.',
+    zh: '在你已有的 Windows 电脑或 Mac 上安装 BuckyOS，它就成了你的个人 AI 服务器：用任何浏览器打开上面的文件，再让一个属于你的 Agent 运行在上面。',
   },
   eyebrow: { en: `BuckyOS ${version} · for Windows and Mac`, zh: `BuckyOS ${version} · 支持 Windows 与 Mac` },
   title: { en: 'Turn your computer into a personal server', zh: '把你的电脑变成个人服务器' },
   // Chinese has no spaces to break at; the headline wraps only between these phrases.
   titleZh: ['把你的电脑', '变成个人服务器'],
   lead: {
-    en: 'Once BuckyOS is installed, open a browser to reach the files on that computer. Your personal AI agent runs there too.',
-    zh: '装好后，用浏览器就能打开电脑上的文件，你的个人 AI 助手也运行在这里。',
+    en: 'Install BuckyOS and it becomes your Personal AI Server: its files open in any browser, and an Agent of your own runs on it, keeping what it learns on your disk.',
+    zh: '装好 BuckyOS，它就成了你的个人 AI 服务器：上面的文件用浏览器就能打开，一个属于你的 Agent 也运行在这里，它记得的事都留在你的硬盘上。',
   },
   watch: { en: 'Watch how it works', zh: '看看怎么用' },
-  scTitle: { en: 'Start with something you want to do', zh: '从你想做的事开始' },
-  scLead: {
-    en: 'Each card shows one thing. Play it right here, or open it and follow along, one picture per step.',
-    zh: '每张卡片只讲一件事。可以直接播放，也可以点进去，一步一张图地跟着做。',
+  storyWatch: { en: 'Watch the story', zh: '看这个故事' },
+  storyWhy: { en: 'Why your Agent should live on your computer', zh: '为什么 Agent 应该住在你自己的电脑上' },
+  learningNote: {
+    en: 'Both are about the same family, and the same Agent.',
+    zh: '两个故事是同一家人，也是同一个 Agent。',
   },
   guideLink: { en: 'Prefer the whole tour? Page through the angel-user guide', zh: '想完整看一遍？翻翻天使用户教程' },
   plazaTitle: { en: 'See what early users are making', zh: '看看早期用户在做什么' },
@@ -51,7 +54,8 @@ const C = {
     zh: '朋友给了你邀请码？注册时填上就行。还没有？写几句你想用 BuckyOS 做什么，加入等候名单；也可以买本月限量放出的一个。',
   },
   inviteBtn: { en: 'Join the waitlist', zh: '加入等候名单' },
-  buyBtn: { en: `Buy one for ${usdPrice(invite.priceUsd)}`, zh: `${usdPrice(invite.priceUsd)} 购买` },
+  // `{price}` becomes a span that scripts/invite-sale.ts updates with the live price.
+  buyBtn: { en: 'Buy one for {price}', zh: '{price} 购买' },
   plazaAll: { en: 'Open the Plaza', zh: '进入广场' },
   quickTitle: { en: 'Already know what you need?', zh: '已经知道要找什么？' },
   quick: [
@@ -76,8 +80,20 @@ const C = {
   ],
 }
 
-const hero = scenarios[0].poster
-const byGroup = (id: string) => scenarios.filter((s) => s.group === id)
+const story = scenarioBySlug('agent-at-home')!
+// The hero shows the files the headline promises; the story behind its play button starts from the Desktop.
+const hero = scenarioBySlug('personal-server')!.poster
+const storySecs = walkthroughSeconds(story)
+const storyLength = `${Math.floor(storySecs / 60)}:${String(storySecs % 60).padStart(2, '0')}`
+const group = (id: GroupId) => groups.find((g) => g.id === id)!
+const [office, ...business] = scenariosIn('business')
+const moreIcons: Record<string, string> = {
+  'personal-server': 'folder-open',
+  'ai-workspace': 'notebook-tabs',
+  'agent-website': 'app-window',
+  'agent-email': 'mail',
+  'agent-forms': 'languages',
+}
 ---
 
 <Base lang={lang} title="BuckyOS" description={t(C.metaDesc)}>
@@ -101,7 +117,7 @@ const byGroup = (id: string) => scenarios.filter((s) => s.group === id)
       <p class="lead rise-2">{t(C.lead)}</p>
       <div class="actions rise-3">
         <a class="btn btn--primary btn--lg" href={href('/start/', lang)} data-start-wizard>{tr(ui.nav.start, lang)}</a>
-        <button type="button" class="btn btn--secondary btn--lg" data-play="personal-server">
+        <button type="button" class="btn btn--secondary btn--lg" data-play={story.slug}>
           <Icon name="play" size={16} />
           {t(C.watch)}
         </button>
@@ -114,60 +130,72 @@ const byGroup = (id: string) => scenarios.filter((s) => s.group === id)
     </div>
   </section>
 
-  <section class="band" id="scenarios">
+  <section class="band band--raised endgame" aria-labelledby="endgame-title">
+    <div class="wrap">
+      <div class="section-head endgame-head">
+        <p class="eyebrow">{t(endGame.eyebrow)}</p>
+        <h2 class="h1" id="endgame-title">{t(endGame.title)}</h2>
+        <p class="lead">{t(endGame.lead)}</p>
+      </div>
+      <figure class="endgame-fig" inert>
+        <Screen lang={lang} screen={{ kind: 'choice' }} />
+      </figure>
+      <div class="endgame-actions">
+        <button type="button" class="btn btn--primary" data-play={story.slug}>
+          <Icon name="play" size={16} />
+          {t(C.storyWatch)}
+          <span class="len">{storyLength}</span>
+        </button>
+        <a class="link" href={href(`/scenarios/${story.slug}/`, lang)}>
+          {t(C.storyWhy)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <TravelStory lang={lang} />
+
+  <section class="band band--raised" id="business">
     <div class="wrap">
       <div class="section-head">
-        <h2 class="h1">{t(C.scTitle)}</h2>
-        <p class="lead">{t(C.scLead)}</p>
-        <a class="link" href={href('/guide/', lang)} style="justify-self:start">
+        <h2 class="h1">{t(group('business').title)}</h2>
+        <p class="lead">{t(group('business').body)}</p>
+      </div>
+      <ScenarioCard scenario={office} lang={lang} wide />
+      <div class="grid grid--2 biz-grid">
+        {business.map((s) => <ScenarioCard scenario={s} lang={lang} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band theme-dark learning-band" id="learning">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h1">{t(group('learning').title)}</h2>
+        <p class="lead">{t(group('learning').body)}</p>
+      </div>
+      <div class="grid grid--2">
+        {scenariosIn('learning').map((s) => <ScenarioCard scenario={s} lang={lang} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--tight more-band" id="more">
+    <div class="wrap">
+      <div class="more-head">
+        <h2 class="h2">{t(group('more').title)}</h2>
+        <p class="body">{t(group('more').body)}</p>
+        <a class="link" href={href('/guide/', lang)}>
           {t(C.guideLink)}
           <Icon name="arrow-right" size={16} />
         </a>
       </div>
-
-      {
-        groups
-          .filter((g) => g.id !== 'agent')
-          .map((g) => (
-            <div class="group">
-              <div class="group-head">
-                <h3 class="group-title">{t(g.title)}</h3>
-                <p class="body">{t(g.body)}</p>
-              </div>
-              {g.id === 'teams' ? (
-                byGroup(g.id).map((s) => <ScenarioCard scenario={s} lang={lang} wide />)
-              ) : (
-                <div class="grid grid--2">
-                  {byGroup(g.id).map((s) => (
-                    <ScenarioCard scenario={s} lang={lang} />
-                  ))}
-                </div>
-              )}
-            </div>
-          ))
-      }
+      <div class="more-grid">
+        {scenariosIn('more').map((s) => <MoreCard scenario={s} icon={moreIcons[s.slug] ?? 'play'} lang={lang} />)}
+      </div>
     </div>
   </section>
-
-  {
-    groups
-      .filter((g) => g.id === 'agent')
-      .map((g) => (
-        <section class="band theme-dark agent-band">
-          <div class="wrap">
-            <div class="group-head group-head--big">
-              <h2 class="h1">{t(g.title)}</h2>
-              <p class="lead">{t(g.body)}</p>
-            </div>
-            <div class="grid grid--3">
-              {byGroup(g.id).map((s) => (
-                <ScenarioCard scenario={s} lang={lang} />
-              ))}
-            </div>
-          </div>
-        </section>
-      ))
-  }
 
   <section class="band" id="plaza">
     <div class="wrap">
@@ -182,7 +210,9 @@ const byGroup = (id: string) => scenarios.filter((s) => s.group === id)
           <p class="body">{t(C.inviteBody)}</p>
           <div class="actions">
             <a class="btn btn--primary" href={href('/plaza/#invite', lang)}>{t(C.inviteBtn)}</a>
-            <a class="btn btn--secondary" href={href('/plaza/#buy', lang)}>{t(C.buyBtn)}</a>
+            <a class="btn btn--secondary" href={href('/plaza/#buy', lang)}
+              >{t(C.buyBtn).split(/(\{price\})/).map((p) => (p === '{price}' ? <span data-price>{usdPrice(invite.priceUsd)}</span> : p))}</a
+            >
           </div>
           <span class="status" data-sale-status data-labels={JSON.stringify(saleLabelsT)} data-dots={JSON.stringify(saleDot)}>
             <span class={`dot ${saleDot[invite.state]}`} data-sale-dot></span><span data-sale-label>{saleLabelsT[invite.state]}</span>
@@ -267,32 +297,69 @@ const byGroup = (id: string) => scenarios.filter((s) => s.group === id)
       0 32px 80px rgba(0, 0, 0, 0.5);
   }
 
-  .group + .group {
-    margin-top: 64px;
+  .len {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    opacity: 0.7;
   }
 
-  .group-head {
-    display: grid;
-    gap: 6px;
-    margin-bottom: 24px;
+  .endgame-head {
+    justify-items: center;
+    margin-inline: auto;
+    text-align: center;
   }
 
-  .group-head--big {
-    gap: 16px;
-    margin-bottom: 48px;
-    max-width: 44rem;
-  }
-
-  .group-title {
+  .endgame-head .eyebrow {
     margin: 0;
-    font-size: 24px;
-    line-height: 1.25;
-    font-weight: 600;
-    letter-spacing: -0.01em;
   }
 
-  .agent-band {
+  .endgame-head .lead {
+    max-width: 42rem;
+  }
+
+  .endgame-fig {
+    max-width: 1040px;
+    height: clamp(420px, 40vw, 520px);
+    margin: 0 auto;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgba(27, 27, 26, 0.06),
+      0 24px 64px rgba(27, 27, 26, 0.12);
+  }
+
+  .endgame-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px 28px;
+    margin-top: 40px;
+  }
+
+  .biz-grid {
+    margin-top: 20px;
+  }
+
+  .learning-band {
     padding-block: 112px;
+  }
+
+  .more-head {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    margin-bottom: 28px;
+  }
+
+  .more-head .link {
+    margin-top: 4px;
+  }
+
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+    gap: 16px;
   }
 
   .plaza {
@@ -388,8 +455,29 @@ const byGroup = (id: string) => scenarios.filter((s) => s.group === id)
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .agent-band {
+    .learning-band {
       padding-block: 72px;
+    }
+
+    /* On a phone the small cards scroll sideways instead of stacking five deep. */
+    .more-grid {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 74%;
+      margin-inline: calc(var(--page-pad) * -1);
+      padding-inline: var(--page-pad);
+      scroll-padding-inline: var(--page-pad);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .more-grid > :global(*) {
+      scroll-snap-align: start;
+    }
+
+    .endgame-fig {
+      height: 620px;
     }
 
     .invite {

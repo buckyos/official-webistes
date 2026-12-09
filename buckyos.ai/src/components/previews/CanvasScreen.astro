@@ -1,0 +1,999 @@
+---
+// An AI Workspace canvas in a browser, after the Desktop's AI Workspace: the top bar (workspace / canvas, who is
+// here, Share), a dotted board of white blocks, and optionally the "Talk to your Agent" pane beside it. `paper`
+// draws a page such as a learning paper or a pictorial instead of the board. Blocks sit on a six-column grid; in a
+// narrow container (a phone) they stack in one column and the side pane is left out.
+import { tr, type Copy, type Lang } from '../../i18n'
+import type { CanvasBlock, Message, Person } from '../../data/screens'
+import Icon from '../Icon.astro'
+import Avatar from './Avatar.astro'
+import Frame from './Frame.astro'
+import Photo from './Photo.astro'
+
+interface Props {
+  lang: Lang
+  host?: string
+  id?: string
+  workspace: Copy
+  title: Copy
+  people?: Person[]
+  blocks: CanvasBlock[]
+  side?: { title: Copy; messages: Message[] }
+  paper?: { masthead: Copy; issue: Copy }
+  compact?: boolean
+}
+const { lang, host = 'alice.web3.buckyos.ai', id = 'home', workspace, title, people = [], blocks, side, paper, compact = false } = Astro.props
+const t = (c: Copy) => tr(c, lang)
+const L = {
+  share: { en: 'Share', zh: '分享' },
+  nav: { en: 'Directions', zh: '导航' },
+  booked: { en: 'Booked', zh: '已预订' },
+  upload: { en: 'Add photos', zh: '传照片' },
+  talk: { en: 'Talk to your Agent', zh: '与 Agent 对话' },
+}
+const blockIcon: Record<CanvasBlock['type'], string> = {
+  day: 'map-pin',
+  points: 'book-open',
+  photos: 'image',
+  video: 'film',
+  table: 'table',
+  quiz: 'pencil-line',
+  tool: 'calculator',
+  code: 'code-xml',
+  ink: 'pen-tool',
+  note: 'sticky-note',
+}
+---
+
+<Frame lang={lang} chrome="browser" url={`aiws-${id}.${host}`} compact={compact}>
+  <div class="ws">
+    <div class="ws-top">
+      <span class="crumb">
+        <img class="ws-tile" src="/media/home/aiworkspace.svg" alt="" width="22" height="22" />
+        <span class="ws-name">{t(workspace)}</span>
+        <span class="slash">/</span>
+        <b>{t(title)}</b>
+      </span>
+      <span class="top-r">
+        {
+          people.length > 0 && (
+            <span class="stack">
+              {people.map((p) => (
+                <Avatar name={p.name} color={p.color} size={26} ring />
+              ))}
+            </span>
+          )
+        }
+        <span class="tbtn">
+          <Icon name="user-plus" size={14} />
+          <span class="tbtn-label">{t(L.share)}</span>
+        </span>
+      </span>
+    </div>
+    <div class:list={['split', { 'split--side': side }]}>
+      <div class:list={['board', { 'board--paper': paper }]}>
+        <div class:list={['sheet', { paper }]}>
+          {
+            paper && (
+              <div class="mast">
+                <span class="mast-name">{t(paper.masthead)}</span>
+                <span class="mast-issue">{t(paper.issue)}</span>
+              </div>
+            )
+          }
+          <div class="grid">
+            {
+              blocks.map((b) => (
+                <section class:list={['blk', `blk--${b.type}`, { hot: b.hot }]} style={`--w:${b.w ?? 6}`}>
+                  {b.title && (
+                    <p class="b-h">
+                      <Icon name={b.icon ?? blockIcon[b.type]} size={13} />
+                      {t(b.title)}
+                    </p>
+                  )}
+
+                  {b.type === 'day' && (
+                    <ul class="day">
+                      {b.items.map((i) => (
+                        <li>
+                          {i.time && <span class="tm">{i.time}</span>}
+                          <span class="dt">{t(i.text)}</span>
+                          {i.booked && (
+                            <span class="chip chip--ok">
+                              <Icon name="check" size={11} />
+                              {t(L.booked)}
+                            </span>
+                          )}
+                          {i.nav && (
+                            <span class="chip">
+                              <Icon name="navigation" size={11} />
+                              {t(L.nav)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {b.type === 'points' && (
+                    <ul class="pts">
+                      {b.items.map((i) => (
+                        <li>
+                          <span>{t(i.text)}</span>
+                          {i.ref && <span class="ref">{t(i.ref)}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {b.type === 'photos' && (
+                    <>
+                      <div class="pgrid">
+                        {b.photos.map((ph) => (
+                          <span class="pth">
+                            <Photo photo={ph} />
+                          </span>
+                        ))}
+                        {b.more ? <span class="pth pmore">+{b.more}</span> : null}
+                        {b.upload && (
+                          <span class="pth pup">
+                            <Icon name="image-plus" size={16} />
+                            <span>{t(L.upload)}</span>
+                          </span>
+                        )}
+                      </div>
+                      {b.by && (
+                        <span class="by">
+                          {b.by.map((p) => (
+                            <Avatar name={p.name} color={p.color} size={18} ring />
+                          ))}
+                        </span>
+                      )}
+                    </>
+                  )}
+
+                  {b.type === 'video' && (
+                    <>
+                      <div class="vplayer">
+                        <Photo photo={b.photos[0]} />
+                        <span class="pl-shade" />
+                        {b.caption && <span class="pl-cap">{t(b.caption)}</span>}
+                        <span class="pl-btn">
+                          <Icon name="play" size={18} />
+                        </span>
+                        <span class="pl-bar">
+                          <i />
+                        </span>
+                        <span class="pl-len">{b.length}</span>
+                      </div>
+                      <div class="strip">
+                        {b.photos.slice(1).map((ph) => (
+                          <span>
+                            <Photo photo={ph} />
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {b.type === 'table' && (
+                    <table class="tb">
+                      <thead>
+                        <tr>
+                          {b.head.map((h) => (
+                            <th>{t(h)}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {b.rows.map((r, ri) => (
+                          <tr class:list={{ hotrow: ri === b.hotRow }}>
+                            {r.map((c) => (
+                              <td>{t(c)}</td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+
+                  {b.type === 'quiz' && (
+                    <>
+                      <ol class="quiz">
+                        {b.items.map((i) => (
+                          <li class:list={[i.mark && `q--${i.mark}`]}>
+                            <span class="qq">{t(i.q)}</span>
+                            {i.a && <span class="qa">{t(i.a)}</span>}
+                            {i.mark && (
+                              <span class="qm">
+                                <Icon name={i.mark === 'right' ? 'check' : 'x'} size={12} />
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                      {b.note && <p class="qnote">{t(b.note)}</p>}
+                    </>
+                  )}
+
+                  {b.type === 'tool' && (
+                    <div class="tool">
+                      {b.fields.map((f) => (
+                        <label class="tf">
+                          <span>{t(f.label)}</span>
+                          <span class="tin">{t(f.value)}</span>
+                        </label>
+                      ))}
+                      <div class="ttot">
+                        <span>{t(b.total.label)}</span>
+                        <strong>{t(b.total.value)}</strong>
+                      </div>
+                      <span class="tbtn2">{t(b.action)}</span>
+                    </div>
+                  )}
+
+                  {b.type === 'code' && (
+                    <pre class="code">{b.lines.join('\n')}</pre>
+                  )}
+
+                  {b.type === 'ink' && (
+                    <div class="ink">
+                      {b.lines.map((l) => (
+                        <span>{t(l)}</span>
+                      ))}
+                      <svg viewBox="0 0 200 24" aria-hidden="true">
+                        <path d="M4 14c18-10 30 8 48 0s28-12 46-2 30 8 50-2 30-6 48 2" />
+                      </svg>
+                    </div>
+                  )}
+
+                  {b.type === 'note' && <p class="note">{t(b.text)}</p>}
+                </section>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+      {
+        side && (
+          <aside class="side">
+            <p class="side-h">
+              <span class="side-av">
+                <Icon name="bot" size={13} />
+              </span>
+              {t(side.title)}
+            </p>
+            <div class="side-msgs">
+              {side.messages.map((m) => (
+                <p class:list={['sm', m.from, { 'sm--agent': m.agent }]}>
+                  {m.name && m.from === 'them' && <b class="sm-who">{t(m.name)}</b>}
+                  {t(m.text)}
+                </p>
+              ))}
+            </div>
+            <span class="side-in">{t(L.talk)}</span>
+          </aside>
+        )
+      }
+    </div>
+  </div>
+</Frame>
+
+<style>
+  .ws {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    container-type: inline-size;
+  }
+
+  .ws-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    height: 48px;
+    padding: 0 14px;
+    background: #fdfdfc;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .crumb b {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ws-tile {
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+
+  .ws-name {
+    color: #6b6b69;
+  }
+
+  .slash {
+    color: #b4b4b0;
+  }
+
+  .top-r {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    flex: none;
+  }
+
+  .stack {
+    display: flex;
+  }
+
+  .stack > :global(* + *) {
+    margin-left: -6px;
+  }
+
+  .tbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+  }
+
+  .split--side {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+
+  .board {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    background-color: #f4f4f2;
+    background-image: radial-gradient(rgba(27, 27, 26, 0.13) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+  }
+
+  .board--paper {
+    background-image: none;
+    background-color: #ecebe7;
+  }
+
+  .sheet {
+    padding: 16px;
+  }
+
+  .sheet.paper {
+    max-width: 640px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 22px 26px;
+    background: #fffdf8;
+    box-shadow: 0 1px 3px rgba(27, 27, 26, 0.08), 0 12px 32px rgba(27, 27, 26, 0.08);
+  }
+
+  .mast {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #1b1b1a;
+  }
+
+  .mast-name {
+    font-family: Georgia, 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+    font-size: 26px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .mast-issue {
+    font-size: 11px;
+    color: #6b6b69;
+    white-space: nowrap;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+
+  .blk {
+    grid-column: span var(--w);
+    min-width: 0;
+    padding: 12px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.1);
+    box-shadow: 0 1px 3px rgba(27, 27, 26, 0.06);
+    font-size: 12px;
+    line-height: 17px;
+  }
+
+  .paper .blk {
+    padding: 0 0 12px;
+    border: 0;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.12);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .blk.hot {
+    border-color: oklch(0.62 0.15 262);
+    box-shadow: 0 0 0 3px color-mix(in srgb, oklch(0.62 0.15 262) 18%, transparent);
+  }
+
+  .b-h {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4f4f4d;
+  }
+
+  .paper .b-h {
+    font-size: 13px;
+    color: #1b1b1a;
+  }
+
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .day {
+    display: grid;
+    gap: 7px;
+  }
+
+  .day li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tm {
+    flex: none;
+    width: 38px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #6b6b69;
+  }
+
+  .dt {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #eef2fb;
+    color: oklch(0.5 0.15 262);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .chip--ok {
+    background: color-mix(in srgb, oklch(0.66 0.14 158) 14%, #fdfdfc);
+    color: oklch(0.45 0.1 158);
+  }
+
+  .pts {
+    display: grid;
+    gap: 7px;
+  }
+
+  .pts li {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    padding-left: 12px;
+  }
+
+  .pts li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #8a8a87;
+  }
+
+  .ref {
+    padding: 0 6px;
+    border-radius: 5px;
+    background: #f1f1f0;
+    color: #6b6b69;
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+
+  .pgrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .pth {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #ececea;
+  }
+
+  .pmore,
+  .pup {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 2px;
+    color: #4f4f4d;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .pup {
+    border: 1.5px dashed rgba(27, 27, 26, 0.22);
+    background: #fafaf9;
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .by {
+    display: flex;
+    margin-top: 8px;
+  }
+
+  .by > :global(* + *) {
+    margin-left: -4px;
+  }
+
+  .vplayer {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #111;
+  }
+
+  .pl-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.55));
+  }
+
+  .pl-cap {
+    position: absolute;
+    left: 12px;
+    bottom: 22px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  }
+
+  .pl-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: #1b1b1a;
+  }
+
+  .pl-btn :global(svg) {
+    margin-left: 3px;
+    fill: currentColor;
+  }
+
+  .pl-bar {
+    position: absolute;
+    left: 12px;
+    right: 52px;
+    bottom: 10px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  .pl-bar i {
+    display: block;
+    width: 34%;
+    height: 100%;
+    border-radius: 2px;
+    background: #fff;
+  }
+
+  .pl-len {
+    position: absolute;
+    right: 12px;
+    bottom: 5px;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 10px;
+  }
+
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .strip span {
+    aspect-ratio: 4 / 3;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .tb {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  .tb th,
+  .tb td {
+    padding: 5px 6px;
+    text-align: left;
+    border-bottom: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .tb th {
+    color: #6b6b69;
+    font-weight: 600;
+  }
+
+  .hotrow td {
+    background: color-mix(in srgb, oklch(0.74 0.13 65) 18%, #fdfdfc);
+    font-weight: 600;
+  }
+
+  .quiz {
+    display: grid;
+    gap: 8px;
+    counter-reset: q;
+  }
+
+  .quiz li {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    padding-left: 22px;
+    padding-right: 22px;
+    counter-increment: q;
+  }
+
+  .quiz li::before {
+    content: counter(q);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ececea;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .qa {
+    color: #4f4f4d;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #f5f5f4;
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .qm {
+    position: absolute;
+    right: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    color: #fff;
+  }
+
+  .q--right .qm {
+    background: oklch(0.62 0.14 158);
+  }
+
+  .q--wrong .qm {
+    background: oklch(0.6 0.17 27);
+  }
+
+  .q--wrong .qa {
+    text-decoration: line-through;
+    text-decoration-color: oklch(0.6 0.17 27);
+  }
+
+  .qnote {
+    margin: 10px 0 0;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: #eef2fb;
+    color: oklch(0.45 0.13 262);
+    font-size: 11px;
+  }
+
+  .tool {
+    display: grid;
+    gap: 8px;
+  }
+
+  .tf {
+    display: grid;
+    gap: 3px;
+    color: #6b6b69;
+    font-size: 11px;
+  }
+
+  .tin {
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: 1px solid rgba(27, 27, 26, 0.14);
+    background: #fff;
+    color: #1b1b1a;
+    font-size: 12px;
+  }
+
+  .ttot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(27, 27, 26, 0.16);
+  }
+
+  .ttot strong {
+    font-size: 20px;
+    line-height: 26px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tbtn2 {
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .code {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #1e1f22;
+    color: #d7dae0;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 16px;
+    white-space: pre;
+    overflow: hidden;
+  }
+
+  .ink {
+    display: grid;
+    gap: 4px;
+    color: #2b4fa8;
+    font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Kaiti SC', 'STKaiti', 'KaiTi', cursive;
+    font-size: 14px;
+    line-height: 20px;
+    transform: rotate(-1deg);
+  }
+
+  .ink svg {
+    width: 70%;
+    height: 14px;
+  }
+
+  .ink path {
+    fill: none;
+    stroke: #2b4fa8;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .note {
+    margin: 0;
+  }
+
+  .blk--note {
+    background: #fdf3c4;
+    border-color: rgba(160, 130, 20, 0.22);
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    padding: 12px;
+    border-left: 1px solid rgba(27, 27, 26, 0.08);
+    background: #fdfdfc;
+    font-size: 12px;
+    line-height: 17px;
+  }
+
+  .side-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .side-av {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #2f3033;
+    color: #fff;
+  }
+
+  .side-msgs {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .sm {
+    max-width: 92%;
+    margin: 0;
+    padding: 7px 10px;
+    border-radius: 12px;
+  }
+
+  .sm.me {
+    align-self: flex-end;
+    background: oklch(0.553 0.171 265);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .sm.them {
+    align-self: flex-start;
+    background: #f1f1f0;
+    border-bottom-left-radius: 4px;
+  }
+
+  .sm-who {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .sm--agent {
+    background: color-mix(in srgb, oklch(0.6 0.13 160) 9%, #fdfdfc);
+    border: 1px solid color-mix(in srgb, oklch(0.6 0.13 160) 22%, transparent);
+  }
+
+  .side-in {
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(27, 27, 26, 0.12);
+    color: #9a9a97;
+  }
+
+  @container (max-width: 760px) {
+    .split--side {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .side {
+      display: none;
+    }
+  }
+
+  @container (max-width: 560px) {
+    .ws-top {
+      height: 44px;
+      padding: 0 10px;
+      gap: 8px;
+    }
+
+    .ws-name,
+    .slash,
+    .tbtn-label {
+      display: none;
+    }
+
+    .tbtn {
+      width: 28px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .stack > :global(:nth-child(n + 3)) {
+      display: none;
+    }
+
+    .sheet {
+      padding: 10px;
+    }
+
+    .sheet.paper {
+      padding: 14px 14px;
+    }
+
+    .mast {
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mast-name {
+      font-size: 22px;
+    }
+
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .blk {
+      grid-column: auto;
+    }
+  }
+</style>

@@ -38,7 +38,11 @@ const L = {
   st3: { en: 'Domain', zh: '域名' },
   st4: { en: 'Activate', zh: '确认激活' },
   phrase: { en: 'Your recovery phrase', zh: '你的助记词' },
-  phraseHint: { en: 'Write these 12 words down and keep them safe.', zh: '把这 12 个词抄下来，妥善保存。' },
+  // The wizard's own warning (node_active res: mnemonic_backup_warning).
+  phraseHint: {
+    en: 'Write these 12 words down in order. They are the only recovery method for this identity.',
+    zh: '请按顺序抄写这 12 个单词。这是恢复此身份的唯一方式。',
+  },
   user: { en: 'Username', zh: '用户名' },
   addr: { en: 'Your address', zh: '你的地址' },
   invite: { en: 'Invitation code', zh: '邀请码' },
@@ -56,6 +60,18 @@ const L = {
   downloads: { en: 'Downloads', zh: '下载' },
   desktop: { en: 'Desktop', zh: '桌面' },
   upload: { en: 'Upload', zh: '上传' },
+  myFiles: { en: 'My files', zh: '我的文件' },
+  onPc: { en: 'On Alice’s PC · BuckyOS data / home / alice', zh: '在 Alice 的电脑上 · BuckyOS 数据目录 / home / alice' },
+  mounts: { en: 'Mounts', zh: '挂载' },
+  mPics: { en: 'Pictures', zh: '图片' },
+  mPicsAt: { en: 'This computer · C:\\Users\\Alice\\Pictures', zh: '这台电脑 · C:\\Users\\Alice\\Pictures' },
+  mNas: { en: 'Family NAS', zh: '家里的 NAS' },
+  mNasAt: { en: 'Network share · smb://nas.local/family', zh: '网络共享 · smb://nas.local/family' },
+  computer: { en: 'This computer', zh: '这台电脑' },
+  locked: { en: 'Locked', zh: '已上锁' },
+  unlock: { en: 'Unlock', zh: '解锁' },
+  shareSize: { en: '214 items · 3.2 GB · stays on Alice’s PC', zh: '214 项 · 3.2 GB · 一直在 Alice 的电脑上' },
+  noUpload: { en: 'Nothing to upload', zh: '无需上传' },
   items: { en: 'items', zh: '项' },
   share: { en: 'Share', zh: '分享' },
   shareOf: { en: 'Share “Kyoto trip”', zh: '分享「京都旅行」' },
@@ -168,7 +184,7 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
             <div class="act-cols">
               <div class="phrase" data-t="phrase">
                 <strong>{t(L.phrase)}</strong>
-                <span class="hint">{t(L.phraseHint)}</span>
+                <span class="hint hint--warn">{t(L.phraseHint)}</span>
                 <ol>
                   {words.map((w) => (
                     <li>{w}</li>
@@ -181,6 +197,9 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
                   <span class="inp">alice</span>
                   <span class="hint">
                     {t(L.addr)}: <b>{zone}</b>
+                  </span>
+                  <span class="hint">
+                    DID: <b>did:bns:alice</b>
                   </span>
                 </label>
                 <label data-t="invite">
@@ -254,7 +273,7 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
 {
   name === 'files' && (
     <div class="sc">
-      <Place x={190} y={18} w={290} t="list-phone">
+      <Place x={240} y={18} w={290} t="list-phone">
         <PhoneFrame width={290}>
           <div class="m-browser">
             <span class="m-addr">
@@ -263,16 +282,20 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
             </span>
           </div>
           <div class="f-head">
-            <span class="f-title">{t(L.home)}</span>
+            <span class="f-title">{t(L.myFiles)}</span>
             <span class="f-up" data-t="upload">
               <Icon name="upload" size={14} />
               {t(L.upload)}
             </span>
           </div>
-          <ul class="f-list" data-t="list">
-            {folders.map((f) => (
+          <p class="f-path" data-t="path">
+            <Icon name="hard-drive" size={12} />
+            <span>{t(L.onPc)}</span>
+          </p>
+          <ul class="f-list">
+            {folders.slice(0, 3).map((f) => (
               <li>
-                <FileIcon kind="folder" size={30} />
+                <FileIcon kind="folder" size={28} />
                 <span>
                   <b>{t(f.name)}</b>
                   <em>
@@ -283,10 +306,41 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
               </li>
             ))}
           </ul>
+          <p class="f-sec">{t(L.mounts)}</p>
+          <ul class="f-list" data-t="mount">
+            {[
+              { n: L.mPics, at: L.mPicsAt, icon: 'hard-drive' },
+              { n: L.mNas, at: L.mNasAt, icon: 'server' },
+            ].map((m) => (
+              <li>
+                <span class="f-mnt">
+                  <Icon name={m.icon} size={15} />
+                </span>
+                <span>
+                  <b>{t(m.n)}</b>
+                  <em>{t(m.at)}</em>
+                </span>
+                <Icon name="chevron-right" size={14} />
+              </li>
+            ))}
+          </ul>
+          <div class="f-pc" data-t="unlock">
+            <span class="f-mnt">
+              <Icon name="monitor" size={15} />
+            </span>
+            <span>
+              <b>{t(L.computer)}</b>
+              <em>
+                <Icon name="lock" size={10} />
+                {t(L.locked)}
+              </em>
+            </span>
+            <span class="f-unlock">{t(L.unlock)}</span>
+          </div>
         </PhoneFrame>
       </Place>
-      <Place x={560} y={18} w={290} t="preview">
-        <PhoneFrame width={290}>
+      <Place x={640} y={110} w={250} t="preview">
+        <PhoneFrame width={250}>
           <div class="pv">
             <div class="pv-top">
               <Icon name="chevron-left" size={16} />
@@ -350,6 +404,14 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
           </div>
           <div class="dlg">
             <p class="dlg-h">{t(L.shareOf)}</p>
+            <div class="dlg-size" data-t="size">
+              <Icon name="hard-drive" size={14} />
+              <span>{t(L.shareSize)}</span>
+              <em>
+                <Icon name="check" size={12} />
+                {t(L.noUpload)}
+              </em>
+            </div>
             <div class="dlg-row" data-t="access">
               <span class="dlg-l">{t(L.access)}</span>
               <span class="seg">
@@ -676,6 +738,12 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
     color: #6b6b69;
   }
 
+  .hint--warn {
+    margin-top: 4px;
+    font-weight: 600;
+    color: oklch(0.55 0.19 27);
+  }
+
   .phrase ol {
     margin: 14px 0 0;
     padding: 0;
@@ -888,6 +956,94 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
     color: #6b6b69;
   }
 
+  .f-path {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 14px 4px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: #f1f1f0;
+    font-size: 11px;
+    line-height: 14px;
+    color: #4f4f4d;
+  }
+
+  .f-path :global(svg) {
+    flex: none;
+  }
+
+  .f-sec {
+    margin: 10px 14px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b6b69;
+  }
+
+  .f-list li > span:nth-child(2) em {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .f-list li > span:nth-child(2) {
+    min-width: 0;
+  }
+
+  .f-mnt {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #eef0f6;
+    color: oklch(0.5 0.15 265);
+  }
+
+  .f-list li > .f-mnt {
+    flex: none;
+    display: grid;
+  }
+
+  .f-pc {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 8px 0;
+    padding: 10px 6px;
+    border-top: 1px solid rgba(27, 27, 26, 0.08);
+  }
+
+  .f-pc > span:nth-child(2) {
+    flex: 1;
+    display: grid;
+  }
+
+  .f-pc b {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .f-pc em {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-style: normal;
+    font-size: 12px;
+    color: #6b6b69;
+  }
+
+  .f-unlock {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(27, 27, 26, 0.18);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 26px;
+  }
+
   .pv {
     display: flex;
     flex-direction: column;
@@ -1019,6 +1175,30 @@ const phoneApps = ['files', 'messagehub', 'aiworkspace', 'agentbrowser', 'homest
   .dlg-row {
     display: grid;
     gap: 6px;
+  }
+
+  .dlg-size {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: -4px;
+    font-size: 13px;
+    color: #4f4f4d;
+  }
+
+  .dlg-size em {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: oklch(0.95 0.04 158);
+    color: oklch(0.42 0.1 158);
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
   .dlg-l {

@@ -1,6 +1,7 @@
 ---
 // The short-video player behind each scenario's play button. A scenario with a recorded `video` plays it; until then
-// the player runs through the scenario's pictures with their captions, a few seconds each, ending on the result.
+// the player runs through the scenario's pictures with their captions, a few seconds each, ending on the result and,
+// when the story has one, its closing frame.
 // Each scenario's slides sit in an inert <template> until played, so the page does not lay them out up front.
 import { href, tr, type Lang } from '../i18n'
 import { ui } from '../i18n/ui'
@@ -74,9 +75,14 @@ const P = {
               {step.image ? <img src={step.image} alt={t(step.caption)} /> : <Screen lang={lang} screen={step.screen} />}
             </div>
           ))}
-          <div class="slide" data-caption={`${t(P.result)}: ${t(s.result.title)}`}>
+          <div class="slide" data-caption={`${t(P.result)}${lang === 'zh' ? '：' : ': '}${t(s.result.title)}`}>
             <Screen lang={lang} screen={s.result.screen} />
           </div>
+          {s.coda && (
+            <div class="slide" data-caption={t(s.coda.caption)}>
+              {s.coda.image ? <img src={s.coda.image} alt={t(s.coda.caption)} /> : <Screen lang={lang} screen={s.coda.screen} />}
+            </div>
+          )}
         </>
       )}
     </template>
@@ -190,8 +196,9 @@ const P = {
     animation: p-in 360ms var(--ease) both;
   }
 
-  .p-stage .slide img,
-  .p-stage .slide video {
+  /* Only a slide's own screenshot or film, not the images inside a drawn screen. */
+  .p-stage .slide > img,
+  .p-stage .slide > video {
     width: 100%;
     height: 100%;
     object-fit: contain;

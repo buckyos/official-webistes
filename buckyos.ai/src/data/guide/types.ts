@@ -47,6 +47,10 @@ export interface Slide {
   say?: Text[]
   /** A small note under the list: what it needs, what does not work yet. */
   note?: Text
+  /** A warning shown in red under the body, for what cannot be undone (losing the recovery phrase). */
+  warn?: Text
+  /** Small print at the very end, with an optional link to read further. */
+  fine?: { text: Text; link?: { label: Text; url: string } }
   /** Marks a capability that is still being finished. */
   preview?: boolean
   visual: Visual

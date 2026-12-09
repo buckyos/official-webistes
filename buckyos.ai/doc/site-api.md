@@ -2,7 +2,7 @@
 
 官网上所有「发给团队」的表单共用一个接口：支持留言、卸载反馈、企业咨询、邀请码申请、作品投稿。每条成功提交的内容都是一条**记录**，有自己的页面 `/support/record/?id=…&key=…`，用户在那里看到原文和团队的回复。
 
-本文写给实现这个接口的后端，以及对接卸载反馈的安装器开发者。开发服务器自带一个模拟实现（`src/dev/api-mock.mjs`），行为与本文一致，可以先对着它联调。
+本文写给维护这个接口的后端开发者，以及对接卸载反馈的安装器开发者。接口由 `script-host/`（BuckyOS script host 应用，Deno + SQLite）实现；开发服务器会把它以开发模式拉起来，见文末「开发模式」。后台页面 `/admin/` 用的管理接口也在文末。
 
 ## 地址
 
@@ -124,7 +124,9 @@ PRD：卸载页给一个可选的留言框；填写后点卸载，自动创建�
 
 ## 邀请码限量出售
 
-除了朋友传递和等候名单，邀请码也按月限量出售：每个 9.90 美元，账号附带 20 美元 AI 额度（也就是一个邀请码的成本），不能放开卖。广场的「购买邀请码」面板和首页广场区显示当月库存的三种状态：**名额充足**、**即将抢完**、**已售罄**。
+除了朋友传递和等候名单，邀请码也按月限量出售：默认每个 9.90 美元，账号附带 20 美元 AI 额度（也就是一个邀请码的成本），不能放开卖。售价、额度、每月数量都在后台「设置」里改，网页显示接口给的值。广场的「购买邀请码」面板和首页广场区显示四种状态：**名额充足**、**即将抢完**、**已售罄**、**暂未开售**。
+
+邀请码本身由 SN 生成，管理员在后台「邀请码库存」里按批导入；网站只负责保管、预留、发放，不生成邀请码。
 
 ### 库存：`GET /v1/invite-sale`
 
@@ -132,10 +134,13 @@ PRD：卸载页给一个可选的留言框；填写后点卸载，自动创建�
 { "state": "sold-out", "price_usd": 9.9, "credits_usd": 20, "next_batch": "2027-01-01" }
 ```
 
-- `state`：`plenty`、`low`、`sold-out`。「即将抢完」从多少个开始由运营决定，网站只显示服务端给的状态。
-- `next_batch`：选填，日期 `YYYY-MM-DD`，售罄时显示「下一批：1 月 1 日」。
-- 网页先显示构建时写在 `src/data/invite.ts` 里的状态，再换成这个接口的结果；接口不可用时保持构建时的状态。所以**库存以下单接口为准**，这里只是展示。
-- 响应可以缓存几十秒，但售罄后要尽快反映出来。
+- `state`：`plenty`、`low`、`sold-out`、`paused`。
+  - 本月还能卖的数量 = min(库存里可用的邀请码, 每月数量 − 本月已售 − 正在为未付款订单保留的)。
+  - 剩余不多于「即将抢完」阈值时为 `low`，为 0 时为 `sold-out`。
+  - 后台关闭了销售，或者还没有配置 PayPal 时为 `paused`（开发模式下不需要 PayPal）。
+- `next_batch`：只在售罄时出现，日期 `YYYY-MM-DD`；后台没填时为下月 1 日。
+- 网页先显示构建时写在 `src/data/invite.ts` 里的状态和价格，再换成这个接口的结果；接口不可用时保持构建时的内容。**库存以下单接口为准**，这里只是展示。
+- 响应缓存 15 秒。
 
 ### 下单：`POST /v1/invite-orders`
 
@@ -143,25 +148,72 @@ PRD：卸载页给一个可选的留言框；填写后点卸载，自动创建�
 { "email": "a@example.com", "client_request_id": "3f9c0a7e…", "locale": "zh" }
 ```
 
-- 成功：`201`（同一个 `client_request_id` 再次提交返回 `200` 和同一个订单），`{ "order_id": "…", "checkout_url": "https://…" }`。网页随即跳转到 `checkout_url` 付款。
-- 售罄：`409 { "error": "sold_out", "next_batch": "…" }`，网页切换到「已售罄」。
-- 其他 4xx：拒收，没有创建订单；5xx 或超时：网页提示「连不上付款页面，没有产生扣款」，重试沿用同一个 `client_request_id`。
+- 成功：`201`（同一个 `client_request_id` 再次提交返回 `200` 和同一个订单），`{ "order_id": "O-…", "checkout_url": "https://www.sandbox.paypal.com/…" }`。网页随即跳转到 `checkout_url` 付款。
+- 售罄：`409 { "error": "sold_out", "next_batch": "…" }`；暂停销售：`409 { "error": "sale_paused" }`。网页切换到对应状态。
+- 同一邮箱已有 3 笔未付款订单：`429 { "error": "too_many_pending" }`。同一来源 10 分钟内超过 10 次下单：`429 { "error": "rate_limited" }`。
+- 其他 4xx：拒收，没有创建订单；`502 checkout_unavailable`、其他 5xx 或超时：网页提示「连不上付款页面，没有产生扣款」，重试沿用同一个 `client_request_id`。
 
-服务端要做的：
+服务端的做法（`script-host/lib/service.ts`）：
 
-1. 下单时预留一个邀请码并扣减库存，在同一事务里完成，避免超卖；付款超时或取消后释放。
-2. 付款页由服务端创建。SN 的 `payment` 模块已经对接 PayPal，可以在那里新增「邀请码」这类订单，不必让网站直接接触支付。
-3. 付款完成后把邀请码发到订单邮箱，邮件语言按 `locale`。
-4. 付款页返回网站的地址由服务端按 `locale` 固定生成，**不接受客户端传入的跳转地址**：
-   - 完成：`https://buckyos.ai[/zh]/plaza/?purchase=done#buy`，网页显示「已收到付款，邀请码正在发往你的邮箱」。
-   - 取消：`https://buckyos.ai[/zh]/plaza/?purchase=cancelled#buy`，网页显示「已取消付款，没有扣款」。
+1. 下单时在同一个事务里预留一个邀请码，避免超卖；预留时间默认 30 分钟（后台可改）。
+2. 直接调用 PayPal Orders v2（与 `sn-business` 的 `paypal.rs` 同样的流程：`client_credentials` 取 token → 创建 `CAPTURE` 订单 → 用户在 PayPal 批准 → 服务端 capture）。PayPal 创建订单失败时，订单和预留一起撤销，返回 `502`。
+3. 付款页返回网站的地址由服务端按 `locale` 和后台的「公开地址」生成，**不接受客户端传入的跳转地址**：
+   - `GET /v1/paypal/return?order=…&token=…`：核对 PayPal 订单号，capture，然后 `303` 到广场：
+     - 付款完成：`[/zh]/plaza/?purchase=done&order=…&key=…#buy`，网页读订单，直接显示邀请码。
+     - PayPal 还在确认：`purchase=pending&order=…&key=…`，网页每 5 秒读一次订单（最多 5 分钟），付款完成后显示邀请码。
+     - 付款成功但邀请码已经没有了（极少见，见下）：`purchase=unfilled&order=…&key=…`，网页说明会全额退款。
+     - 其他失败：`purchase=failed`，网页说明没有扣款。
+   - `GET /v1/paypal/cancel?order=…`：释放预留，`303` 到 `purchase=cancelled`。
+4. 付款完成后把邀请码放进待发邮件（语言按 `locale`）。配置了发信就自动发出，否则留在后台「待发邮件」里由管理员发送；买家在返回页上已经看到了邀请码，邮件是备份。
+5. 不用 PayPal webhook。返回地址处理正常情况；后台每 60 秒巡检一次未付款订单（同一笔至少间隔 1 分钟）：用户批准后没回到网站的照样 capture，超过预留时间未付款的释放邀请码。预留过期之后才批准的订单，只有还能重新预留到邀请码才 capture，否则不扣款。
+6. 金额或币种与订单不符、或付款完成时已经没有可用的邀请码，订单记为「已付款但没有码」（`unfilled`），在后台标红，由管理员在 PayPal 退款后点「标记为已退款」。
 
-## 开发时的模拟接口
+### 订单：`GET /v1/invite-orders/{id}?key={key}`
 
-`pnpm dev` 和 `pnpm preview` 下，`/api/v1/*` 由 `src/dev/api-mock.mjs` 回答，数据存在项目根目录的 `.dev-api-data.json`（已加入 `.gitignore`）。两个便于手工测试的行为：
+返回页用它显示结果。`key` 只出现在返回地址里，和记录页一样是查看凭据。
 
-- 正文里含有 “reply” 或 “回复” 的记录会立即带上一条模拟回复，用来看记录页的「已回复」状态。
-- 任何带 `?fail=1` 的接口调用返回 `503`，用来看「无法确认是否送达」的提示。
-- 邀请码库存从 12 个开始，剩 5 个起显示「即将抢完」，卖完返回 `409`。下单不经过付款页，直接带着 `purchase=done` 回到广场。在页面地址后加 `?sale=low` 或 `?sale=sold-out` 可以直接预览这两种状态（只在开发服务器上生效）。
+```json
+{ "order_id": "O-9KQ2M4TX", "status": "paid", "email": "a@example.com", "created_at": "…", "code": "ABCD-1234" }
+```
 
-`pnpm build` 产出的静态站点不包含模拟接口。
+`status`：`created`、`pending`、`paid`、`cancelled`、`expired`、`failed`、`unfilled`、`refunded`。`code` 只在 `paid` 时给出。`id` 或 `key` 不对时返回 `404`。
+
+## 后台接口：`/api/admin/v1`
+
+后台页面 `/admin/`（中文 `/zh/admin/`，不在网站导航里，`noindex`）全部通过这组接口工作。除 `GET /config` 外，每个请求都要带 `Authorization: Bearer <session_token>`。
+
+登录用 BuckyOS SDK 的身份管理：页面调用 `buckyos/browser` 的 `initBuckyOS` 和 `getAccountInfo`，没有会话时 `login()` 跳到 Zone 自己的登录页 `sys.<zone>/login`，登录后回到原来的后台页面。服务端（`script-host/lib/auth.ts`）这样确认身份：
+
+1. 向 verify-hub `verify_token` 校验令牌，目标是本应用实例（`{kind: "app", app_instance_id}`）或 Zone 的 Desktop（`{kind: "system", service_id: "control-panel"}`）。网站占用 Zone 根域名时，根域名上的会话可能属于 Desktop，所以两种都接受。
+2. 用这个令牌调用 control-panel 的 `auth.current_identity`，要求是本 Zone 的账号、`user_id` 与令牌一致、不是受限会话，并且 `user_type` 为 `admin` 或 `root`。
+3. 结果缓存 60 秒。令牌无效返回 `401`，不是管理员返回 `403 not_admin`，Zone 不可达返回 `503 zone_unreachable`。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /config` | `{ dev, app_id, app_instance_id }`，不需要登录 |
+| `GET /session` | 当前管理员 |
+| `GET /overview` | 各类留言按状态计数、库存、近 30 天订单、待发邮件、销售状态、PayPal 和发信是否就绪 |
+| `GET /requests?type&status&q&limit&offset` | 留言列表；`status` 可以是 `open`（待处理）、`answered`、`closed` |
+| `GET /requests/{id}` | 留言详情：原文、附加字段、回复、记录页 `key`、相关邮件 |
+| `POST /requests/{id}/reply` `{ body, notify }` | 回复，显示在记录页；`notify` 时生成邮件 |
+| `POST /requests/{id}/status` `{ status }`、`/note` `{ note }` | 关闭或重新打开、内部备注 |
+| `POST /requests/{id}/grant-invite` | 给等候名单的申请发一个邀请码（从库存取，生成邮件） |
+| `GET /codes?state&q`、`POST /codes` `{ codes, batch }`、`POST /codes/{code}/void` | 库存、导入、作废 |
+| `GET /orders?status&q`、`GET /orders/{id}` | 订单 |
+| `POST /orders/{id}/sync`、`/refunded` `{ note }` | 向 PayPal 核对；在 PayPal 退款后记录退款（邀请码作废） |
+| `GET /outbox?status`、`POST /outbox/{id}/send｜sent｜dismiss｜restore` | 待发邮件 |
+| `GET /settings`、`PUT /settings` | 销售、PayPal、发信、站点设置；密钥只返回是否已设置 |
+| `POST /settings/paypal-test`、`/settings/mail-test` `{ to }` | 测试 PayPal 凭据、发测试邮件 |
+| `GET /audit` | 管理员操作记录 |
+
+## 开发模式
+
+`pnpm dev` 和 `pnpm preview` 下，Vite 插件 `src/dev/api-dev.mjs` 以开发模式（`SITE_DEV=1`）启动 `script-host/main.ts`，把 `/api/*` 转给它。需要本机装有 Deno；没有时接口返回 `503 dev_backend_unavailable`。数据在项目根目录的 `.dev-site-data/`（已加入 `.gitignore`），删掉即清空。开发模式和正式运行只有这些差别：
+
+- 后台免登录，以 `dev-admin` 身份操作。
+- 没有配置 PayPal 也能下单：`checkout_url` 指向本机的模拟付款页 `/api/v1/dev/checkout?order=…`，可以选「付款」或「取消」，然后按正式流程返回广场。
+- 任何带 `?fail=1` 的公开接口调用返回 `503`，用来看「无法确认是否送达」的提示。
+- 在广场地址后加 `?sale=low`、`?sale=sold-out`、`?sale=paused` 可以预览这几种状态。
+- 库存一开始是空的（显示「已售罄」），先在 `/admin/#/codes` 里随便导入几个邀请码。
+
+后端自己的测试：`cd script-host && deno test -A test/`（模拟 PayPal 和 Zone，覆盖留言、后台登录、下单、返回、取消、超时、巡检、发码、设置）。

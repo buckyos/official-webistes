@@ -1,6 +1,8 @@
 ---
 // A Message Hub conversation: your bubbles are the one brand-blue surface, the other side is white on the graphite
-// canvas, as in the app. `notice` draws the phone's notification banner on top.
+// canvas, as in the app. `notice` draws the phone's notification banner on top. `panel` is a self-hosted group
+// extension's page shown beside the conversation (sdk/app-self-host-group.md "Panels"); it takes the place of the
+// conversation list.
 import { tr, type Copy, type Lang } from '../../i18n'
 import type { Message } from '../../data/screens'
 import Icon from '../Icon.astro'
@@ -15,8 +17,12 @@ interface Props {
   draft?: Copy
   notice?: { app: Copy; text: Copy }
   list?: { name: Copy; kind: 'agent' | 'person' | 'group'; preview: Copy }[]
+  panel?: { title: Copy; rows: { label: Copy; value: Copy }[]; action?: Copy; status?: Copy }
 }
-const { lang, title, subtitle, avatar, messages, draft, notice, list } = Astro.props
+const { lang, title, subtitle, avatar, messages, draft, notice, list, panel } = Astro.props
+const cardIcon = { link: 'globe', file: 'file-text', workspace: 'notebook-tabs', quote: 'receipt-text' } as const
+const agentBadge = { en: 'Agent', zh: 'Agent' }
+const confirmLabel = { en: 'Confirm', zh: '确认' }
 const others = list ?? [
   { name: 'Maya Chen', kind: 'person' as const, preview: { en: 'I can bring the binoculars', zh: '我可以带望远镜' } },
   { name: { en: 'Family', zh: '家人' }, kind: 'group' as const, preview: { en: 'Photos from Sunday', zh: '周日的照片' } },
@@ -28,8 +34,8 @@ const placeholder = { en: 'Message', zh: '发消息' }
 const name = tr(title, lang)
 ---
 
-<div class="mh">
-<aside class="convs">
+<div class:list={['mh', { 'mh--panel': panel }]}>
+{!panel && (<aside class="convs">
   <div class="conv-top">{tr(listTitle, lang)}</div>
   <div class="conv on">
     <Avatar kind={avatar} name={name} color="slate" size={36} />
@@ -46,7 +52,7 @@ const name = tr(title, lang)
       </div>
     ))
   }
-</aside>
+</aside>)}
 <div class="chat">
   <div class="head">
     <Icon name="chevron-left" size={18} class="back" />
@@ -58,26 +64,49 @@ const name = tr(title, lang)
   </div>
   <div class="msgs">
     {
-      messages.map((m) => (
-        <div class:list={['row', m.from]}>
-          <div class="bubble">
-            {m.name && m.from === 'them' && avatar === 'group' && <span class="who">{tr(m.name, lang)}</span>}
-            <span class="text">{tr(m.text, lang)}</span>
-            {m.card && (
-              <span class="card">
-                <span class="card-icon">
-                  <Icon name="globe" size={14} />
+      messages.map((m) =>
+        m.system ? (
+          <div class="sys">{tr(m.text, lang)}</div>
+        ) : (
+          <div class:list={['row', m.from, { 'row--agent': m.agent }]}>
+            {m.from === 'them' && avatar === 'group' && (
+              <span class="mav">
+                <Avatar kind={m.agent ? 'agent' : 'person'} name={m.name ? tr(m.name, lang) : ''} color={m.agent ? 'slate' : (m.color ?? 'amber')} size={26} />
+              </span>
+            )}
+            <div class="bubble">
+              {m.name && m.from === 'them' && avatar === 'group' && (
+                <span class="who">
+                  {tr(m.name, lang)}
+                  {m.agent && <span class="badge">{tr(agentBadge, lang)}</span>}
                 </span>
-                <span class="card-text">
-                  <strong>{tr(m.card.title, lang)}</strong>
-                  <span>{m.card.url}</span>
+              )}
+              <span class="text">{tr(m.text, lang)}</span>
+              {m.card && (
+                <span class:list={['card', `card--${m.card.kind ?? 'link'}`]}>
+                  <span class="card-icon">
+                    <Icon name={cardIcon[m.card.kind ?? 'link']} size={14} />
+                  </span>
+                  <span class="card-text">
+                    <strong>{tr(m.card.title, lang)}</strong>
+                    <span>{tr(m.card.url, lang)}</span>
+                  </span>
+                  {m.card.kind === 'quote' && <span class="card-btn">{tr(confirmLabel, lang)}</span>}
+                </span>
+              )}
+              {m.time && <span class="time">{m.time}</span>}
+            </div>
+            {m.memory && (
+              <span class="memo-line">
+                <span class="memo">
+                  <Icon name="brain" size={12} />
+                  {tr(m.memory, lang)}
                 </span>
               </span>
             )}
-            {m.time && <span class="time">{m.time}</span>}
           </div>
-        </div>
-      ))
+        ),
+      )
     }
   </div>
   <div class="compose">
@@ -100,12 +129,34 @@ const name = tr(title, lang)
     )
   }
 </div>
+{
+  panel && (
+    <aside class="xpanel">
+      <div class="p-top">
+        <Icon name="panel-right" size={14} />
+        <strong>{tr(panel.title, lang)}</strong>
+      </div>
+      {panel.status && <span class="p-status">{tr(panel.status, lang)}</span>}
+      <dl>
+        {panel.rows.map((r) => (
+          <>
+            <dt>{tr(r.label, lang)}</dt>
+            <dd>{tr(r.value, lang)}</dd>
+          </>
+        ))}
+      </dl>
+      {panel.action && <span class="p-btn">{tr(panel.action, lang)}</span>}
+    </aside>
+  )
+}
 </div>
 
 <style>
   .mh {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
+    /* One row the height of the window, so a long conversation scrolls off the top, as in the app. */
+    grid-template-rows: minmax(0, 1fr);
     height: 100%;
     background: #fdfdfc;
   }
@@ -215,12 +266,78 @@ const name = tr(title, lang)
     overflow: hidden;
   }
 
+  .mh--panel {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
+
   .row {
     display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px;
   }
 
   .row.me {
     justify-content: flex-end;
+  }
+
+  .mav {
+    display: inline-flex;
+    flex: none;
+  }
+
+  /* The memory chip sits on its own line under the bubble, as wide as its text. */
+  .memo-line {
+    display: flex;
+    flex-basis: 100%;
+  }
+
+  .row:has(.mav) .memo-line {
+    padding-left: 32px;
+  }
+
+  .me .memo-line {
+    justify-content: flex-end;
+  }
+
+  .memo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: max-content;
+    max-width: 82%;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: color-mix(in srgb, oklch(0.6 0.13 160) 12%, #fdfdfc);
+    border: 1px solid color-mix(in srgb, oklch(0.6 0.13 160) 28%, transparent);
+    color: oklch(0.42 0.09 160);
+    font-size: 11px;
+    line-height: 15px;
+  }
+
+  .memo :global(svg) {
+    flex: none;
+  }
+
+  .sys {
+    align-self: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(27, 27, 26, 0.06);
+    color: #6b6b69;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .badge {
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: rgba(27, 27, 26, 0.07);
+    color: #4f4f4d;
+    font-size: 10px;
+    font-weight: 600;
   }
 
   .bubble {
@@ -300,6 +417,97 @@ const name = tr(title, lang)
     white-space: nowrap;
   }
 
+  .card--file .card-icon {
+    background: oklch(0.62 0.13 158);
+  }
+
+  .card--workspace .card-icon {
+    background: linear-gradient(160deg, #2d56f8, #6141e3);
+  }
+
+  .card--quote .card-icon {
+    background: oklch(0.66 0.13 65);
+  }
+
+  .card-btn {
+    margin-left: auto;
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .me .card {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .me .card-text span {
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .xpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border-left: 1px solid rgba(27, 27, 26, 0.08);
+    background: #fdfdfc;
+    font-size: 12px;
+    line-height: 17px;
+  }
+
+  .p-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #4f4f4d;
+  }
+
+  .p-top strong {
+    color: #1b1b1a;
+    font-size: 13px;
+  }
+
+  .p-status {
+    width: max-content;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, oklch(0.66 0.14 158) 14%, #fdfdfc);
+    color: oklch(0.45 0.1 158);
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  .xpanel dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+    margin: 0;
+  }
+
+  .xpanel dt {
+    color: #6b6b69;
+  }
+
+  .xpanel dd {
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .p-btn {
+    margin-top: auto;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    text-align: center;
+    font-weight: 600;
+  }
+
   .compose {
     display: flex;
     align-items: center;
@@ -369,11 +577,13 @@ const name = tr(title, lang)
   }
 
   @container (max-width: 600px) {
-    .mh {
+    .mh,
+    .mh--panel {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .convs {
+    .convs,
+    .xpanel {
       display: none;
     }
   }

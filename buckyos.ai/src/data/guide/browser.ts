@@ -1,8 +1,10 @@
 import type { Chapter } from './types'
 
 // Chapter 4: Agent Browser and Spider. The Agent uses today's internet for you in a browser of its own: it does
-// tasks on sites, keeps watch on the ones you read, publishes papers and keeps AI Threads going in HomeStation.
-// Re-laying out pages was dropped (2026-12-02), so it is not mentioned.
+// tasks on sites, keeps watch on the ones you read, publishes papers, keeps AI Threads going in HomeStation and builds
+// secret gardens (a reading website per garden, Desktop agentBrowser.site.newGarden.*). The board built from your
+// sign-ins (工作台) is a separate TODO, so its slide is marked as still being finished. Re-laying out pages was
+// dropped (2026-12-02), so it is not mentioned.
 
 export const browser: Chapter = {
   id: 'browser',
@@ -107,7 +109,7 @@ export const browser: Chapter = {
     },
     {
       id: 'ab-sources',
-      title: { en: 'Turn the sites you read into one feed', zh: '把常去的网站变成一条 Feed' },
+      title: { en: 'Turn the sites you read into feed sources', zh: '把常去的网站变成 Feed 源' },
       body: [
         {
           en: 'On a site you check often, tap ＋ and choose Add this website to your sources. From then on the Agent watches it for you.',
@@ -185,27 +187,26 @@ export const browser: Chapter = {
     },
     {
       id: 'ab-thread',
-      title: { en: 'AI Thread: a topic your Agent follows', zh: 'AI Thread：让 Agent 跟进一个话题' },
+      title: { en: 'AI Thread: sort the flood with one sentence', zh: 'AI Thread：用一句话，替你整理信息' },
       body: [
         {
-          en: 'Start an AI Thread in HomeStation on something you care about, space exploration for example. The Agent keeps collecting for it, from your sources and from searches.',
-          zh: '在 HomeStation 里为你关心的事开一个 AI Thread，比如「太空探索」。Agent 会从你的源站和搜索里持续为它收集内容。',
+          en: 'There is more to read than anyone can. An AI Thread does the sorting for you: say in one sentence what you want to follow, and the Agent goes through the items your sources bring in (Feed Objects), old and new, and keeps the ones that fit, each with where it came from.',
+          zh: '信息爆炸，谁也读不完。AI Thread 替你做归类：用一句话说清你想跟进什么，Agent 就把源站带来的内容（FeedObject）逐条看过，已有的和以后新到的都算，留下符合的，每条都标着出处。',
         },
         {
-          en: 'Turn on Follow up and the thread becomes a paper that comes out regularly.',
-          zh: '打开「持续跟进」，这个话题就会定期出一期画报。',
+          en: 'Turn on Follow up and it also goes looking for what you need: new sources, searches beyond the sites you follow, other angles on the same story. Each round comes out as a paper.',
+          zh: '打开「持续跟进」，它还会按你的需要主动去找：新的来源、你没关注的网站上的报道、同一件事的不同角度。每一轮整理成一期画报。',
         },
       ],
       visual: { scene: 'browser.thread', crop: [100, 60, 640, 568] },
       marks: [
         {
-          t: 'rail',
-          label: { en: 'In HomeStation', zh: '在 HomeStation 里' },
-          side: 'right',
-        },
-        {
-          t: 'topic',
-          label: { en: 'Your topic', zh: '你的话题' },
+          t: 'ask',
+          label: { en: 'In your own words', zh: '用你自己的话' },
+          text: {
+            en: 'It suggests keywords and sources from your sentence; the Agent checks each item and keeps only those that fit.',
+            zh: '它会根据这句话推荐关键词和来源，再由 Agent 逐条核对，只留下符合的。',
+          },
           side: 'right',
         },
         {
@@ -216,35 +217,89 @@ export const browser: Chapter = {
         },
         {
           t: 'items',
-          label: { en: 'What it found', zh: 'Agent 找到的内容' },
+          label: { en: 'Sorted for you', zh: '替你归好类' },
           text: { en: 'Each item says where it came from.', zh: '每一条都标着出处。' },
+          side: 'right',
+        },
+        {
+          t: 'more',
+          label: { en: 'Another angle', zh: '换个角度' },
+          text: {
+            en: 'Found by searching beyond your sources, so the thread is not only one side.',
+            zh: '在你的源站之外搜到的，让这个话题不只有一种说法。',
+          },
           side: 'bottom',
         },
       ],
     },
     {
       id: 'ab-garden',
-      title: { en: 'A board of your own, from your accounts', zh: '用自己的账号，搭一个专属面板' },
-      preview: true,
+      title: { en: 'A secret garden: a reading website of your own', zh: '秘密花园：一个只属于你的阅读网站' },
       body: [
         {
-          en: 'Sign in to the sites you use for work or study, and the Agent can build a page from them that only you can open: what is due this week, how far along each course is, which orders are on their way. We call it a secret garden.',
-          zh: '登录你工作、学习常用的网站，Agent 就能用这些数据给你搭一个只有你能打开的页面：本周要交什么、每门课学到哪了、哪些订单在路上。我们叫它「秘密花园」。',
+          en: 'Choose the sources it should read, add any websites you like, and ask your Agent to build it. The garden becomes an App on your Zone, with its own address, and keeps filling up with new articles in your language.',
+          zh: '选好它要读的来源，想加的网站也可以写上，然后请 Agent 建立。花园会成为你 Zone 里的一个 App，有自己的网址，新文章会翻译成你的语言，源源不断地进来。',
         },
         {
-          en: 'Papers and secret gardens show up on Agent Browser’s home page, next to the Agent’s to-do list and the sites you signed in to.',
-          zh: '画报和秘密花园都在 Agent 浏览器的主页上，旁边是 Agent 的待办和登录过的网站。',
+          en: 'Only you can open it until you invite people: a private reading room, or one you share with family or a small club. Articles from sites that need your sign-in stay visible only to you, unless you let visitors read them too.',
+          zh: '在你邀请别人之前，只有你能打开：可以是自己的私人书房，也可以和家人、小圈子一起读。需要你登录才能看的网站，文章默认只有你看得到，除非你允许访客也读。',
         },
       ],
       note: {
-        en: 'Still being finished: what a garden can show, and how it is built, are changing.',
-        zh: '这部分还在完善：花园能展示什么、怎么搭，都还在调整。',
+        en: 'Building a garden is a bigger job than an everyday task: it takes a while and uses noticeably more AI credits. Find your gardens on Agent Browser’s home page, under Papers and secret gardens.',
+        zh: '建一个花园比平常的交办工作量大，要花一些时间，用的 AI 额度也明显更多。建好的花园在 Agent 浏览器主页的「画报和秘密花园」里。',
+      },
+      visual: { scene: 'browser.secret', crop: [530, 80, 496, 520] },
+      marks: [
+        {
+          t: 'pick',
+          label: { en: 'Pick its sources', zh: '选它读的来源' },
+          text: { en: 'Your sources, plus new websites, one per line.', zh: '你已有的来源，也可以一行一个加新网站。' },
+          side: 'right',
+        },
+        {
+          t: 'build',
+          label: { en: 'The Agent builds it', zh: 'Agent 来搭' },
+          text: { en: 'As an App of your Zone; it tells you in the chat how it goes.', zh: '做成你 Zone 里的一个 App，进展会在对话里告诉你。' },
+          side: 'bottom',
+        },
+        {
+          t: 'site',
+          label: { en: 'Your reading website', zh: '你的阅读网站' },
+          text: { en: 'Its own address under yours, served by your computer.', zh: '挂在你网址下的独立网址，由你的电脑提供。' },
+          side: 'bottom',
+        },
+        {
+          t: 'access',
+          label: { en: 'Only you, until you invite', zh: '邀请前只有你' },
+          text: { en: 'Invite people or make it public in its App settings.', zh: '要邀请别人或公开，到它的 App 设置里改。' },
+          side: 'left',
+        },
+      ],
+    },
+    {
+      id: 'ab-workbench',
+      title: { en: 'A board of your own, from your accounts', zh: '用自己的账号，搭一个专属工作台' },
+      preview: true,
+      body: [
+        {
+          en: 'Sign in to the sites you use for work or study, and the Agent can build a page from them that only you can open: what is due this week, how far along each course is, which orders are on their way.',
+          zh: '登录你工作、学习常用的网站，Agent 就能用这些数据给你搭一个只有你能打开的工作台：本周要交什么、每门课学到哪了、哪些订单在路上。',
+        },
+        {
+          en: 'It shows up on Agent Browser’s home page, next to the Agent’s to-do list and the sites you signed in to.',
+          zh: '它会出现在 Agent 浏览器的主页上，旁边是 Agent 的待办和登录过的网站。',
+        },
+      ],
+      note: {
+        en: 'Still being finished: what a board can show, and how it is built, are changing.',
+        zh: '这部分还在完善：工作台能展示什么、怎么搭，都还在调整。',
       },
       visual: { scene: 'browser.garden', crop: [630, 140, 396, 480] },
       marks: [
         {
           t: 'garden-card',
-          label: { en: 'Secret garden', zh: '秘密花园' },
+          label: { en: 'Your board', zh: '你的工作台' },
           side: 'bottom',
         },
         {

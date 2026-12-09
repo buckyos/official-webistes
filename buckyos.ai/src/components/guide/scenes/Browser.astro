@@ -15,7 +15,7 @@ interface Props {
   name: string
 }
 const { lang, name } = Astro.props
-const known = ['own', 'task', 'sources', 'paper', 'thread', 'garden']
+const known = ['own', 'task', 'sources', 'paper', 'thread', 'garden', 'secret']
 if (!known.includes(name)) throw new Error(`Unknown browser scene: ${name}`)
 const t = (c: Copy) => tr(c, lang)
 const zone = 'alice.web3.buckyos.ai'
@@ -80,6 +80,10 @@ const L = {
   hsMe: { en: 'Me', zh: '我' },
   thread: { en: 'Space exploration', zh: '太空探索' },
   threadSub: { en: 'AI Thread · Jarvis collects for it', zh: 'AI Thread · Jarvis 持续收集' },
+  threadAsk: {
+    en: '“Missions, launches and new telescopes. No stock news.”',
+    zh: '「任务、发射和新望远镜，不要股市新闻」',
+  },
   follow: { en: 'Follow up', zh: '持续跟进' },
   followOn: { en: 'Every morning at 9:50 · becomes a paper', zh: '每天早上 9:50 · 出一期画报' },
   t1: { en: 'Lunar south pole lander picks its landing site', zh: '月球南极着陆器选定着陆点' },
@@ -87,24 +91,25 @@ const L = {
   t3: { en: 'A student team’s cubesat sends its first photo', zh: '学生团队的立方星传回第一张照片' },
   t1src: { en: 'orbit.example.com · translated · 2 h', zh: 'orbit.example.com · 已翻译 · 2 小时前' },
   t2src: { en: 'starlog.example.org · translated · 5 h', zh: 'starlog.example.org · 已翻译 · 5 小时前' },
-  t3src: { en: 'Search · 1 d', zh: '搜索所得 · 1 天前' },
+  t3src: { en: 'Found by searching · another angle · 1 d', zh: '主动搜索补充 · 另一个角度 · 1 天前' },
   nextIssue: { en: 'Next paper', zh: '下一期画报' },
   tomorrow: { en: 'Tomorrow, 9:50', zh: '明天 9:50' },
   hbNotice: { en: 'Notifications', zh: '系统通知' },
   hbNoticeText: { en: '“The Morning Alice” No. 12 is out', zh: '《Alice 晨报》第 12 期已出版' },
   hbTodo: { en: 'Jarvis’s to-do', zh: 'Agent 待办' },
-  hbRun: { en: 'Building “My study board” from learn.example.org', zh: '正在用 learn.example.org 搭「我的学习面板」' },
+  hbRun: { en: 'Building “My study board” from learn.example.org', zh: '正在用 learn.example.org 搭「我的学习工作台」' },
   hbNext: { en: 'Queued: compare two hotels in Kyoto', zh: '排队中：比较京都的两家酒店' },
   hbPapers: { en: 'Papers and secret gardens', zh: '画报和秘密花园' },
   garden: { en: 'Secret garden', zh: '秘密花园' },
   paper: { en: 'Paper', zh: '画报' },
-  studyBoard: { en: 'My study board', zh: '我的学习面板' },
-  workBoard: { en: 'Orders and returns', zh: '订单和退货' },
+  studyBoard: { en: 'My study board', zh: '我的学习工作台' },
+  bench: { en: 'Workbench', zh: '工作台' },
+  workBoard: { en: 'Japan travel reads', zh: '日本旅行读物' },
   building: { en: 'Building…', zh: '搭建中…' },
   updated: { en: 'Updated 9:50', zh: '9:50 更新' },
   hbSites: { en: 'Websites signed in to', zh: '登录过的网站' },
   hbStats: { en: 'Today: 182k tokens · 3 tasks · 46 new items', zh: '今天：18.2 万 Token · 3 个交办 · 46 条新内容' },
-  gTitle: { en: 'My study board', zh: '我的学习面板' },
+  gTitle: { en: 'My study board', zh: '我的学习工作台' },
   gOnly: { en: 'Only you can open it', zh: '只有你能打开' },
   gDue: { en: 'Due this week', zh: '本周要交' },
   gDue1: { en: 'Statistics · Problem set 6 · Thu', zh: '统计学 · 第 6 次作业 · 周四' },
@@ -114,6 +119,28 @@ const L = {
   gC2: { en: 'Japanese II', zh: '日语二' },
   gC3: { en: 'Intro to design', zh: '设计入门' },
   gFrom: { en: 'From learn.example.org, where you signed in for Jarvis', zh: '数据来自 learn.example.org，你替 Jarvis 登录过' },
+  // secret: the New secret garden dialog and a garden (Desktop agentBrowser.site.newGarden.* / site.garden.*)
+  ngTitle: { en: 'New secret garden', zh: '新建秘密花园' },
+  ngBody: {
+    en: 'A garden is a reading website of your own, made of the sources you choose. Jarvis builds it as an App of your Zone; only you can open it until you invite people.',
+    zh: '花园是你自己的阅读网站，由你选的来源组成。Jarvis 把它做成你 Zone 里的一个 App；在你邀请别人之前，只有你能打开。',
+  },
+  ngName: { en: 'Title', zh: '标题' },
+  ngApp: { en: 'App name', zh: 'App 名称' },
+  ngAppHint: { en: 'Part of its address', zh: '是它地址的一部分' },
+  ngSources: { en: 'Sources it reads', zh: '它读的来源' },
+  ngNeeds: { en: 'Needs your sign-in', zh: '需要你登录' },
+  ngAdd: { en: 'Websites to add for it, one address per line', zh: '为它新加的网站，一行一个地址' },
+  ngSend: { en: 'Ask Jarvis to build it', zh: '请 Jarvis 建立' },
+  gnName: { en: 'Japan travel reads', zh: '日本旅行读物' },
+  gnOnly: { en: 'Only you', zh: '只有你' },
+  gnInvite: { en: 'Invite', zh: '邀请' },
+  gnA1: { en: 'Kyoto’s autumn leaves peak a week late this year', zh: '今年京都红叶晚了一周才到最佳' },
+  gnA2: { en: 'New rail pass prices from April', zh: '4 月起铁路周游券调价' },
+  gnA3: { en: 'Five quiet temples away from the crowds', zh: '五座避开人潮的安静寺院' },
+  gnS1: { en: 'tabi.example.jp · translated', zh: 'tabi.example.jp · 已翻译' },
+  gnS2: { en: 'rail.example.jp · translated · only you', zh: 'rail.example.jp · 已翻译 · 仅你可见' },
+  gnS3: { en: 'kyoto-guide.example.jp · translated', zh: 'kyoto-guide.example.jp · 已翻译' },
 }
 const ringStates = [
   { c: 'blue', l: L.ringBlue },
@@ -267,7 +294,7 @@ const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
                   </p>
                   <div class="hb-tiles">
                     <span class="tile tile--garden" data-t="garden-card">
-                      <em>{t(L.garden)}</em>
+                      <em>{t(L.bench)}</em>
                       <b>{t(L.studyBoard)}</b>
                       <span class="tile-meta">
                         <span class="spin" />
@@ -568,7 +595,7 @@ const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
             <div class="ws-bar">
               <span class="ws-crumb">
                 <span class="ws-ic">
-                  <Icon name="pen-line" size={12} />
+                  <img src="/media/guide/aiworkspace.svg" alt="" />
                 </span>
                 {t(L.paperWs)}
                 <span class="sep">/</span>
@@ -676,6 +703,10 @@ const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
                     <em>{t(L.threadSub)}</em>
                   </span>
                 </div>
+                <p class="th-ask" data-t="ask">
+                  <Icon name="message-square-quote" size={14} />
+                  {t(L.threadAsk)}
+                </p>
                 <div class="th-follow" data-t="follow">
                   <span class="sw on">
                     <i />
@@ -690,8 +721,8 @@ const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
                     { h: L.t1, s: L.t1src, p: 'coast' as const },
                     { h: L.t2, s: L.t2src, p: 'city' as const },
                     { h: L.t3, s: L.t3src, p: 'temple' as const },
-                  ].map((it) => (
-                    <article class="th-item">
+                  ].map((it, i) => (
+                    <article class="th-item" data-t={i === 2 ? 'more' : undefined}>
                       <span>
                         <p class="prov">
                           <span class="pdot" />
@@ -719,6 +750,90 @@ const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
                 </div>
               </div>
             </aside>
+          </div>
+        </Frame>
+      </Place>
+    </div>
+  )
+}
+
+{
+  name === 'secret' && (
+    <div class="sc">
+      <Place x={24} y={30} w={480} h={590} kind="window">
+        <Frame lang={lang} chrome="window" title={L.ngTitle}>
+          <div class="ng">
+            <p class="ng-body">{t(L.ngBody)}</p>
+            <label class="ng-f">
+              <span>{t(L.ngName)}</span>
+              <span class="ng-in">{t(L.gnName)}</span>
+            </label>
+            <label class="ng-f">
+              <span>
+                {t(L.ngApp)} <em>· {t(L.ngAppHint)}</em>
+              </span>
+              <span class="ng-in ng-in--mono">japan-reads</span>
+            </label>
+            <div class="ng-f" data-t="pick">
+              <span>{t(L.ngSources)}</span>
+              {[
+                { h: 'tabi.example.jp', on: true },
+                { h: 'rail.example.jp', on: true, login: true },
+                { h: 'orbit.example.com', on: false },
+              ].map((x) => (
+                <span class="ng-src">
+                  <span class:list={['ng-box', { on: x.on }]}>{x.on && <Icon name="check" size={11} />}</span>
+                  {x.h}
+                  {x.login && (
+                    <em>
+                      <Icon name="key-round" size={11} />
+                      {t(L.ngNeeds)}
+                    </em>
+                  )}
+                </span>
+              ))}
+            </div>
+            <label class="ng-f">
+              <span>{t(L.ngAdd)}</span>
+              <span class="ng-in ng-in--mono ng-in--area">https://kyoto-guide.example.jp</span>
+            </label>
+            <span class="ng-send" data-t="build">
+              <Icon name="sprout" size={15} />
+              {t(L.ngSend)}
+            </span>
+          </div>
+        </Frame>
+      </Place>
+      <Place x={540} y={90} w={476} h={500} kind="window" z={2} t="site">
+        <Frame lang={lang} chrome="browser" url={`japan-reads.${zone}`}>
+          <div class="gn">
+            <div class="gn-top">
+              <b>{t(L.gnName)}</b>
+              <span class="gn-acc" data-t="access">
+                <Icon name="lock" size={11} />
+                {t(L.gnOnly)}
+                <span class="gn-inv">
+                  <Icon name="user-plus" size={11} />
+                  {t(L.gnInvite)}
+                </span>
+              </span>
+            </div>
+            {[
+              { h: L.gnA1, s: L.gnS1, p: 'temple' as const },
+              { h: L.gnA2, s: L.gnS2, p: 'city' as const },
+              { h: L.gnA3, s: L.gnS3, p: 'coast' as const },
+            ].map((a) => (
+              <article class="gn-item">
+                <Photo photo={a.p} class="gn-img" />
+                <span>
+                  <p class="gn-h">{t(a.h)}</p>
+                  <p class="prov">
+                    <span class="pdot" />
+                    {t(a.s)}
+                  </p>
+                </span>
+              </article>
+            ))}
           </div>
         </Frame>
       </Place>
@@ -1731,14 +1846,18 @@ const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
     color: #1b1b1a;
   }
 
+  /* AI Workspace's own logo. */
   .ws-ic {
-    display: grid;
-    place-items: center;
+    display: block;
+    flex: none;
     width: 22px;
     height: 22px;
-    border-radius: 6px;
-    background: linear-gradient(160deg, oklch(0.6 0.17 285), oklch(0.52 0.2 265));
-    color: #fff;
+  }
+
+  .ws-ic img {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 
   .sep {
@@ -2146,5 +2265,189 @@ const hsRail = ['house', 'search', 'plus', 'layers', 'user-round']
 
   .ctx-lines i:nth-child(2) {
     width: 70%;
+  }
+
+  /* ---------- AI Thread: the sentence ---------- */
+
+  .th-ask {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, oklch(0.553 0.171 265) 8%, #fdfdfc);
+    color: oklch(0.42 0.15 265);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .th-ask :global(svg) {
+    flex: none;
+  }
+
+  /* ---------- Secret garden ---------- */
+
+  .ng {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    height: 100%;
+    padding: 16px 20px;
+    background: #fdfdfc;
+  }
+
+  .ng-body {
+    margin: 0;
+    font-size: 13px;
+    line-height: 19px;
+    color: #4f4f4d;
+  }
+
+  .ng-f {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .ng-f em {
+    font-style: normal;
+    font-weight: 400;
+    color: #6b6b69;
+  }
+
+  .ng-in {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(27, 27, 26, 0.18);
+    font-weight: 400;
+    font-size: 14px;
+  }
+
+  .ng-in--mono {
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .ng-in--area {
+    height: 44px;
+    align-items: flex-start;
+    padding-top: 7px;
+  }
+
+  .ng-src {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .ng-src em {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font-family: var(--font-sans, inherit);
+    font-size: 12px;
+    color: oklch(0.5 0.12 70);
+  }
+
+  .ng-box {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid #b9b9b6;
+    color: #fff;
+  }
+
+  .ng-box.on {
+    background: oklch(0.553 0.171 265);
+    border-color: oklch(0.553 0.171 265);
+  }
+
+  .ng-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    border-radius: 10px;
+    background: #1b1b1a;
+    color: #fdfdfc;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .gn {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    height: 100%;
+    padding: 16px 18px;
+    background: #f6f7f4;
+  }
+
+  .gn-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .gn-top b {
+    font-size: 18px;
+  }
+
+  .gn-acc {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    padding: 3px 4px 3px 9px;
+    border-radius: 999px;
+    background: #ececea;
+    font-size: 12px;
+    color: #4f4f4d;
+  }
+
+  .gn-inv {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fdfdfc;
+    font-weight: 600;
+  }
+
+  .gn-item {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 10px;
+    border-radius: 12px;
+    background: #fdfdfc;
+    border: 1px solid rgba(27, 27, 26, 0.06);
+  }
+
+  .gn-item :global(.gn-img) {
+    width: 96px;
+    height: 64px;
+    border-radius: 8px;
+  }
+
+  .gn-h {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 19px;
   }
 </style>

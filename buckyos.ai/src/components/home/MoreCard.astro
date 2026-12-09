@@ -1,0 +1,121 @@
+---
+// A small card in the home page's "more things to try" row: an icon, the scenario's name and summary, a play button
+// and a link to its page. The full cards are for the stories the home page tells at length.
+import { href, tr, type Lang } from '../../i18n'
+import { ui } from '../../i18n/ui'
+import { walkthroughSeconds, type Scenario } from '../../data/scenarios'
+import Icon from '../Icon.astro'
+
+interface Props {
+  scenario: Scenario
+  icon: string
+  lang: Lang
+}
+const { scenario: s, icon, lang } = Astro.props
+const secs = walkthroughSeconds(s)
+const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+const detail = href(`/scenarios/${s.slug}/`, lang)
+---
+
+<article class="mc">
+  <span class="mc-ic"><Icon name={icon} size={18} /></span>
+  <h3 class="mc-title"><a href={detail}>{tr(s.short, lang)}</a></h3>
+  <p class="mc-body">{tr(s.summary, lang)}</p>
+  <button type="button" class="mc-play" data-play={s.slug}>
+    <Icon name="play" size={13} />
+    <span>{tr(ui.common.watch, lang)}</span>
+    <span class="len">{length}</span>
+    <span class="sr-only">: {tr(s.title, lang)}</span>
+  </button>
+</article>
+
+<style>
+  .mc {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: border-color 150ms var(--ease);
+  }
+
+  .mc:hover {
+    border-color: var(--border-strong);
+  }
+
+  .mc-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+
+  .mc-title {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+
+  .mc-title a {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  /* The whole card opens the page; the play button sits above that link. */
+  .mc-title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .mc-body {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .mc-play {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 8px;
+    height: 36px;
+    margin-top: auto;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .mc-play:hover {
+    background: var(--surface-3);
+  }
+
+  .mc-play :global(svg) {
+    fill: currentColor;
+  }
+
+  .len {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>

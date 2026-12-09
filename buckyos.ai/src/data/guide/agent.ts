@@ -2,8 +2,10 @@ import type { Chapter } from './types'
 
 // Chapter 2: the Personal Agent. It runs on the computer at home and you talk to it from your phone in MessageHub.
 // The scenarios are the owner's list of "Personal Agent 场景" (weather with memory, a conditional reminder, big files,
-// print/scan, a small website, ComputerUse, a trip plan). Capabilities follow what the product has today: printing
-// has no dedicated feature yet, so that slide is marked as still being finished.
+// print/scan, a small website, ComputerUse, a trip plan), plus the owner's 12-09 additions: how MessageHub stores
+// messages, adding a friend by DID, and asking for the file you were just using. Capabilities follow what the
+// product has today: printing has no dedicated feature yet, and the trip plan leans on MessageHub's quick phrases,
+// which are not built yet, so those two slides are marked as still being finished.
 
 export const agent: Chapter = {
   id: 'agent',
@@ -107,6 +109,149 @@ export const agent: Chapter = {
           },
           side: 'right',
         },
+      ],
+    },
+    {
+      id: 'mh-how',
+      title: { en: 'How MessageHub works: the way email was meant to be', zh: 'MessageHub 的原理：回到 email 的方式' },
+      body: [
+        {
+          en: 'Email, one of the internet’s first open protocols, was built so that anyone can run a mail server and a message travels from the sender’s server straight to the recipient’s. MessageHub goes back to that idea: everyone’s server is their own computer, and the same protocol carries messages for people and for Agents.',
+          zh: 'email 是互联网最早的开放协议之一：谁都可以架自己的邮件服务器，一封信从发件人的服务器直接送到收件人的服务器。MessageHub 回到了这个做法：每个人的服务器就是自己的电脑，人和 Agent 用同一套协议收发消息。',
+        },
+        {
+          en: 'A one-to-one message is kept twice: in Sent on your computer and in the Inbox on your friend’s. A group lives on the computer of the person who created it, and each member’s computer keeps the messages it has fetched.',
+          zh: '一对一的消息存两份：一份在你电脑的「已发送」，一份在朋友电脑的「收件箱」。群聊存在建群人的电脑上，每个成员的电脑保存自己取到的消息。',
+        },
+      ],
+      note: {
+        en: 'Messages are not end-to-end encrypted yet: each copy can be read on the computer that keeps it, yours or your friend’s.',
+        zh: '消息目前不是端到端加密的：每一份记录，在保存它的那台电脑（你的或朋友的）上都能读到。',
+      },
+      visual: { scene: 'agent.mhhow', crop: [20, 10, 510, 600] },
+      marks: [
+        {
+          t: 'sent',
+          label: { en: 'Your copy', zh: '你这边一份' },
+          text: { en: 'In Sent, on your own computer.', zh: '在你自己电脑的「已发送」里。' },
+          side: 'right',
+        },
+        {
+          t: 'deliver',
+          label: { en: 'Delivered directly', zh: '直接送达' },
+          text: {
+            en: 'From your Zone to your friend’s, with no messaging company in between. If their computer is off, yours retries until it gets through.',
+            zh: '从你的 Zone 送到朋友的 Zone，中间没有哪家聊天公司。对方电脑关着时，你这边会一直重试，直到送到。',
+          },
+          side: 'left',
+        },
+        {
+          t: 'inbox',
+          label: { en: 'Their copy', zh: '对方那边一份' },
+          text: { en: 'In the Inbox, on your friend’s computer.', zh: '在朋友电脑的「收件箱」里。' },
+          side: 'right',
+        },
+        {
+          t: 'host',
+          label: { en: 'A group has a host', zh: '群有一个主机' },
+          text: { en: 'The computer of the person who created it.', zh: '就是建群那个人的电脑。' },
+          side: 'left',
+        },
+        {
+          t: 'members',
+          label: { en: 'Members keep copies', zh: '成员各存一份' },
+          text: {
+            en: 'Each member’s computer keeps what it fetched. New members see the last 32 messages from before they joined.',
+            zh: '每个成员的电脑保存自己取到的消息。新成员能看到入群前的最近 32 条。',
+          },
+          side: 'left',
+        },
+      ],
+    },
+    {
+      id: 'add-friend',
+      title: { en: 'Add a friend by DID: a name no company owns', zh: '用 DID 加好友：不属于任何公司的名字' },
+      body: [
+        {
+          en: 'To add a friend, type their name or DID, such as did:bns:maya. A did:bns name is kept in a public smart contract, and it is found the way websites are found: through ordinary DNS, at maya.web3.buckyos.ai.',
+          zh: '加好友时，输入对方的名字或 DID，比如 did:bns:maya。did:bns 名字保存在公开的智能合约里，查找它的方式和查找网站一样：通过普通的 DNS，找到 maya.web3.buckyos.ai。',
+        },
+        {
+          en: 'The contract lets only the holder of the name’s private key change it, not a company. Maya’s documents are signed with her key and your computer checks the signature, so the Maya you add is really Maya, and no platform can take her name away or put someone else behind it.',
+          zh: '合约只认这个名字的私钥持有者，不认哪家公司。Maya 的文档用她的私钥签名，你的电脑会核对签名，所以你加的 Maya 就是 Maya 本人；也没有哪个平台能收走她的名字，或者换一个人顶替她。',
+        },
+      ],
+      fine: {
+        text: {
+          en: 'While BuckyOS is in testing, names are kept in a test contract.',
+          zh: '测试阶段，名字暂时保存在测试合约里。',
+        },
+        link: { label: { en: 'The contract is open source', zh: '合约代码已开源' }, url: 'https://github.com/buckyos/cyfs-gateway/tree/main/src/apps/bns' },
+      },
+      visual: { scene: 'agent.friend', crop: [0, 0, 300, 650] },
+      marks: [
+        {
+          t: 'did',
+          label: { en: 'Name or DID', zh: '名字或 DID' },
+          text: { en: 'maya and did:bns:maya mean the same person. A domain or a share link works too.', zh: 'maya 和 did:bns:maya 指的是同一个人。也可以填域名或分享链接。' },
+          side: 'right',
+        },
+        {
+          t: 'contract',
+          label: { en: 'In a smart contract', zh: '存在智能合约里' },
+          text: {
+            en: 'The contract records who holds the name. Only that key can change it.',
+            zh: '合约记录这个名字归谁，只有那把私钥能修改。',
+          },
+          side: 'bottom',
+        },
+        {
+          t: 'dns',
+          label: { en: 'Found through DNS', zh: '通过 DNS 找到' },
+          text: { en: 'The same DNS every browser uses points to Maya’s computer.', zh: '浏览器用的那套 DNS，把你指向 Maya 的电脑。' },
+          side: 'bottom',
+        },
+        {
+          t: 'verified',
+          label: { en: 'Checked', zh: '已核对' },
+          text: { en: 'Signed with Maya’s key, so it is really her.', zh: '用 Maya 的私钥签过名，确实是她本人。' },
+          side: 'right',
+        },
+      ],
+    },
+    {
+      id: 'recent-file',
+      title: { en: 'Get the file you were just working on', zh: '把刚才在电脑上用的文件发给你' },
+      body: [
+        {
+          en: 'You left your desk and need the file you had open a moment ago. You saw in the first chapter that you can find it yourself in Files. Or just ask: your Agent runs on that computer, looks for what you changed most recently in the folders it may read, and sends you the file in the chat.',
+          zh: '人已经离开电脑，却要用刚才那份文件。第一章讲过，你可以自己在「文件」里翻；更省事的是直接问 Agent：它就运行在那台电脑上，会在它能读的文件夹里找最近改过的文件，然后在聊天里发给你。',
+        },
+        {
+          en: 'Tap it to open it on your phone, or forward it to a friend.',
+          zh: '点开就能在手机上看，也可以直接转给朋友。',
+        },
+      ],
+      say: [
+        {
+          en: 'Send me the slides I was working on at my computer this afternoon.',
+          zh: '把我下午在电脑上改的那份 PPT 发给我。',
+        },
+      ],
+      note: {
+        en: 'It only looks where your Agent is allowed to read. If it picks the wrong file, tell it the name or the folder.',
+        zh: '它只在 Agent 有权读取的地方找。找错了，就告诉它文件名或者文件夹。',
+      },
+      visual: { scene: 'agent.recent', crop: [650, 0, 310, 650] },
+      marks: [
+        { t: 'ask', label: { en: 'Say what you remember', zh: '说你记得的' }, side: 'left' },
+        {
+          t: 'found',
+          label: { en: 'Latest', zh: '最新那份' },
+          text: { en: 'It goes by when files were last saved on the computer.', zh: '它按文件在电脑上最后保存的时间找。' },
+          side: 'right',
+        },
+        { t: 'file', label: { en: 'Sent to you', zh: '直接发给你' }, side: 'left' },
       ],
     },
     {
@@ -331,10 +476,11 @@ export const agent: Chapter = {
     {
       id: 'travel',
       title: { en: 'Plan a trip', zh: '制定一份旅游计划' },
+      preview: true,
       body: [
         {
-          en: 'Tell the Agent when, who is coming and what they enjoy. It searches the web and lays the plan out on an AI Workspace canvas: day by day, with places and a budget.',
-          zh: '告诉 Agent 时间、同行的人和大家的喜好。它会上网查资料，把计划排在一张 AI 工作区的画布上：按天安排，附上地点和预算。',
+          en: 'Tell the Agent when, who is coming and what they enjoy, and say that you want it in AI Workspace. It searches the web and lays the plan out on an AI Workspace canvas: day by day, with places and a budget.',
+          zh: '告诉 Agent 时间、同行的人和大家的喜好，并且说明要在 AI 工作区里做。它会上网查资料，把计划排在一张 AI 工作区的画布上：按天安排，附上地点和预算。',
         },
         {
           en: 'The plan is a page you keep. Change it yourself, share it with your family, or ask the Agent to adjust it.',
@@ -343,13 +489,26 @@ export const agent: Chapter = {
       ],
       say: [
         {
-          en: 'Plan a 5-day trip to Kyoto next month for me and my parents.',
-          zh: '下个月带爸妈去京都玩 5 天，帮我排个行程。',
+          en: 'Plan a 5-day trip to Kyoto next month for me and my parents. Lay it out in AI Workspace.',
+          zh: '下个月带爸妈去京都玩 5 天，帮我排个行程，在 AI 工作区里做。',
         },
       ],
-      visual: { scene: 'agent.travel', crop: [276, 40, 590, 540] },
+      note: {
+        en: 'Quick phrases in MessageHub are still being finished. Until then, say “in AI Workspace” yourself; otherwise the Agent answers right in the chat.',
+        zh: 'MessageHub 的「快速话术」还在完善。在那之前，请自己说一句「在 AI 工作区里做」，不然 Agent 会直接在聊天里回复。',
+      },
+      visual: { scene: 'agent.travel', crop: [12, 16, 270, 600] },
       marks: [
-        { t: 'card', label: { en: 'A link to the plan', zh: '计划的链接' }, side: 'bottom' },
+        {
+          t: 'phrases',
+          label: { en: 'Quick phrases', zh: '快速话术' },
+          text: {
+            en: 'One tap adds “lay it out in AI Workspace” and other common asks to your message.',
+            zh: '点一下，就把「在 AI 工作区里做」这类常用要求加进消息里。',
+          },
+          side: 'right',
+        },
+        { t: 'card', label: { en: 'A link to the plan', zh: '计划的链接' }, side: 'right' },
         { t: 'days', label: { en: 'Day by day', zh: '按天排好' }, side: 'right' },
         { t: 'budget', label: { en: 'Budget table', zh: '预算表' }, side: 'bottom' },
         {

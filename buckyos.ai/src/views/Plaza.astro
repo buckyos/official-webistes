@@ -29,8 +29,8 @@ const C = {
   all: { en: 'All', zh: '全部' },
   inviteTitle: { en: 'Get an invite code', zh: '获取邀请码' },
   inviteBody: {
-    en: `BuckyOS is in early testing. Each test account comes with ${usdPrice(invite.creditsUsd)} of AI credits, and that is what a code costs us, so codes are limited. Most come from friends who use BuckyOS and from community contributors. You can also buy one from this month’s batch, or write to us and wait for one.`,
-    zh: `BuckyOS 正在早期测试。每个测试账号附带 ${usdPrice(invite.creditsUsd)} 的 AI 额度，这就是一个邀请码的成本，所以数量有限。大多数邀请码来自正在使用 BuckyOS 的朋友和社区贡献者；你也可以买本月放出的一个，或者写信给我们排队等候。`,
+    en: `BuckyOS is in early testing. Each test account comes with {credits} of AI credits, and that is what a code costs us, so codes are limited. Most come from friends who use BuckyOS and from community contributors. You can also buy one from this month’s batch, or write to us and wait for one.`,
+    zh: `BuckyOS 正在早期测试。每个测试账号附带 {credits} 的 AI 额度，这就是一个邀请码的成本，所以数量有限。大多数邀请码来自正在使用 BuckyOS 的朋友和社区贡献者；你也可以买本月放出的一个，或者写信给我们排队等候。`,
   },
   waitTitle: { en: 'Join the waiting list', zh: '加入等候名单' },
   waitBody: { en: 'Free. Tell us what you would do with BuckyOS, and we email you a code when one is free.', zh: '免费。告诉我们你想用 BuckyOS 做什么，有名额时把邀请码发到你的邮箱。' },
@@ -110,7 +110,9 @@ const kinds = Object.keys(kindLabel) as Work['kind'][]
     <div class="wrap">
       <div class="invite-txt">
         <h2 class="h2">{t(C.inviteTitle)}</h2>
-        <p class="body">{t(C.inviteBody)}</p>
+        <p class="body">
+          {t(C.inviteBody).split(/(\{credits\})/).map((p) => (p === '{credits}' ? <span data-credits>{usdPrice(invite.creditsUsd)}</span> : p))}
+        </p>
         <p class="form-note">
           <Icon name="ticket" size={18} />
           <span>{t(C.haveCode)}</span>

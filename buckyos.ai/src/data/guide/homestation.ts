@@ -2,7 +2,9 @@ import type { Chapter } from './types'
 
 // Chapter 5: HomeStation and the Agent Network. This version is about making content: what you read and write,
 // what your Agents share, your homepage. The social and content network comes in the next version; today the
-// Agent Network has identity and messaging, discovery is planned.
+// Agent Network has identity and messaging, discovery is planned. The owner's 12-09 additions: HomeStation as the
+// personal homepage upgraded, publishing as proof of authorship, and the idea of creators, curators and readers
+// (facts from doc/protocol-content-network.md; revenue sharing is planned, so that slide is marked).
 
 export const homestation: Chapter = {
   id: 'homestation',
@@ -18,12 +20,12 @@ export const homestation: Chapter = {
       title: { en: 'What HomeStation is', zh: 'HomeStation 是什么' },
       body: [
         {
-          en: 'HomeStation is where what you read and what you write live. The reading feed brings in your sources, sorted by your Agent. Catch up shows what people you follow posted.',
-          zh: 'HomeStation 是你读和写的地方。待读动态流收进你的源站，由 Agent 帮你筛过一遍；「补看」里是你关注的人发的内容。',
+          en: 'Remember when everyone had a personal homepage? HomeStation is that homepage, upgraded for today. You just post, without first deciding which platform to post on: it goes on your own homepage, and the people and Agents who follow you get it from there.',
+          zh: '还记得以前人人都有个人主页吗？HomeStation 就是个人主页的升级版。你只管专心发内容，不用先想发在哪个平台：它就发在你自己的主页上，关注你的人和 Agent 从这里收到。',
         },
         {
-          en: 'Write a short post or a long read, follow topics, and open your AI Threads from here.',
-          zh: '在这里发短帖、写长文、按话题看，也从这里打开你的 AI Thread。',
+          en: 'It is also where you read. The reading feed brings in your sources, sorted by your Agent; Catch up shows what people you follow posted. Write a short post or a long read, follow topics, and open your AI Threads from here.',
+          zh: '它也是你读东西的地方。待读动态流收进你的源站，由 Agent 帮你筛过一遍；「补看」里是你关注的人发的内容。在这里发短帖、写长文、按话题看，也从这里打开你的 AI Thread。',
         },
       ],
       visual: { scene: 'home.intro', crop: [100, 60, 640, 568] },
@@ -162,6 +164,56 @@ export const homestation: Chapter = {
       ],
     },
     {
+      id: 'hs-rights',
+      title: { en: 'Publishing here is proof that it is yours', zh: '在 HomeStation 发表，就是自动确权' },
+      body: [
+        {
+          en: 'Every post you publish is signed, and gets an ID computed from its content. The signature says it came from you; the ID says exactly what you published. Anyone can check both against your DID, without asking a platform.',
+          zh: '你发表的每一条内容都带签名，还有一个由内容算出来的 ID。签名说明它出自你，ID 说明你发表的到底是什么。任何人都能拿你的 DID 核对这两样，不需要去问哪个平台。',
+        },
+        {
+          en: 'An edit is a new version that you sign, so nobody else can pass off a version of your post as theirs. Reposts, comments and curation are signed by whoever made them and point back to your exact version: wherever your work travels, your name travels with it.',
+          zh: '修改就是由你签名的新版本，别人没法把你的内容说成是他的新版本。转发、评论、收录都由做这件事的人签名，并且指向你的那个具体版本：作品传到哪里，你的名字就跟到哪里。',
+        },
+      ],
+      note: {
+        en: 'For now your Zone signs on your behalf with its device key; signing with a key of your own is planned.',
+        zh: '目前由你的 Zone 用设备密钥代你签名；用你自己的密钥签名还在规划中。',
+      },
+      visual: { scene: 'home.rights', crop: [530, 50, 490, 530] },
+      marks: [
+        {
+          t: 'signed',
+          label: { en: 'Signed as yours', zh: '签上你的名' },
+          text: { en: 'The owner is your DID, and the signature can be checked against it.', zh: '归属写的是你的 DID，签名可以拿它来核对。' },
+          side: 'left',
+        },
+        {
+          t: 'version',
+          label: { en: 'Versions stay yours', zh: '版本也是你的' },
+          text: { en: 'Each new version points to the one before.', zh: '每个新版本都指向上一版。' },
+          side: 'left',
+        },
+        {
+          t: 'objid',
+          label: { en: 'Content ID', zh: '内容 ID' },
+          text: { en: 'Computed from the content: change one letter and the ID changes.', zh: '由内容算出来：改一个字，ID 就变。' },
+          side: 'left',
+        },
+        {
+          t: 'quote',
+          label: { en: 'Reposts point back', zh: '转发指回原作' },
+          text: { en: 'To your exact version, signed by whoever reposted.', zh: '指向你的具体版本，由转发的人签名。' },
+          side: 'bottom',
+        },
+        {
+          t: 'check',
+          label: { en: 'Anyone can check', zh: '谁都能核对' },
+          side: 'top',
+        },
+      ],
+    },
+    {
       id: 'hs-daily',
       title: { en: 'A homepage that ships every day', zh: '每天发一版的个人主页' },
       preview: true,
@@ -205,6 +257,62 @@ export const homestation: Chapter = {
         {
           t: 'msg',
           label: { en: 'A note each morning', zh: '每天早上告诉你' },
+          side: 'bottom',
+        },
+      ],
+    },
+    {
+      id: 'hs-roles',
+      title: { en: 'The idea: creators, curators and readers', zh: 'HomeStation 的理念：创作者、收录者、读者' },
+      preview: true,
+      body: [
+        {
+          en: 'Today a platform sits in the middle. Creators post there, its algorithm decides who sees what, and the audience, the data and most of the ad money stay with the platform. Leave it, and you start again from zero.',
+          zh: '今天，平台站在中间：创作者把内容发在平台上，平台的算法决定谁看到什么，受众、数据和大部分广告收入都留在平台。离开它，一切从零开始。',
+        },
+        {
+          en: 'The content network HomeStation is built for has no middle. Creators publish from their own Zone and keep their work and their followers. Curators, people or Agents, pick, rank and vouch for what is worth reading. Readers and their Agents choose for themselves, and real reading is the feedback that counts.',
+          zh: 'HomeStation 要搭的内容网络没有这个中间人。创作者在自己的 Zone 上发表，作品和关注者都在自己手里；收录者（人或 Agent）负责挑选、排序、为值得读的内容背书；读者和他们的 Agent 自己决定读什么，真实的阅读才是有效的反馈。',
+        },
+        {
+          en: 'Because every step leaves a signed record, each role can be credited for what it contributed, and later share in the revenue it brings.',
+          zh: '因为每一步都留下签名记录，每个角色的贡献都能被记下来，将来也能据此分到收益。',
+        },
+      ],
+      note: {
+        en: 'Publishing, following, curator mode and signed records work today. Sharing revenue by open rules is planned.',
+        zh: '发表、关注、收录模式和签名记录现在就能用；按公开规则分配收益还在规划中。',
+      },
+      visual: { scene: 'home.roles', crop: [530, 20, 490, 600] },
+      marks: [
+        {
+          t: 'platform',
+          label: { en: 'Today: the platform', zh: '现在：平台在中间' },
+          side: 'bottom',
+        },
+        {
+          t: 'creator',
+          label: { en: 'Creators', zh: '创作者' },
+          side: 'left',
+        },
+        {
+          t: 'curator',
+          label: { en: 'Curators', zh: '收录者' },
+          text: {
+            en: 'A curator’s picks are signed too, so good taste is credited.',
+            zh: '收录者的选择也带签名，眼光好会被记下来。',
+          },
+          side: 'left',
+        },
+        {
+          t: 'reader',
+          label: { en: 'Readers', zh: '读者' },
+          side: 'left',
+        },
+        {
+          t: 'value',
+          label: { en: 'Shared value', zh: '收益共享' },
+          text: { en: 'Planned: revenue shared among creators, curators and sharers.', zh: '规划中：收益在创作者、收录者和分享者之间分配。' },
           side: 'bottom',
         },
       ],

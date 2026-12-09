@@ -1,7 +1,9 @@
 node_modules/
 dist/
 .astro/
-.dev-api-data.json
+.dev-site-data/
+.site-data/
+script-host/vendor/
 *.swp
 
 .pikg/

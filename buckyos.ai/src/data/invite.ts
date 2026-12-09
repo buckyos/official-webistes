@@ -5,7 +5,7 @@ import type { Text } from '../i18n'
 // freely is not an option. The stock is read live from the site API (doc/site-api.md, "邀请码限量出售"); `state`
 // below is what the page shows before that answer arrives or if it never does.
 
-export type SaleState = 'unavailable' | 'plenty' | 'low' | 'sold-out'
+export type SaleState = 'unavailable' | 'plenty' | 'low' | 'sold-out' | 'paused'
 
 export const invite = {
   /** AI credits on a test account, in USD: what one code costs the team. */
@@ -21,6 +21,7 @@ export const saleLabels: Record<SaleState, Text> = {
   plenty: { en: 'Available this month', zh: '本月名额充足' },
   low: { en: 'Almost gone', zh: '即将抢完' },
   'sold-out': { en: 'Sold out this month', zh: '本月已售罄' },
+  paused: { en: 'Not on sale right now', zh: '暂未开售' },
 }
 
 export const saleDot: Record<SaleState, string> = {
@@ -28,6 +29,7 @@ export const saleDot: Record<SaleState, string> = {
   plenty: 'dot--on',
   low: 'dot--warn',
   'sold-out': 'dot--off',
+  paused: 'dot--off',
 }
 
 export const usdPrice = (n: number) => `$${n.toFixed(n % 1 ? 2 : 0)}`

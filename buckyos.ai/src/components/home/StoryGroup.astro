@@ -1,0 +1,45 @@
+---
+// A home-page section that holds several stories, one card per story. The group's first story is the main one: the
+// large card, with its whole introduction and the buttons to read or watch it. The other stories are its side stories,
+// smaller cards under it. A side story on its own is laid sideways so the row is not left half empty.
+import type { Lang } from '../../i18n'
+import { scenariosIn, type GroupId } from '../../data/scenarios'
+import ScenarioCard from '../ScenarioCard.astro'
+
+interface Props {
+  group: GroupId
+  lang: Lang
+}
+const { group, lang } = Astro.props
+const [main, ...side] = scenariosIn(group)
+---
+
+<div class="stories">
+  <ScenarioCard scenario={main} lang={lang} variant="lead" />
+  {
+    side.length === 1 ? (
+      <ScenarioCard scenario={side[0]} lang={lang} variant="row" />
+    ) : (
+      side.length > 1 && (
+        <div class="side">
+          {side.map((s) => (
+            <ScenarioCard scenario={s} lang={lang} />
+          ))}
+        </div>
+      )
+    )
+  }
+</div>
+
+<style>
+  .stories {
+    display: grid;
+    gap: 20px;
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 20px;
+  }
+</style>

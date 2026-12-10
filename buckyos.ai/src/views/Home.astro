@@ -6,13 +6,13 @@ import { works } from '../data/works'
 import { version } from '../data/downloads'
 import Base from '../layouts/Base.astro'
 import Icon from '../components/Icon.astro'
-import ScenarioCard from '../components/ScenarioCard.astro'
 import Walkthroughs from '../components/Walkthroughs.astro'
 import { invite, saleDot, saleLabels, usdPrice, type SaleState } from '../data/invite'
 import WorkCard from '../components/WorkCard.astro'
-import Screen from '../components/previews/Screen.astro'
 import TravelStory from '../components/home/TravelStory.astro'
+import PiDiagram from '../components/home/PiDiagram.astro'
 import MoreCard from '../components/home/MoreCard.astro'
+import StoryGroup from '../components/home/StoryGroup.astro'
 
 interface Props {
   lang: Lang
@@ -22,26 +22,26 @@ const t = (c: { en: string; zh: string }) => tr(c, lang)
 
 const saleLabelsT = Object.fromEntries((Object.keys(saleLabels) as SaleState[]).map((k) => [k, tr(saleLabels[k], lang)]))
 const C = {
-  metaTitle: { en: 'BuckyOS — turn your computer into a personal server', zh: 'BuckyOS — 把你的电脑变成个人服务器' },
+  metaTitle: { en: 'BuckyOS — Turn your PC into a Personal AI Server', zh: 'BuckyOS — 把你的电脑变成个人 AI 服务器' },
   metaDesc: {
-    en: 'Install BuckyOS on the Windows PC or Mac you already have, and it becomes your Personal AI Server: open its files from any browser, and run an Agent of your own on it.',
-    zh: '在你已有的 Windows 电脑或 Mac 上安装 BuckyOS，它就成了你的个人 AI 服务器：用任何浏览器打开上面的文件，再让一个属于你的 Agent 运行在上面。',
+    en: 'Install BuckyOS on the Windows PC or Mac you already have, and it becomes your Personal AI Server (PI): it keeps your files and memories, runs a Personal Agent that can use every app you can, and opens from your phone or any browser.',
+    zh: '在你已有的 Windows 电脑或 Mac 上安装 BuckyOS，它就成了你的个人 AI 服务器（PI）：保存你的文件和记忆，运行一个能用你所有应用的 Personal Agent，用手机或任何浏览器都能打开。',
   },
   eyebrow: { en: `BuckyOS ${version} · for Windows and Mac`, zh: `BuckyOS ${version} · 支持 Windows 与 Mac` },
-  title: { en: 'Turn your computer into a personal server', zh: '把你的电脑变成个人服务器' },
+  title: { en: 'Turn your PC into a Personal AI Server (PI)', zh: '把你的电脑变成个人 AI 服务器（PI）' },
   // Chinese has no spaces to break at; the headline wraps only between these phrases.
-  titleZh: ['把你的电脑', '变成个人服务器'],
+  titleZh: ['把你的电脑', '变成个人', 'AI 服务器（PI）'],
+  // Says what the picture beside it shows, in the same order: keeps, runs, reaches, from anywhere.
   lead: {
-    en: 'Install BuckyOS and it becomes your Personal AI Server: its files open in any browser, and an Agent of your own runs on it, keeping what it learns on your disk.',
-    zh: '装好 BuckyOS，它就成了你的个人 AI 服务器：上面的文件用浏览器就能打开，一个属于你的 Agent 也运行在这里，它记得的事都留在你的硬盘上。',
+    en: 'Install BuckyOS on the PC you already have. It keeps your files and memories, and runs a Personal Agent that can use every app you can. Open it from your phone or any browser, wherever you are.',
+    zh: '在你已有的电脑上装好 BuckyOS。它保存你的文件和记忆，运行一个属于你的 Personal Agent，你能用的应用，它都能替你用。走到哪里，用手机或任何浏览器都能打开它。',
+  },
+  // The question the story ends on, after endGame.title.
+  question: {
+    en: 'Sooner or later you will hand everything to an Agent. Should what it knows about you live in a cloud account that can be shut off, or on your own disk?',
+    zh: '以后的事都会交给 Agent。它记得的关于你的一切，是放在一个随时可能被停用的云端账号里，还是你自己的硬盘上？',
   },
   watch: { en: 'Watch how it works', zh: '看看怎么用' },
-  storyWatch: { en: 'Watch the story', zh: '看这个故事' },
-  storyWhy: { en: 'Why your Agent should live on your computer', zh: '为什么 Agent 应该住在你自己的电脑上' },
-  learningNote: {
-    en: 'Both are about the same family, and the same Agent.',
-    zh: '两个故事是同一家人，也是同一个 Agent。',
-  },
   guideLink: { en: 'Prefer the whole tour? Page through the angel-user guide', zh: '想完整看一遍？翻翻天使用户教程' },
   plazaTitle: { en: 'See what early users are making', zh: '看看早期用户在做什么' },
   plazaLead: {
@@ -81,12 +81,9 @@ const C = {
 }
 
 const story = scenarioBySlug('agent-at-home')!
-// The hero shows the files the headline promises; the story behind its play button starts from the Desktop.
-const hero = scenarioBySlug('personal-server')!.poster
 const storySecs = walkthroughSeconds(story)
 const storyLength = `${Math.floor(storySecs / 60)}:${String(storySecs % 60).padStart(2, '0')}`
 const group = (id: GroupId) => groups.find((g) => g.id === id)!
-const [office, ...business] = scenariosIn('business')
 const moreIcons: Record<string, string> = {
   'personal-server': 'folder-open',
   'ai-workspace': 'notebook-tabs',
@@ -98,58 +95,40 @@ const moreIcons: Record<string, string> = {
 
 <Base lang={lang} title="BuckyOS" description={t(C.metaDesc)}>
   <section class="hero theme-dark">
-    <div class="wrap hero-text">
-      <p class="eyebrow rise"><span class="dot dot--on"></span>{t(C.eyebrow)}</p>
-      <h1 class="display rise">
-        {lang === 'zh' ? (
-          <>
-            {C.titleZh.map((s, i) => (
-              <>
-                {i > 0 && <wbr />}
-                <span class="nobr">{s}</span>
-              </>
-            ))}
-          </>
-        ) : (
-          t(C.title)
-        )}
-      </h1>
-      <p class="lead rise-2">{t(C.lead)}</p>
-      <div class="actions rise-3">
-        <a class="btn btn--primary btn--lg" href={href('/start/', lang)} data-start-wizard>{tr(ui.nav.start, lang)}</a>
-        <button type="button" class="btn btn--secondary btn--lg" data-play={story.slug}>
-          <Icon name="play" size={16} />
-          {t(C.watch)}
-        </button>
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="eyebrow rise"><span class="dot dot--on"></span>{t(C.eyebrow)}</p>
+        <h1 class="display rise">
+          {lang === 'zh' ? (
+            <>
+              {C.titleZh.map((s, i) => (
+                <>
+                  {i > 0 && <wbr />}
+                  <span class="nobr">{s}</span>
+                </>
+              ))}
+            </>
+          ) : (
+            t(C.title)
+          )}
+        </h1>
+        <p class="lead rise-2">{t(C.lead)}</p>
+        <p class="hero-q rise-2"><strong>{t(endGame.title)}</strong> {t(C.question)}</p>
+        <div class="actions rise-3">
+          <a class="btn btn--primary btn--lg" href={href('/start/', lang)} data-start-wizard>{tr(ui.nav.start, lang)}</a>
+          <button type="button" class="btn btn--secondary btn--lg" data-play={story.slug}>
+            <Icon name="play" size={16} />
+            {t(C.watch)}
+            <span class="len">{storyLength}</span>
+          </button>
+          <a class="link" href={href(`/scenarios/${story.slug}/`, lang)}>
+            {tr(ui.common.readStory, lang)}
+            <Icon name="arrow-right" size={16} />
+          </a>
+        </div>
       </div>
-    </div>
-    <div class="wrap hero-vis rise-3" inert>
-      <div class="hero-window">
-        <Screen lang={lang} screen={hero} />
-      </div>
-    </div>
-  </section>
-
-  <section class="band band--raised endgame" aria-labelledby="endgame-title">
-    <div class="wrap">
-      <div class="section-head endgame-head">
-        <p class="eyebrow">{t(endGame.eyebrow)}</p>
-        <h2 class="h1" id="endgame-title">{t(endGame.title)}</h2>
-        <p class="lead">{t(endGame.lead)}</p>
-      </div>
-      <figure class="endgame-fig" inert>
-        <Screen lang={lang} screen={{ kind: 'choice' }} />
-      </figure>
-      <div class="endgame-actions">
-        <button type="button" class="btn btn--primary" data-play={story.slug}>
-          <Icon name="play" size={16} />
-          {t(C.storyWatch)}
-          <span class="len">{storyLength}</span>
-        </button>
-        <a class="link" href={href(`/scenarios/${story.slug}/`, lang)}>
-          {t(C.storyWhy)}
-          <Icon name="arrow-right" size={16} />
-        </a>
+      <div class="hero-vis">
+        <PiDiagram lang={lang} />
       </div>
     </div>
   </section>
@@ -162,10 +141,7 @@ const moreIcons: Record<string, string> = {
         <h2 class="h1">{t(group('business').title)}</h2>
         <p class="lead">{t(group('business').body)}</p>
       </div>
-      <ScenarioCard scenario={office} lang={lang} wide />
-      <div class="grid grid--2 biz-grid">
-        {business.map((s) => <ScenarioCard scenario={s} lang={lang} />)}
-      </div>
+      <StoryGroup group="business" lang={lang} />
     </div>
   </section>
 
@@ -175,9 +151,7 @@ const moreIcons: Record<string, string> = {
         <h2 class="h1">{t(group('learning').title)}</h2>
         <p class="lead">{t(group('learning').body)}</p>
       </div>
-      <div class="grid grid--2">
-        {scenariosIn('learning').map((s) => <ScenarioCard scenario={s} lang={lang} />)}
-      </div>
+      <StoryGroup group="learning" lang={lang} />
     </div>
   </section>
 
@@ -257,8 +231,16 @@ const moreIcons: Record<string, string> = {
 <style>
   .hero {
     background: var(--bg);
-    padding-top: clamp(56px, 7vw, 96px);
+    padding-block: clamp(56px, 7vw, 96px) clamp(64px, 8vw, 112px);
     overflow: hidden;
+  }
+
+  /* Words on the left, the picture of what a PI is on the right; stacked on narrow screens, words first. */
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 72px);
   }
 
   .hero-text {
@@ -272,73 +254,70 @@ const moreIcons: Record<string, string> = {
   }
 
   .hero-text .display {
-    max-width: 21ch;
+    font-size: clamp(38px, 4.5vw, 60px);
+  }
+
+  .hero-text .display:lang(zh) {
+    font-size: clamp(38px, 4.2vw, 56px);
   }
 
   .hero-text .lead {
     max-width: 34rem;
   }
 
+  .hero-text .hero-q {
+    max-width: 34rem;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .hero-q strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
   .hero-text .actions {
     margin-top: 8px;
+    align-items: center;
+  }
+
+  /* Chinese section titles break at punctuation, not in the middle of a word. */
+  .section-head .h1:lang(zh) {
+    word-break: keep-all;
   }
 
   .hero-vis {
-    margin-top: clamp(40px, 5vw, 64px);
+    justify-self: center;
+    width: 100%;
+    max-width: 500px;
   }
 
-  .hero-window {
-    height: clamp(340px, 42vw, 520px);
-    margin-bottom: -48px;
-    border-radius: 16px 16px 0 0;
-    overflow: hidden;
-    box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.08),
-      0 32px 80px rgba(0, 0, 0, 0.5);
+  @media (max-width: 960px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero-vis {
+      max-width: 460px;
+    }
+  }
+
+  /* On a phone the picture runs to the screen edges, so its labels stay readable. */
+  @media (max-width: 560px) {
+    .hero-vis {
+      width: calc(100% + var(--page-pad) * 2 - 8px);
+      max-width: none;
+      margin-inline: calc(var(--page-pad) * -1 + 4px);
+    }
   }
 
   .len {
     font-family: var(--font-mono);
     font-size: 13px;
     opacity: 0.7;
-  }
-
-  .endgame-head {
-    justify-items: center;
-    margin-inline: auto;
-    text-align: center;
-  }
-
-  .endgame-head .eyebrow {
-    margin: 0;
-  }
-
-  .endgame-head .lead {
-    max-width: 42rem;
-  }
-
-  .endgame-fig {
-    max-width: 1040px;
-    height: clamp(420px, 40vw, 520px);
-    margin: 0 auto;
-    border-radius: 20px;
-    overflow: hidden;
-    box-shadow:
-      0 0 0 1px rgba(27, 27, 26, 0.06),
-      0 24px 64px rgba(27, 27, 26, 0.12);
-  }
-
-  .endgame-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 16px 28px;
-    margin-top: 40px;
-  }
-
-  .biz-grid {
-    margin-top: 20px;
   }
 
   .learning-band {
@@ -447,10 +426,6 @@ const moreIcons: Record<string, string> = {
   }
 
   @media (max-width: 720px) {
-    .hero-window {
-      height: 420px;
-    }
-
     .works {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -474,10 +449,6 @@ const moreIcons: Record<string, string> = {
 
     .more-grid > :global(*) {
       scroll-snap-align: start;
-    }
-
-    .endgame-fig {
-      height: 620px;
     }
 
     .invite {

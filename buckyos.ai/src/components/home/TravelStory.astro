@@ -1,10 +1,10 @@
 ---
-// The home page's trip to Kyoto, told one beat per screen: a short headline, one line under it, and one large picture.
-// The pictures are the group-trip scenario's own steps and result, so the page, the player and the detail page show
-// the same thing. Quiet on purpose: no cards, no color beyond the pictures.
+// The home page's trip to Kyoto, introduced the way Apple introduces a product: a big headline, the whole story in a
+// few sentences, two ways in, and one large picture. The story itself is told on its own page and in the player, so
+// the home page never makes anyone scroll through it. The picture is the story's result, the film it ends on.
 import { href, tr, type Lang } from '../../i18n'
+import { ui } from '../../i18n/ui'
 import { scenarioBySlug, walkthroughSeconds } from '../../data/scenarios'
-import type { Screen as ScreenData } from '../../data/screens'
 import Icon from '../Icon.astro'
 import Screen from '../previews/Screen.astro'
 
@@ -16,60 +16,17 @@ const t = (c: { en: string; zh: string }) => tr(c, lang)
 const trip = scenarioBySlug('group-trip')!
 const secs = walkthroughSeconds(trip)
 const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+const detail = href(`/scenarios/${trip.slug}/`, lang)
 
 const C = {
   eyebrow: { en: 'A trip with friends', zh: '和朋友去旅行' },
   title: { en: ['Four friends.', 'One trip to Kyoto.'], zh: ['四个朋友，', '一起去京都。'] },
   lead: {
-    en: 'What a Personal AI Server does for a week away: one plan everyone edits, local sites in Japanese, every photo in one place, and a film at the end.',
-    zh: '个人 AI 服务器能为一趟旅行做什么：一份大家一起改的计划，只有日文的当地网站，所有人的照片，最后还有一部短片。',
+    en: 'Alice and three friends are off to Kyoto in April. Mention the Agent in the group chat and the plan comes together on one page everyone edits. The restaurant’s site is only in Japanese, so the Agent books it. Back home, everyone’s photos land in one place, and the Agent cuts them into a two-minute film.',
+    zh: 'Alice 和三个朋友四月要去京都。在群里 @ 一下 Agent，计划就理好了，放在一页大家都能改的工作区里。餐厅的网站只有日文，交给 Agent 去订。回来以后，每个人的照片汇到一处，Agent 再把它们剪成一部两分钟的短片。',
   },
-  watch: { en: 'Watch the whole trip', zh: '看完整的旅程' },
-  steps: { en: 'Step by step', zh: '一步一步看' },
+  watch: { en: 'Watch the trip', zh: '看看这趟旅行' },
 }
-
-const beats: { title: { en: string; zh: string }; body: { en: string; zh: string }; screen: ScreenData }[] = [
-  {
-    title: { en: 'Plan it where you already talk.', zh: '在常聊的群里，把计划定下来。' },
-    body: {
-      en: 'Mention the Agent in the group chat, and it puts the plan together.',
-      zh: '在群里 @ 一下 Agent，它就把计划理出来。',
-    },
-    screen: trip.steps[0].screen,
-  },
-  {
-    title: { en: 'One plan. Everyone edits it.', zh: '一份计划，大家一起改。' },
-    body: {
-      en: 'It is a shared AI Workspace on Alice’s computer. Her friends open it from a link.',
-      zh: '它是 Alice 电脑上的一个共享 AI Workspace，朋友们用链接就能打开。',
-    },
-    screen: trip.steps[1].screen,
-  },
-  {
-    title: { en: 'The site is in Japanese. The Agent books it.', zh: '网站全是日文？交给 Agent 订。' },
-    body: {
-      en: 'It fills in the restaurant’s form in Agent Browser, remembers Tom’s allergy, and checks with you before it confirms.',
-      zh: '它在 Agent 浏览器里填好餐厅的表单，记得 Tom 对花生过敏，确认之前先问你。',
-    },
-    screen: trip.steps[2].screen,
-  },
-  {
-    title: { en: 'Every photo, from every phone, in one place.', zh: '每个人手机里的照片，汇到一处。' },
-    body: {
-      en: 'Everyone adds theirs to the same workspace. The originals are kept on Alice’s computer.',
-      zh: '大家把照片传到同一个工作区，原图存在 Alice 的电脑上。',
-    },
-    screen: trip.steps[3].screen,
-  },
-  {
-    title: { en: 'Then the Agent makes the film.', zh: '最后，Agent 剪出一部短片。' },
-    body: {
-      en: 'Two minutes, cut from everyone’s photos and clips. Ready the day you get home.',
-      zh: '两分钟，用大家的照片和视频剪成，到家那天就能看。',
-    },
-    screen: trip.result.screen,
-  },
-]
 ---
 
 <section class="band trip" id="scenarios" aria-labelledby="trip-title">
@@ -77,46 +34,34 @@ const beats: { title: { en: string; zh: string }; body: { en: string; zh: string
     <header class="trip-head">
       <p class="eyebrow">{t(C.eyebrow)}</p>
       <h2 class="trip-title" id="trip-title">
-        {
-          C.title[lang].map((line) => (
-            <span>{line}</span>
-          ))
-        }
+        {C.title[lang].map((line) => <span>{line}</span>)}
       </h2>
       <p class="lead">{t(C.lead)}</p>
+      <div class="trip-actions">
+        <a class="btn btn--primary btn--lg" href={detail}>
+          {tr(ui.common.readStory, lang)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+        <button type="button" class="btn btn--secondary btn--lg" data-play={trip.slug}>
+          <Icon name="play" size={16} />
+          {t(C.watch)}
+          <span class="len">{length}</span>
+        </button>
+      </div>
     </header>
 
-    {
-      beats.map((b) => (
-        <div class="beat">
-          <div class="beat-txt">
-            <h3 class="beat-title">{t(b.title)}</h3>
-            <p class="beat-body">{t(b.body)}</p>
-          </div>
-          <figure class:list={['beat-vis', { 'beat-vis--phone': b.screen.kind === 'phone' }]} inert>
-            <Screen lang={lang} screen={b.screen} />
-          </figure>
-        </div>
-      ))
-    }
-
-    <div class="trip-end">
-      <button type="button" class="btn btn--primary btn--lg" data-play={trip.slug}>
-        <Icon name="play" size={16} />
-        {t(C.watch)}
-        <span class="len">{length}</span>
-      </button>
-      <a class="link" href={href(`/scenarios/${trip.slug}/`, lang)}>
-        {t(C.steps)}
-        <Icon name="arrow-right" size={16} />
-      </a>
+    <div class="trip-vis">
+      <div class="trip-screen" inert>
+        <Screen lang={lang} screen={trip.result.screen} />
+      </div>
+      <a class="vis-link" href={detail} aria-hidden="true" tabindex="-1"></a>
     </div>
   </div>
 </section>
 
 <style>
   .trip {
-    padding-block: clamp(96px, 12vw, 160px);
+    padding-block: clamp(80px, 10vw, 136px);
   }
 
   .trip-head {
@@ -124,7 +69,6 @@ const beats: { title: { en: string; zh: string }; body: { en: string; zh: string
     justify-items: center;
     gap: 20px;
     text-align: center;
-    margin-bottom: clamp(16px, 3vw, 40px);
   }
 
   .trip-head .eyebrow {
@@ -144,54 +88,30 @@ const beats: { title: { en: string; zh: string }; body: { en: string; zh: string
   }
 
   .trip-head .lead {
-    max-width: 34rem;
-    text-wrap: balance;
-  }
-
-  .beat {
-    display: grid;
-    align-content: center;
-    gap: clamp(28px, 4vw, 48px);
-    min-height: min(100svh, 980px);
-    padding-block: clamp(48px, 6vw, 80px);
-  }
-
-  .beat-txt {
-    display: grid;
-    justify-items: center;
-    gap: 14px;
-    text-align: center;
-  }
-
-  .beat-title {
-    margin: 0;
-    max-width: 16em;
-    font-size: clamp(32px, 4.6vw, 56px);
-    line-height: 1.08;
-    font-weight: 600;
-    letter-spacing: -0.028em;
-    text-wrap: balance;
-  }
-
-  /* Chinese headlines break at punctuation and spaces, not in the middle of a word. */
-  .beat-title:lang(zh) {
-    word-break: keep-all;
-  }
-
-  .beat-body {
-    margin: 0;
-    max-width: 36rem;
-    font-size: clamp(17px, 1.5vw, 20px);
-    line-height: 1.5;
+    max-width: 40rem;
     color: var(--text-2);
     text-wrap: pretty;
   }
 
-  .beat-vis {
-    margin: 0 auto;
-    width: 100%;
+  .trip-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .len {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-2);
+  }
+
+  .trip-vis {
+    position: relative;
     max-width: 1040px;
-    height: clamp(380px, 46vw, 620px);
+    height: clamp(400px, 46vw, 600px);
+    margin: clamp(40px, 5vw, 64px) auto 0;
     border-radius: 20px;
     overflow: hidden;
     background: #e9e9e6;
@@ -200,47 +120,25 @@ const beats: { title: { en: string; zh: string }; body: { en: string; zh: string
       0 30px 80px rgba(27, 27, 26, 0.14);
   }
 
-  /* A phone stands on its own, without the grey box around it. */
-  .beat-vis--phone {
-    max-width: 420px;
-    height: clamp(560px, 52vw, 660px);
-    background: none;
-    box-shadow: none;
+  .trip-screen {
+    position: absolute;
+    inset: 0;
   }
 
-  .beat-vis--phone :global(.stage--phone) {
-    background: transparent;
-    padding-block: 4px;
-  }
-
-  .trip-end {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 16px 28px;
-    margin-top: clamp(24px, 4vw, 48px);
-  }
-
-  .len {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    opacity: 0.7;
+  .vis-link {
+    position: absolute;
+    inset: 0;
   }
 
   @media (max-width: 720px) {
-    .beat {
-      min-height: 0;
-      padding-block: 40px;
+    .trip-actions {
+      justify-self: stretch;
+      flex-direction: column;
     }
 
-    .beat-vis {
+    .trip-vis {
       height: 460px;
       border-radius: 16px;
-    }
-
-    .beat-vis--phone {
-      height: 600px;
     }
   }
 </style>

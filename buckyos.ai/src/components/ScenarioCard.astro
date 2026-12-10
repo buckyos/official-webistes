@@ -1,6 +1,9 @@
 ---
-// One scenario on the home page: a picture of the result with a play button, a title anyone can read, and a separate
-// link into the step-by-step page. The play button and the link are different targets, both big enough for a thumb.
+// One story as a card. A card introduces the story; the way into the whole story is its own page, and the play button
+// runs the same steps as a short slideshow. Play and read are separate targets, both big enough for a thumb.
+//   card  the default: the picture with a play button, the title, one line, what it needs
+//   lead  the main story of a home-page section: a large picture, the whole introduction, then "read" and "watch"
+//   row   a side story alone under the lead: laid sideways and smaller, text first so it does not echo the lead
 import { href, tr, type Lang } from '../i18n'
 import { ui } from '../i18n/ui'
 import { walkthroughSeconds, type Scenario } from '../data/scenarios'
@@ -10,41 +13,81 @@ import Screen from './previews/Screen.astro'
 interface Props {
   scenario: Scenario
   lang: Lang
-  wide?: boolean
+  variant?: 'card' | 'lead' | 'row'
 }
-const { scenario: s, lang, wide = false } = Astro.props
+const { scenario: s, lang, variant = 'card' } = Astro.props
+const lead = variant === 'lead'
 const secs = walkthroughSeconds(s)
 const length = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
 const detail = href(`/scenarios/${s.slug}/`, lang)
 const previewLabel = { en: 'Still being finished', zh: '还在打磨' }
+// The lead and a lone side story have room for the whole introduction; a card in a row of several keeps to one line.
+const text = variant === 'card' ? s.summary : (s.intro ?? s.summary)
 ---
 
-<article class:list={['sc', { 'sc--wide': wide }]}>
+<article class:list={['sc', `sc--${variant}`]}>
   <div class="vis">
     <div class="poster" inert>
       <Screen lang={lang} screen={s.poster} fit="bleed" />
     </div>
-    <button type="button" class="play" data-play={s.slug}>
-      <span class="play-icon"><Icon name="play" size={16} /></span>
-      <span>{tr(ui.common.watch, lang)}</span>
-      <span class="len">{length}</span>
-      <span class="sr-only">: {tr(s.title, lang)}</span>
-    </button>
+    {
+      lead ? (
+        <a class="vis-link" href={detail} aria-hidden="true" tabindex="-1" />
+      ) : (
+        <button type="button" class="play" data-play={s.slug}>
+          <span class="play-icon">
+            <Icon name="play" size={16} />
+          </span>
+          <span>{tr(ui.common.watch, lang)}</span>
+          <span class="len">{length}</span>
+          <span class="sr-only">: {tr(s.title, lang)}</span>
+        </button>
+      )
+    }
   </div>
   <div class="txt">
+    {lead && <p class="eyebrow">{tr(s.short, lang)}</p>}
     <h3 class="h3"><a href={detail}>{tr(s.title, lang)}</a></h3>
-    <p class="body">{tr(s.summary, lang)}</p>
+    <p class="body">{tr(text, lang)}</p>
     <div class="meta">
-      {s.preview ? (
-        <span class="status"><span class="dot dot--warn"></span>{tr(previewLabel, lang)}</span>
-      ) : (
-        <span class="status"><span class="dot dot--on"></span>{tr(s.needs, lang)}</span>
-      )}
-      <a class="link" href={detail} aria-hidden="true" tabindex="-1">
-        {tr(ui.common.details, lang)}
-        <Icon name="arrow-right" size={16} />
-      </a>
+      {
+        s.preview ? (
+          <span class="status">
+            <span class="dot dot--warn" />
+            {tr(previewLabel, lang)}
+          </span>
+        ) : (
+          <span class="status">
+            <span class="dot dot--on" />
+            {tr(s.needs, lang)}
+          </span>
+        )
+      }
+      {
+        !lead && (
+          <a class="link" href={detail} aria-hidden="true" tabindex="-1">
+            {tr(ui.common.readStory, lang)}
+            <Icon name="arrow-right" size={16} />
+          </a>
+        )
+      }
     </div>
+    {
+      lead && (
+        <div class="actions">
+          <a class="btn btn--primary" href={detail}>
+            {tr(ui.common.readStory, lang)}
+            <Icon name="arrow-right" size={16} />
+          </a>
+          <button type="button" class="btn btn--secondary" data-play={s.slug}>
+            <Icon name="play" size={16} />
+            {tr(ui.common.watch, lang)}
+            <span class="len">{length}</span>
+            <span class="sr-only">: {tr(s.title, lang)}</span>
+          </button>
+        </div>
+      )
+    }
   </div>
 </article>
 
@@ -58,9 +101,15 @@ const previewLabel = { en: 'Still being finished', zh: '还在打磨' }
     overflow: hidden;
   }
 
-  .sc--wide {
+  .sc--lead {
     grid-template-rows: none;
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  /* Text first, the picture smaller: a side story should not read as a second lead. */
+  .sc--row {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
 
   .vis {
@@ -70,11 +119,24 @@ const previewLabel = { en: 'Still being finished', zh: '还在打磨' }
     overflow: hidden;
   }
 
-  .sc--wide .vis {
+  .sc--lead .vis {
     aspect-ratio: auto;
-    min-height: 360px;
+    min-height: 460px;
     border-bottom: 0;
     border-right: 1px solid var(--border);
+  }
+
+  .sc--row .vis {
+    order: 2;
+    aspect-ratio: auto;
+    min-height: 300px;
+    border-bottom: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .vis-link {
+    position: absolute;
+    inset: 0;
   }
 
   .poster {
@@ -139,16 +201,53 @@ const previewLabel = { en: 'Still being finished', zh: '还在打磨' }
     padding: 24px 24px 22px;
   }
 
-  .sc--wide .txt {
+  .sc--lead .txt {
     justify-content: center;
-    padding: 40px;
-    gap: 14px;
+    gap: 16px;
+    padding: 44px 40px;
   }
 
-  .sc--wide .h3 {
+  .sc--row .txt {
+    justify-content: center;
+    gap: 12px;
+    padding: 32px;
+  }
+
+  .sc--lead .eyebrow {
+    margin: 0;
+  }
+
+  .sc--lead .h3 {
     font-size: clamp(24px, 2.4vw, 30px);
     line-height: 1.2;
     letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .sc--lead .body {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  /* In the lead the status sits under the introduction, and the buttons carry the way in. */
+  .sc--lead .meta {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .sc--row .meta {
+    margin-top: 6px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .actions .len {
+    color: var(--text-2);
   }
 
   .h3 a {
@@ -173,19 +272,27 @@ const previewLabel = { en: 'Still being finished', zh: '还在打磨' }
   }
 
   @media (max-width: 860px) {
-    .sc--wide {
+    .sc--lead,
+    .sc--row {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .sc--wide .vis {
+    .sc--lead .vis,
+    .sc--row .vis {
+      order: 0;
       aspect-ratio: 16 / 11;
       min-height: 0;
-      border-right: 0;
+      border-inline: 0;
       border-bottom: 1px solid var(--border);
     }
 
-    .sc--wide .txt {
+    .sc--lead .txt,
+    .sc--row .txt {
       padding: 24px 24px 22px;
+    }
+
+    .sc--lead .actions .btn {
+      flex: 1 1 auto;
     }
   }
 </style>

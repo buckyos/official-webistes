@@ -49,7 +49,7 @@ export const ui = {
   common: {
     watch: { en: 'Watch', zh: '播放' },
     watchDemo: { en: 'Watch the demo', zh: '看演示' },
-    details: { en: 'See how', zh: '看看怎么做' },
+    readStory: { en: 'Read the full story', zh: '阅读完整故事' },
     back: { en: 'Back', zh: '返回' },
     next: { en: 'Next', zh: '下一步' },
     previous: { en: 'Previous', zh: '上一步' },

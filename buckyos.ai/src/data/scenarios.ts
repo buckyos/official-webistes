@@ -5,9 +5,11 @@ import type { CanvasBlock, FileItem, Message, Person, Screen } from './screens'
 // end up with, walks through one picture per step and ends on the finished result. `video` is the recorded short film
 // once it exists; until then the play button runs through the steps.
 //
-// The home page tells four of them at length (PRD 首页, 12-09): the Personal AI Server story behind the hero's play
-// button, a group trip told one beat per screen, three for businesses and two about learning. The rest sit in a
-// "more things to try" row and keep their own pages.
+// The home page has four sections, and each one only introduces its stories (owner, 12-09): the story is read on its
+// own page or watched in the player, never laid out on the home page. The hero introduces the Personal AI Server story,
+// the trip has one Apple-style tile, and the business and learning sections give each story a card: the first story
+// of a group is its main one, with the large card and the whole intro, and the rest are side stories under it. So the
+// order of the scenarios below decides which story leads its section. The rest sit in a "more things to try" row.
 
 export interface Step {
   caption: Text

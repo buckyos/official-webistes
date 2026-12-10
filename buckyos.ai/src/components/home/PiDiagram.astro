@@ -1,0 +1,458 @@
+---
+// The Personal AI Server (PI) in one picture, for the first screen of the home page. Read from the middle out:
+// your PC keeps your files, photos and memories and runs your Personal Agent; the Agent can use every app and site you
+// can; you reach it all from the phone app or any browser, wherever you are.
+// Drawn on a 480 × 600 canvas that scales with its box, so keep every label short: SVG text does not wrap. The parts
+// come in one after another, then small pulses run along the lines; with reduced motion the picture just stands still.
+import { tr, type Lang } from '../../i18n'
+import { endGame } from '../../data/scenarios'
+import Icon from '../Icon.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = (c: { en: string; zh: string }) => tr(c, lang)
+
+const C = {
+  label: {
+    en: 'How a Personal AI Server works: your PC keeps your files, photos and memories and runs your Personal Agent. The Agent can use every app and site you can, such as email, calendar, school, bank, shopping and work. You reach it from the phone app or any browser, from anywhere.',
+    zh: '个人 AI 服务器是怎么工作的：你的电脑保存文件、照片和记忆，运行你的 Personal Agent。你能用的应用和网站，比如邮件、日历、学校、银行、购物和工作，Agent 都能用。走到哪里，都能用手机 App 或浏览器打开它。',
+  },
+  phone: { en: 'Phone app', zh: '手机 App' },
+  browser: { en: 'Any browser', zh: '任何浏览器' },
+  anywhere: { en: 'From anywhere', zh: '随时随地' },
+  pc: { en: 'Your PC', zh: '你的电脑' },
+  pi: { en: 'Personal AI Server (PI)', zh: '个人 AI 服务器（PI）' },
+  data: { en: 'Your files, photos and memories stay here', zh: '文件、照片和记忆，都存在这里' },
+  memory: { en: 'Memory', zh: '记忆' },
+  agent: { en: 'Your Personal Agent', zh: '你的 Personal Agent' },
+  apps: { en: 'It can use every app and site you can', zh: '你能用的应用和网站，它都能用' },
+}
+
+// Six everyday apps, evenly spread under the Agent; the lines fan out from the bottom of the Agent's pill.
+const apps = [
+  { icon: 'mail', name: { en: 'Email', zh: '邮件' } },
+  { icon: 'calendar', name: { en: 'Calendar', zh: '日历' } },
+  { icon: 'graduation-cap', name: { en: 'School', zh: '学校' } },
+  { icon: 'landmark', name: { en: 'Bank', zh: '银行' } },
+  { icon: 'shopping-bag', name: { en: 'Shopping', zh: '购物' } },
+  { icon: 'briefcase', name: { en: 'Work', zh: '工作' } },
+].map((a, i) => {
+  const x = 52 + i * 75.2
+  return { ...a, x, wire: `M240 430 C240 456 ${x} 450 ${x} 476`, delay: `${1.6 + i * 0.8}s` }
+})
+
+const phoneWire = 'M150 162 C150 198 210 194 210 228'
+const browserWire = 'M330 162 C330 198 270 194 270 228'
+const shots = ['#e9c8a5', '#9fc3d6', '#a9c79a', '#2f3a5c', '#f2d3c4', '#c9c39a']
+---
+
+<svg class="pi" viewBox="0 0 480 600" role="img" aria-label={t(C.label)}>
+  <defs>
+    <clipPath id="pi-photo"><rect x="104" y="318" width="50" height="50" rx="12"></rect></clipPath>
+  </defs>
+
+  <!-- You, anywhere: the phone app and a browser, wired to the top of the PC. -->
+  <g class="wires wires--dev">
+    <path d={phoneWire} pathLength="100"></path>
+    <path d={browserWire} pathLength="100"></path>
+  </g>
+  <g class="pulses">
+    <path class="pulse pulse--dev" d={phoneWire} pathLength="100" style="animation-delay: 1.9s"></path>
+    <path class="pulse pulse--dev" d={browserWire} pathLength="100" style="animation-delay: 3.7s"></path>
+  </g>
+  <g class="part part--dev">
+    <rect class="phone" x="116" y="4" width="68" height="124" rx="14"></rect>
+    <rect class="screen" x="121" y="9" width="58" height="114" rx="10"></rect>
+    <rect class="bar" x="129" y="18" width="26" height="4" rx="2"></rect>
+    <rect class="bubble" x="127" y="32" width="34" height="12" rx="6"></rect>
+    <rect class="bubble bubble--me" x="139" y="50" width="34" height="12" rx="6"></rect>
+    <rect class="bubble" x="127" y="68" width="42" height="12" rx="6"></rect>
+    <rect class="field" x="127" y="106" width="46" height="10" rx="5"></rect>
+    <text class="dev-label" x="150" y="150" text-anchor="middle">{t(C.phone)}</text>
+
+    <rect class="window" x="255" y="14" width="150" height="104" rx="10"></rect>
+    <circle class="light" cx="266" cy="26" r="2.6"></circle>
+    <circle class="light" cx="274" cy="26" r="2.6"></circle>
+    <circle class="light" cx="282" cy="26" r="2.6"></circle>
+    <rect class="field" x="292" y="21" width="104" height="10" rx="5"></rect>
+    {
+      shots.map((fill, i) => (
+        <rect x={265 + (i % 3) * 45} y={i < 3 ? 40 : 76} width="39" height="30" rx="4" fill={fill} />
+      ))
+    }
+    <text class="dev-label" x="330" y="150" text-anchor="middle">{t(C.browser)}</text>
+    <text class="caption" x="240" y="201" text-anchor="middle">{t(C.anywhere)}</text>
+  </g>
+
+  <!-- The PC: what it keeps. -->
+  <g class="part part--pc">
+    <rect class="card" x="24" y="228" width="432" height="180" rx="20"></rect>
+    <g class="ink" transform="translate(46 243)"><Icon name="monitor" size={22} /></g>
+    <text class="head" x="78" y="261"><tspan class="strong">{t(C.pc)}</tspan><tspan class="muted"> · {t(C.pi)}</tspan></text>
+    <circle class="online" cx="432" cy="255" r="4"></circle>
+    <line class="rule" x1="24" y1="280" x2="456" y2="280"></line>
+    <text class="note" x="46" y="305">{t(C.data)}</text>
+
+    <rect class="tile tile--folder" x="46" y="318" width="50" height="50" rx="12"></rect>
+    <g class="folder" transform="translate(58 330)"><Icon name="folder" size={26} /></g>
+
+    <g clip-path="url(#pi-photo)">
+      <rect x="104" y="318" width="50" height="50" fill="#e9c8a5"></rect>
+      <circle cx="141" cy="333" r="6" fill="#f7e6cf"></circle>
+      <path d="M104 354 L121 338 L133 348 L144 340 L154 351 V368 H104 Z" fill="#a0715b"></path>
+      <rect x="104" y="359" width="50" height="9" fill="#5a3b33"></rect>
+    </g>
+
+    <rect class="tile tile--note" x="162" y="318" width="50" height="50" rx="12"></rect>
+    <rect class="note-line" x="172" y="331" width="30" height="3" rx="1.5"></rect>
+    <rect class="note-line" x="172" y="341" width="24" height="3" rx="1.5"></rect>
+    <rect class="note-line" x="172" y="351" width="28" height="3" rx="1.5"></rect>
+
+    <rect class="memory" x="222" y="318" width="212" height="50" rx="12"></rect>
+    <g class="memory-ic" transform="translate(234 333)"><Icon name="brain" size={20} /></g>
+    <text class="memory-kind" x="262" y="337">{t(C.memory)}</text>
+    <text class="memory-text" x="262" y="357">{t(endGame.memories[0])}</text>
+  </g>
+
+  <!-- What the Agent can reach: the apps and sites you use. -->
+  <g class="wires wires--fan">
+    {apps.map((a) => <path d={a.wire} pathLength="100" />)}
+  </g>
+  <g class="pulses">
+    {apps.map((a) => <path class="pulse pulse--fan" d={a.wire} pathLength="100" style={`animation-delay: ${a.delay}`} />)}
+  </g>
+  <g class="part part--apps">
+    {
+      apps.map((a) => (
+        <g class="app" style={`animation-delay: ${a.delay}`}>
+          <circle class="app-dot" cx={a.x} cy="500" r="24" style={`animation-delay: ${a.delay}`} />
+          <g class="app-ic" transform={`translate(${a.x - 10} 490)`} style={`animation-delay: ${a.delay}`}>
+            <Icon name={a.icon} size={20} />
+          </g>
+          <text class="app-label" x={a.x} y="546" text-anchor="middle">
+            {t(a.name)}
+          </text>
+        </g>
+      ))
+    }
+    <text class="caption" x="240" y="588" text-anchor="middle">{t(C.apps)}</text>
+  </g>
+
+  <!-- The Agent sits on the edge of the PC: it lives there, and reaches out. -->
+  <g class="part part--agent">
+    <rect class="pill" x="130" y="386" width="220" height="44" rx="22"></rect>
+    <g class="pill-ic" transform="translate(148 397)"><Icon name="bot" size={22} /></g>
+    <text class="pill-text" x="180" y="413">{t(C.agent)}</text>
+  </g>
+</svg>
+
+<style>
+  .pi {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    --pi-accent: oklch(0.553 0.171 265);
+    --pi-line: color-mix(in srgb, #ededed 22%, transparent);
+  }
+
+  text {
+    font-family: inherit;
+  }
+
+  /* ---------- You, anywhere ---------- */
+
+  .phone {
+    fill: #2a2a2d;
+    stroke: color-mix(in srgb, #ededed 16%, transparent);
+  }
+
+  .screen,
+  .window {
+    fill: #f5f5f4;
+  }
+
+  .bar,
+  .light {
+    fill: #d6d6d3;
+  }
+
+  .bubble {
+    fill: #e2e2df;
+  }
+
+  .bubble--me {
+    fill: var(--pi-accent);
+  }
+
+  .field {
+    fill: #fff;
+    stroke: #e2e2df;
+  }
+
+  .dev-label {
+    font-size: 15px;
+    font-weight: 500;
+    fill: #ededed;
+  }
+
+  .caption {
+    font-size: 15px;
+    fill: #a1a1a6;
+  }
+
+  /* ---------- The PC ---------- */
+
+  .card {
+    fill: #fdfdfc;
+  }
+
+  .part--pc {
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.35));
+  }
+
+  .ink {
+    color: #1b1b1a;
+  }
+
+  .head {
+    font-size: 17px;
+  }
+
+  .strong {
+    font-weight: 600;
+    fill: #1b1b1a;
+  }
+
+  .muted {
+    fill: #6b6b69;
+  }
+
+  .online {
+    fill: #34a46f;
+  }
+
+  .rule {
+    stroke: #ececea;
+  }
+
+  .note {
+    font-size: 15px;
+    fill: #6b6b69;
+  }
+
+  .tile--folder {
+    fill: #fbf0d9;
+  }
+
+  .folder {
+    color: #c3851a;
+  }
+
+  .tile--note {
+    fill: #fbf2c2;
+  }
+
+  .note-line {
+    fill: #d8c35f;
+  }
+
+  .memory {
+    fill: #eef0fd;
+    stroke: #cdd2f6;
+  }
+
+  .memory-ic {
+    color: var(--pi-accent);
+  }
+
+  .memory-kind {
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--pi-accent);
+  }
+
+  .memory-text {
+    font-size: 14px;
+    fill: #1b1b1a;
+  }
+
+  .pill {
+    fill: var(--pi-accent);
+  }
+
+  .pill-ic {
+    color: #fff;
+  }
+
+  .pill-text {
+    font-size: 15px;
+    font-weight: 600;
+    fill: #fff;
+  }
+
+  /* ---------- The apps ---------- */
+
+  .app-dot {
+    fill: #1c1c1e;
+    stroke: color-mix(in srgb, #ededed 16%, transparent);
+    stroke-width: 1.5;
+  }
+
+  .app-ic {
+    color: #c4c4c8;
+  }
+
+  .app-label {
+    font-size: 15px;
+    fill: #c4c4c8;
+  }
+
+  /* ---------- Lines and motion ---------- */
+
+  .wires path {
+    fill: none;
+    stroke: var(--pi-line);
+    stroke-width: 1.5;
+    stroke-dasharray: 100;
+  }
+
+  .pulse {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 7 93;
+    stroke-dashoffset: 7;
+    opacity: 0;
+    animation: travel 4.8s linear infinite;
+  }
+
+  .pulse--dev {
+    animation-duration: 3.6s;
+  }
+
+  .part {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: part-in 560ms var(--ease) both;
+  }
+
+  .part--agent {
+    animation-name: pop-in;
+    animation-delay: 300ms;
+  }
+
+  .part--apps {
+    animation-delay: 700ms;
+  }
+
+  .part--dev {
+    animation-delay: 950ms;
+  }
+
+  .wires--fan path {
+    animation: draw 700ms var(--ease) 550ms both;
+  }
+
+  .wires--dev path {
+    animation: draw 600ms var(--ease) 900ms both;
+  }
+
+  /* Each app lights up as its pulse arrives. */
+  .app-dot {
+    animation: hit-ring 4.8s linear infinite;
+  }
+
+  .app-ic {
+    animation: hit-icon 4.8s linear infinite;
+  }
+
+  @keyframes part-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes travel {
+    0% {
+      stroke-dashoffset: 7;
+      opacity: 1;
+    }
+
+    30% {
+      stroke-dashoffset: -100;
+      opacity: 1;
+    }
+
+    30.1%,
+    100% {
+      stroke-dashoffset: -100;
+      opacity: 0;
+    }
+  }
+
+  @keyframes hit-ring {
+    0%,
+    27% {
+      stroke: color-mix(in srgb, #ededed 16%, transparent);
+    }
+
+    31%,
+    46% {
+      stroke: var(--accent);
+    }
+
+    60%,
+    100% {
+      stroke: color-mix(in srgb, #ededed 16%, transparent);
+    }
+  }
+
+  @keyframes hit-icon {
+    0%,
+    27% {
+      color: #c4c4c8;
+    }
+
+    31%,
+    46% {
+      color: #fff;
+    }
+
+    60%,
+    100% {
+      color: #c4c4c8;
+    }
+  }
+</style>

@@ -79,11 +79,11 @@ const mails = [
 // told the Agent earlier (Tom: peanuts).
 const reserve: { label: string; value: string; hot?: boolean }[] = [
   { label: 'ご来店日', value: '2027年4月13日（火）' },
-  { label: '時間', value: '18:30' },
-  { label: '人数', value: '4名' },
+  { label: 'ご来店時間', value: '18:30' },
+  { label: 'ご人数', value: '4名' },
   { label: 'コース', value: '春の京会席　8,800円（税込）' },
   { label: 'お名前', value: 'ウォン　アリス' },
-  { label: 'アレルギー', value: '落花生（1名）', hot: true },
+  { label: 'アレルギー', value: '落花生（ピーナッツ）（1名）', hot: true },
 ]
 
 // A class stream in a school LMS (shown with Google Classroom's address, drawn without its logo).
@@ -243,7 +243,7 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
     {
       (page === 'jp-form' || page === 'jp-handoff' || page === 'jp-filling') && (
         <div class="jp-scroll">
-          <div class="jp" lang="ja">
+          <div class="jp" lang="ja" translate="no">
             <div class="jp-head">
               <span class="jp-city">◯◯市 市民課</span>
               <span class="jp-nav">
@@ -309,7 +309,7 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
     {
       page === 'jp-reserve' && (
         <div class="jp-scroll">
-          <div class="jp jp--rest" lang="ja">
+          <div class="jp jp--rest" lang="ja" translate="no">
             <div class="jp-head">
               <span class="jp-city">祇園 いしだ</span>
               <span class="jp-nav">
@@ -319,7 +319,7 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
               </span>
             </div>
             <h5>ご予約フォーム</h5>
-            <p class="jp-note">※キャンセルは前日までにご連絡ください。アレルギーのある方は必ずご記入ください。</p>
+            <p class="jp-note">※キャンセルの際は、ご予約日の前々日までにご連絡ください。食物アレルギーのある方は、必ずご記入ください。</p>
             <table>
               <tbody>
                 {reserve.map((f) => (

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "did": "did:web:official-site.buckyos.ai",
   "name": "official-site",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "owner": "did:web:buckyos.ai",
   "author": "did:web:buckyos.ai",
   "show_name": "BuckyOS",

@@ -80,8 +80,8 @@ const mails = [
 const reserve: { label: string; value: string; hot?: boolean }[] = [
   { label: 'ご来店日', value: '2027年4月13日（火）' },
   { label: 'ご来店時間', value: '18:30' },
-  { label: 'ご人数', value: '4名' },
-  { label: 'コース', value: '春の京会席　8,800円（税込）' },
+  { label: 'ご利用人数', value: '4名' },
+  { label: 'コース', value: 'Harunokyoコース 8,800円（税込）' },
   { label: 'お名前', value: 'ウォン　アリス' },
   { label: 'アレルギー', value: '落花生（ピーナッツ）（1名）', hot: true },
 ]
@@ -311,15 +311,13 @@ const jpFields: { label: string; value: string; hot?: boolean }[] = [
         <div class="jp-scroll">
           <div class="jp jp--rest" lang="ja" translate="no">
             <div class="jp-head">
-              <span class="jp-city">祇園 いしだ</span>
+              <span class="jp-city">祇園いしだ</span>
               <span class="jp-nav">
-                <span>お品書き</span>
                 <span>ご予約</span>
-                <span>アクセス</span>
               </span>
             </div>
             <h5>ご予約フォーム</h5>
-            <p class="jp-note">※キャンセルの際は、ご予約日の前々日までにご連絡ください。食物アレルギーのある方は、必ずご記入ください。</p>
+            <p class="jp-note">※キャンセルの際は、ご予約日の前々日までにご連絡ください。<br />食物アレルギーのある方は、必ずご記入ください。</p>
             <table>
               <tbody>
                 {reserve.map((f) => (
